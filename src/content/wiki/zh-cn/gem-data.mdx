@@ -3,7 +3,7 @@ title: "宝石数据"
 description: "定义随机词条、插槽、难度缩放、诅咒与耗材，并了解校验及重载规则。"
 category: data
 order: 60
-updated: 2026-09-18
+updated: 2026-10-31
 ---
 
 宝石资源决定能抽到哪些加成，以及能镶嵌到哪些装备上。服务端将所有宝石类别作为一个快照加载；任意资源无效时，保留原快照。
@@ -189,12 +189,14 @@ gem_consumables/*.json
 | `target` | `enum(EQUIPMENT, GEM, ANY)` | 必填 | EQUIPMENT 要求有插槽且不是宝石；GEM 要求是已识别宝石；ANY 接受任意非空物品堆。 |
 | `success_chance` | `number` | `1` | 有限概率 0–1。 |
 | `consume_rule` | `enum(ALWAYS, ON_SUCCESS, NEVER)` | `ON_SUCCESS` | 有效尝试后的消耗规则；创造模式不消耗。 |
+| `keep_choice` | `boolean` | `false` | 宝石工坊并列显示重铸前后的宝石，由玩家保留或放弃新词条；无论选择哪一项，耗材都会消耗。宝石重洗与装备词缀重洗动作可使用。 |
 | `on_success` | `array<object>` | `[]` | 判定成功时按顺序执行；缺失或非数组表示为空。 |
 | `on_fail` | `array<object>` | `[]` | 判定失败时按顺序执行；至少一个分支须包含动作。 |
 | `on_success[].type / on_fail[].type` | `identifier` | 必填 | 下表中已注册的动作 ID。 |
 | `on_success[].data / on_fail[].data` | `object` | `{}` | 动作专用数据；缺失或非对象变为空对象。 |
-| `data.index` | `integer` | `action-dependent` | 从零开始的插槽索引；选择界面会覆盖它。取出默认选择最后一个可取出的已填插槽；重掷默认按顺序处理。状态、类别和修复动作需要索引。 |
-| `data.count` | `integer` | `2147483647` | reroll_socketed_random_gems：正整数数量上限。界面选择时，缺省值为 1。 |
+| `data.index` | `integer` | `action-dependent` | 从零开始的插槽索引；宝石工坊中所选的插槽会覆盖它。取出默认选择最后一个可取出的已填插槽；重掷默认按顺序处理。状态、类别和修复动作需要索引。 |
+| `data.count` | `integer` | `2147483647` | reroll_socketed_random_gems：正整数数量上限。在宝石工坊中选择插槽时，缺省值为 1。 |
+| `data.profile` | `identifier` | `isekaiexpansion:imprint` | 装备词缀动作使用的已存在原生抽取配置，见[装备词缀数据](/zh-cn/wiki/equipment-affixes/)。 |
 | `data.break_chance` | `number` | `0` | remove_socketed_gem：有限的碎裂概率 0–1；extract_safe 强制为 0。 |
 | `data.locked` | `boolean` | `unchanged` | set_socket_state：明确设置封印；与 toggle_locked 至少填写一个。两者都有时，此值覆盖切换结果。 |
 | `data.toggle_locked` | `boolean` | `false` | set_socket_state：切换空且达到等级要求的插槽封印。 |
@@ -228,6 +230,8 @@ gem_consumables/*.json
 | `isekaiexpansion:reroll_random_lines` | 重洗随机属性、数值及装备限制。 |
 | `isekaiexpansion:reroll_random_values` | 保留属性、操作及装备限制，重洗数值。 |
 | `isekaiexpansion:reroll_socketed_random_gems` | 重洗插槽中的随机宝石；排除锁定或裂纹插槽。 |
+| `isekaiexpansion:imprint_equipment_affix` | 为符合条件且无词缀的装备添加原生词缀，不要求镶孔。 |
+| `isekaiexpansion:reroll_equipment_affix` | 重洗已有有效装备词缀，支持 keep_choice。 |
 | `isekaiexpansion:remove_socketed_gem` | 按 break_chance 判定碎裂并取出；锁定会阻止取出，裂纹不会。 |
 | `isekaiexpansion:extract_safe` | 以零碎裂概率取出。 |
 | `isekaiexpansion:set_socket_state` | 达到等级要求后修改空插槽的封印。 |
@@ -277,6 +281,7 @@ gem_consumables/*.json
 - **未知注册 ID：** 宝石物品、属性、学派、效果与可触发技能会导致重载失败。插槽和装备限制的物品／标签筛选只校验语法；可选模组不存在时保持为不匹配条件。
 - **重复定义：** 重复随机属性 ID、同类定义 ID、同类物品 ID，以及固定／元素／技能类别间共用物品都会导致重载失败。相同优先级的配置合法，按 ID 排序。
 - **范围无效：** 有限值、概率及正数检查会拒绝数据，不会自动钳制。部分整数字段使用数值转换，应明确填写整数。难度权重映射还拒绝小数及仅大小写不同的重复键。
+- **保留选择：** 任一分支含有 `reroll_random_lines`、`reroll_random_values`、`reroll_socketed_random_gems`、`reroll_equipment_affix` 以外的动作时，`keep_choice: true` 会导致重载失败。
 - **已移除字段：** `insert.cost_curve` 被拒绝，改用 `insert.crack_chance_on_fail`；元素 `extras` 被拒绝，改用明确的元素字段。
 - **条件兼容：** 解析宝石字段前检查 Fabric 的 `fabric:load_conditions`。条件失败时排除文件；设置文件条件失败则使用默认值。条件语法属于 Fabric，通过条件后仍严格校验注册 ID。
 

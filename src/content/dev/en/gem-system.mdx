@@ -1,9 +1,9 @@
 ---
 title: "Gem runtime"
-description: "Snapshot loading, item state, socket operations, proc routing and the public requirement query."
+description: "Snapshot loading, item state, the gem atelier session, proc routing and the public requirement query."
 category: systems
 order: 40
-updated: 2026-09-18
+updated: 2026-10-31
 ---
 
 Gem definitions are shared snapshots; rolls, sockets and curses are item state. Most implementation types live under `internal.gem`. The public query surface is `api.gem.GemRequirementAPI`; the similarly named `internal.gem.api` package contains implementation enums, not public facades.
@@ -13,6 +13,8 @@ Gem definitions are shared snapshots; rolls, sockets and curses are item state. 
 The subsystem owns definition loading and sync, random/fixed attribute application, insertion and extraction, element/skill procs and curse effects. [Gem data](/en/wiki/gem-data/) is the complete pack-author schema; [Gems and sockets](/en/wiki/gems-and-sockets/) owns gameplay instructions.
 
 `GemDefinitions` resolves fixed, element and skill definitions by item before recognizing a `FusibleGemItem` as random. Loader validation prevents a fixed/element/skill item being registered in more than one of those families.
+
+The bundled catalog registers 8 fixed and 6 elemental items in `IsekaiMiscItems`; effects and balance live in data. The 32×32 item textures use distinct cuts and silhouettes. No amethyst or echo-shard demonstration definitions are shipped. Bundled profiles and Mutating Clay use only kinds with available content; `SKILL` remains a supported pack format. Item registration does not establish a crafting acquisition path; inspect the active recipe data separately.
 
 ## Runtime model
 
@@ -57,9 +59,13 @@ Difficulty reapplication uses `base_value`, preserving context through rerolls. 
 
 ### Server interactions
 
-`GemFusion` and `GemConsumableExecutor` handle server-side left clicks. `GemInteractOpener` collects eligible indices and opens selection whenever at least one exists. It reserves the entire cursor source stack, clears the cursor and sends copies for display. If opening fails it restores the source.
+`internal.gem.atelier.GemAtelierOpener.onItemClicked` handles atelier left clicks, and `GemAtelierOpener.route` decides which from synced data: a reagent opens the atelier on socketed equipment, or on a gem when it targets `GEM` or `ANY`; a gem or gem cutter opens it on socketed equipment. The server opens the screen and the client returns true for the same clicks without acting. Otherwise vanilla predicts an ordinary swap, and because the menu changes inside that click, vanilla's correction lands on the new menu and the client keeps showing the cursor stack in the clicked slot. `GemConsumableExecutor` applies only an `ANY` reagent directly, to a stack the route rejects, and never one that needs a socket or offers a keep choice.
 
-`GemInteractServerSession` retains the target Slot and reserved source. Applying reads the current target and revalidates the operation. A valid failed insertion finishes the session but does not decrement the gem. A successful insertion stores a count 1 copy and decrements the source by 1, including creative mode. Closing returns the remaining source once. Cutter durability and consumable consumption separately exempt creative players.
+The opener reserves the entire cursor stack as the session's held stack, appraises every random gem without a line list in the held stack, the main inventory, the offhand and, in gem mode, the target, resends the whole player inventory with `syncState` and opens `GemAtelierScreenHandler`. If opening fails it restores the cursor.
+
+`GemAtelierSession` keeps the clicked Slot and the exact ItemStack instance it held. The handler's `canUse` fails once the slot holds another stack or a foreign inventory refuses the player, which closes the menu. `GemAtelierActionPacket` carries the action, socket, source (the held stack or a main-inventory/offhand index) and the stack as the screen showed it. The session resolves the live stack, requires `ItemStack.canCombine` with the shown copy and refuses the target itself, then revalidates with `GemAttribute.insertVerdict`, `GemAttribute.extractVerdict` or `GemConsumableActions.verdict`. Every action answers with `GemAtelierStatePacket`: a revision, copies of the target and held stack, any pending reforge and the outcome. The player inventory is synced before it, and again every tick while the menu is open. Returned gems and the held stack go back through `PlayerInventory.offerOrDrop` and reach the client through that same tracked sync, never through separate slot packets.
+
+A valid failed insertion keeps the gem. A successful insertion stores a count 1 copy and decrements the source by 1, including creative mode. `GemFusion.extractGem` extracts with a cutter and damages it. A `keep_choice` reagent runs its actions on a copy of the target and stores a `GemReforgeProposal` with the gem before and after; while it exists, other actions are rejected. `KEEP` checks the subject still matches `before`, then writes `after` into the socket or, in gem mode, onto the gem. `DISCARD` and closing drop it. Closing returns the held stack once. Vanilla saves a disconnecting player without closing the open menu, so `GemAtelierOpener.init` closes the atelier from Fabric's disconnect event, which runs before that save. Cutter durability and consumable consumption exempt creative players.
 
 ### Attributes, procs and curses
 
@@ -71,6 +77,14 @@ Element procs check cooldown/chance, roll damage, set their positive cooldown an
 
 Manual selection searches `MAINHAND → OFFHAND → HEAD → CHEST → LEGS → FEET`, then ascending socket index. The first compatible `TRIGGERABLE` gem is selected before cooldown and energy checks. If it is unavailable, activation does not continue to a later gem. Manual activation uses cooldown scaling but does not roll chance.
 
+### Native equipment affixes
+
+`AffixCatalog` is part of `GemDataManager.LoadedData` and `GemDataSync`. Definitions and roll profiles validate before the complete gem snapshot is published. `EquipmentAffixes` resolves the single `ise_affix` ID, applies slot-specific stable UUID modifiers, adjusts native durability/mining speed and formats the item prefix. Removed or incompatible definitions become inactive. Name composition uses an unstyled root, a separately coloured affix sibling and a copy of the original item name, preventing prefix colour inheritance.
+
+`AffixSystem` subscribes through `ForgeryAPI.registerCompletion` and `TradingAPI.registerOutputModifier`. Original forging requires `BLACKSMITH_CRAFTSMANSHIP`; the completion quality adjusts rarity weights. Reagent rolls enter through `GemConsumableActions` and the existing atelier. An equipment-wide reforge uses proposal socket −1, copies the whole target, checks the unchanged original NBT before Keep and changes only its NBT. Discard/close preserves the original; consumption already happened.
+
+Run `gradlew.bat -I tools/artisan/verify-runtime.gradle checkArtisanRuntime` for registry, native modifier, damage-fraction and complete synchronisation checks. [Equipment affix data](/en/wiki/equipment-affixes/) documents the JSON surface.
+
 ## Contracts
 
 - **Side and ownership:** mutate real ItemStacks on their owning game/server thread through the interaction paths. These helpers do not lock mutable stacks or make arbitrary asynchronous calls safe. Snapshot/requirement queries can use the synchronised client catalogue for display; the server remains authoritative.
@@ -78,6 +92,7 @@ Manual selection searches `MAINHAND → OFFHAND → HEAD → CHEST → LEGS → 
 - **Locks and cracks differ:** both disable insertion and activation. Locks also block extraction; cracks do not. Repair requires the item-level threshold but can clear a cracked sealed slot.
 - **Cooldown is slot state:** `proc_cd_until` is absolute world time. Removing a gem leaves the state compound and its cooldown in place. Do not treat it as a remaining-duration timer or clear it by copying a new gem into the slot.
 - **Reload scope:** gem validation is atomic within this loader. Changing definitions can change existing equipment behaviour without rewriting NBT. Shrinking profiles is potentially destructive on normalization.
+- **Verdicts are shared:** the atelier's hints and the server's validation read the same `GemVerdict` checks, most fundamental first: level lock, seal, crack, occupancy, socket kind, equipment restriction, then the gem's own constraints.
 - **Action extension:** `GemConsumableActions.register` overwrites the function under an ID. Its built-in eligibility switch still rejects an unknown action path; add validation, eligibility and selection handling with the executor. An ordered branch is not a rollback transaction.
 - **Network boundary:** the packet encodes the full definition snapshot, including formulas and action NBT. Keep writer/reader changes paired; formula names and expressions have 64/512-character wire limits.
 
@@ -93,7 +108,7 @@ boolean canUseGem(ItemStack gem, ItemStack equipment) {
 }
 ```
 
-This checks the restriction only, not socket kind, lock, occupancy or item level. Use internal `GemAttribute.canInsertAt` within this mod when the complete insertion predicate is needed.
+This checks the restriction only, not socket kind, lock, occupancy or item level. Use internal `GemAttribute.canInsertAt` within this mod when the complete insertion predicate is needed, or `GemAttribute.insertVerdict` for the reason as a `GemVerdict`.
 
 | Method | Result |
 | --- | --- |

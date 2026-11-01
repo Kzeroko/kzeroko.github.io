@@ -3,7 +3,7 @@ title: "命名API"
 description: "不可变姓名目录、NPC上下文解析器与可翻译的玩家身份。"
 category: api
 order: 115
-updated: 2026-09-30
+updated: 2026-10-28
 ---
 
 `NamingAPI`委托命名运行时完成服务端选择和NPC命名，`ClientNamingAPI`提供创建界面使用的独立客户端目录。玩家操作见[角色姓名](/zh-cn/wiki/character-names/)，内容格式见[姓名池数据](/zh-cn/wiki/name-pools/)。
@@ -79,7 +79,7 @@ NamingAPI.registerResolver(entity -> {
 
 没有解析器时，唯一的揭示条件是 `BaseNpcEntity.isTrust(viewer)`。普通实体使用实体类型称呼；伊维莉娜使用探求的魔导师，其他独特 NPC 使用旅人。未注册信任解析器的第三方实体始终显示类型称呼。隶属归属、命名牌或友善状态不会绕过信任条件。
 
-`DialogueNaming` 将 `isekaiexpansion:dialogue_name` 注册为 `Text` 会话元数据，以 `writeText`/`readText` 传输。打开普通对话或父对话时，按当前玩家与实体求值。`DialogueNameMixin` 让客户端会话名称访问器在本地解析此文本，因此标题与 `{name}` 一致。判断是打开对话时的快照，重新打开才再次检查信任。没有实体的旁白会话保留 Blabber 的说话者名称。世界名称牌与保存的姓名不受影响。对玩家的称呼使用下述独立规则。
+`DialogueNaming` 将 `isekaiexpansion:dialogue_name` 注册为 `Text` 会话元数据，以 `writeText`/`readText` 传输。打开普通对话或父对话时，按当前玩家与实体求值。客户端注册 Blabber 的说话者名称解析器（`DialogueClientAPI.setSpeakerName`），在本地读取此文本，因此标题与 `{name}` 一致。判断是打开对话时的快照，重新打开才再次检查信任。没有实体的旁白会话保留 Blabber 的说话者名称。世界名称牌与保存的姓名不受影响。对玩家的称呼使用下述独立规则。
 
 ### 对玩家的称呼
 

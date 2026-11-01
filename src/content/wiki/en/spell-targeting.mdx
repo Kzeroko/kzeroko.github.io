@@ -1,0 +1,75 @@
+---
+title: "Spell targeting"
+description: "Keep a moving target selected during a cast and switch with the wheel or a mouse flick."
+category: combat
+order: 27
+updated: 2026-10-29
+---
+
+Aimed and beam spells keep their selected target while you cast. Your facing and crosshair follow it, and the target name sits beneath the casting meter.
+
+Camera lock-on runs on your client and uses the existing spell target messages. Harmful target eligibility and your acquisition mode are server-owned. Target handoffs ease into place; settled tracking follows interpolated movement without a trailing camera filter.
+
+## Casting controls
+
+| Input or event | Result |
+| --- | --- |
+| Start a timed aimed or beam cast | Select the eligible target under your crosshair, with nearby aim assistance if the ray misses. |
+| Scroll down | Select the next target to the right. |
+| Scroll up | Select the next target to the left. |
+| Deliberate mouse flick | Select an eligible target in that direction, including above or below. |
+| Small mouse movement | Keep the current lock. |
+| End or cancel the cast | Release the lock and restore ordinary mouse control. |
+
+The wheel belongs to casting while a cast is active, even when there is no alternate target. It cannot change your selected spell, skill or hotbar item during that time. Normal movement remains available unless the spell itself prevents movement.
+
+## Target-acquisition modes
+
+Press **V** by default, or rebind **Switch target-acquisition mode** in Controls. The caption confirms the server's selection. The choice belongs to your character and survives reconnects and respawns.
+
+| Mode | Harmful spell targets |
+| --- | --- |
+| Enemies only | Default. Monsters, hostile factions and mobs currently attacking you or a teammate. Peaceful villagers, animals and unaligned players are excluded. |
+| Non-allies | Also admits neutral creatures and unaligned players when the spell's own rules permit them. |
+
+Both modes protect teammates, their owned pets, followers and bound summons, friendly NPCs, friendly factions and entities the spell system marks as allies or friends. Healing and buffs keep their helpful-target rules. Server permissions and PvP restrictions still apply.
+
+The same filter covers acquisition, barrage selection, homing, projectile contacts and harmful spell impacts. A rejected entity does not consume a projectile; terrain collision still works. Switching modes refreshes an active lock, and an in-flight projectile drops a target that becomes protected. Target classifications refresh within 10 ticks (0.5 seconds); the server checks live relations before permitting harm. New targets remain protected until their classification arrives.
+
+## Choosing a target
+
+The target must be alive, visible, in range and permitted by the spell's helpful or harmful targeting rules. You cannot acquire yourself, your riding group or a target invisible to you through lock-on. A spell's self-target fallback still works without locking the camera.
+
+| Selection rule | Value |
+| --- | --- |
+| Initial assistance around the crosshair | 12° |
+| Switching region around your facing | 70° |
+| Maximum assistance and switching distance | 64 blocks, also limited by the spell's range |
+| Mouse flick | 18° of sensitivity-adjusted travel within 220 ms |
+| Minimum interval between switches | 250 ms |
+| Obstruction grace | 6 ticks (0.3 seconds) |
+| Smooth target handoff | 160 ms |
+
+The wheel wraps across the visible group when there is no target farther in that direction. A flick never wraps to the opposite side. Looking directly at a target can acquire it beyond the assistance distance when the spell's own range allows it.
+
+Once acquired, a moving target stays selected without needing to remain inside the initial assistance region. A beam retains its line of effect and can hit other valid targets along that line.
+
+## Losing sight
+
+Brief obstruction retains the target name in amber and shows an obscured message. During that grace period the lock stops steering your view and submits no entity target. Spell delivery continues to use the server's existing rules and network timing.
+
+Death, removal, lost eligibility or leaving spell range releases the target immediately. Longer obstruction releases it after the grace period. The system does not automatically jump to a nearby target after a lost lock; aim directly at another target or use the wheel to choose one.
+
+Opening a screen, losing window focus or entering a dialogue, cinematic or other controlling view releases camera ownership. Closing that view allows an ongoing cast to acquire again. Disconnecting or replacing the player discards the cast's targeting state.
+
+## Other spell shapes
+
+Instant spells use their ordinary one-shot selection. Self and area spells retain their own targeting and do not take over your camera. The cast readout shows a single target name, a target count or free aim as appropriate; hidden HUD and open screens hide it.
+
+## First-person circles
+
+Under **Spell circles**, keep **First-person magic circle** enabled and adjust **First-person circle opacity (%)** from 0–100. The default is 35%; 0 hides your casting circles and 100 preserves their full animated opacity. This includes Punchy hand circles. Other casters, third-person circles and independent world circles keep their usual appearance. Casting, reveal timing and fade-out continue at every opacity. Save the setting to apply it without reconnecting or reloading shaders. Under Iris, circle emission fades with this setting while keeping the existing arrival and release animation.
+
+## Spell definitions
+
+[Spell data](/en/wiki/spell-data/) describes target shapes and ranges. [Spell formulas](/en/wiki/spell-formulas/) covers the spell you prepare before casting.

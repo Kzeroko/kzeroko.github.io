@@ -3,7 +3,7 @@ title: "Gem data"
 description: "Define gem rolls, sockets, difficulty scaling, curses and consumables with their validation and reload rules."
 category: data
 order: 60
-updated: 2026-09-18
+updated: 2026-10-31
 ---
 
 Gem resources control which bonuses can be rolled and where they fit. The server loads all gem families as one snapshot: an invalid resource keeps the previous snapshot active.
@@ -189,12 +189,14 @@ Use actual JSON numbers and booleans. Missing required fields or numeric convers
 | `target` | `enum(EQUIPMENT, GEM, ANY)` | required | EQUIPMENT requires a socket profile and a non-gem item; GEM requires a recognized gem; ANY accepts any nonempty stack. |
 | `success_chance` | `number` | `1` | Finite probability 0–1. |
 | `consume_rule` | `enum(ALWAYS, ON_SUCCESS, NEVER)` | `ON_SUCCESS` | Consumption after a valid attempt; creative players are exempt. |
+| `keep_choice` | `boolean` | `false` | The atelier shows the gem before and after, and the player keeps or discards the new rolls; the reagent is consumed either way. Gem rerolls and equipment-affix rerolls may use it. |
 | `on_success` | `array<object>` | `[]` | Ordered actions for a successful roll. Missing or non-array means empty. |
 | `on_fail` | `array<object>` | `[]` | Ordered actions for a failed roll. At least one branch must contain an action. |
 | `on_success[].type / on_fail[].type` | `identifier` | required | Registered action ID from the table below. |
 | `on_success[].data / on_fail[].data` | `object` | `{}` | Action-specific data; missing or non-object becomes empty. |
-| `data.index` | `integer` | `action-dependent` | Zero-based socket index; the selection UI overrides it. Removal defaults to the last eligible filled socket; reroll defaults to eligible slots in order. State, kind and repair actions need an index. |
-| `data.count` | `integer` | `2147483647` | reroll_socketed_random_gems: positive limit. UI selection supplies 1 when omitted. |
+| `data.index` | `integer` | `action-dependent` | Zero-based socket index; the atelier's chosen socket overrides it. Removal defaults to the last eligible filled socket; reroll defaults to eligible slots in order. State, kind and repair actions need an index. |
+| `data.count` | `integer` | `2147483647` | reroll_socketed_random_gems: positive limit. The atelier's socket choice supplies 1 when omitted. |
+| `data.profile` | `identifier` | `isekaiexpansion:imprint` | Existing native affix roll profile for the equipment-affix actions. See [equipment affix data](/en/wiki/equipment-affixes/). |
 | `data.break_chance` | `number` | `0` | remove_socketed_gem: finite 0–1 shatter probability. extract_safe forces 0. |
 | `data.locked` | `boolean` | `unchanged` | set_socket_state: explicit seal state; requires this or toggle_locked. Overrides the toggle result when both exist. |
 | `data.toggle_locked` | `boolean` | `false` | set_socket_state: toggle the seal of an empty, level-unlocked socket. |
@@ -228,6 +230,8 @@ All IDs below use the `isekaiexpansion:` namespace. Action fields belong inside 
 | `isekaiexpansion:reroll_random_lines` | Replace random attributes, values and target requirement. |
 | `isekaiexpansion:reroll_random_values` | Keep attributes, operations and requirement; reroll values. |
 | `isekaiexpansion:reroll_socketed_random_gems` | Reroll socketed random gems; locked or cracked slots are excluded. |
+| `isekaiexpansion:imprint_equipment_affix` | Add a native affix to eligible unaffixed equipment; no socket required. |
+| `isekaiexpansion:reroll_equipment_affix` | Reroll a valid existing equipment affix; supports keep_choice. |
 | `isekaiexpansion:remove_socketed_gem` | Remove with break_chance; a lock blocks removal, a crack does not. |
 | `isekaiexpansion:extract_safe` | Remove with zero shatter probability. |
 | `isekaiexpansion:set_socket_state` | Change an empty socket's seal after its level unlock. |
@@ -277,6 +281,7 @@ Save this as `data/example/gem_attributes/random_roll/attack_damage.json` after 
 - **Unknown registry ID:** gem items, attributes, schools, effects and triggerable skills reject the reload. Profile and requirement item/tag filters validate syntax only; an absent optional-mod item remains a non-match.
 - **Duplicate definition:** random attribute IDs, same-family definition IDs, same-family item IDs and cross-family fixed/element/skill item reuse reject the reload. Equal-priority profiles are allowed and sort by ID.
 - **Invalid range:** finite, probability and positive checks reject rather than clamp. Some integer fields use numeric conversion; supply integers explicitly. Difficulty weight maps additionally reject fractional values and duplicate keys differing only in case.
+- **Keep choice:** `keep_choice: true` with any action other than `reroll_random_lines`, `reroll_random_values` `reroll_socketed_random_gems` or `reroll_equipment_affix` in either branch rejects the reload.
 - **Removed fields:** `insert.cost_curve` rejects; use `insert.crack_chance_on_fail`. Element `extras` rejects; use typed element fields.
 - **Conditional compatibility:** Fabric's `fabric:load_conditions` is checked before gem fields. A failing condition excludes the file; failing settings conditions use defaults. Condition syntax belongs to Fabric. Passing conditions do not relax registry validation.
 

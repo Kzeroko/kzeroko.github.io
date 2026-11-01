@@ -1,0 +1,135 @@
+---
+title: "Natural spawning data"
+description: "Configure spawn groups, environmental filters, group sizes and local density limits."
+category: data
+order: 100
+updated: 2026-10-18
+---
+
+Natural spawn definitions configure server encounter selection and bounded group timing. They retain Minecraft's population caps and entity restrictions; changing a weight never guarantees a successful spawn.
+
+## Where the files live
+
+Use `data/<namespace>/natural_spawning/*.json`, including nested folders. A file is one group setting or one rule. Its relative resource path is its ID; the highest-priority pack wins for the same ID. Distinct definitions run in ascending priority, then lexicographic ID order. The last matching group definition supplies the entire group setting, without field inheritance from earlier definitions.
+
+Rules alter live natural spawning. New-chunk creature population retains its biome entries and only reads generation_probability from group settings. Defaults target `minecraft:overworld`; every definition must explicitly list its worlds.
+
+## Minimal example
+
+```json
+{
+  "kind": "group",
+  "group": "creature",
+  "dimensions": ["minecraft:overworld"]
+}
+```
+
+This accepted group definition leaves timing and population probability inherited and keeps height sampling unchanged. The bundled creature file adds explicit settings to this shape.
+
+## Fields
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `kind` | `enum(group, rule)` | required | Selects timing/sampling settings or entry rules. |
+| `group` | `string` | required | One of `monster`, `creature`, `ambient`, `axolotls`, `underground_water_creature`, `water_creature`, `water_ambient`. |
+| `dimensions` | `array<identifier>` | required | Nonempty world-ID list, at most 128 values; repeated IDs are deduplicated. These are dimension IDs, not dimension-type IDs. |
+| `priority` | `integer` | `0` | Inclusive range −1000–1000. Later priorities run later; ties sort by definition ID. |
+| `interval_ticks` | `integer` | `-1` (inherit) | Group only, creature only. If supplied, 20–24000 ticks (1–1200 seconds); changes live creature attempt timing. Omit to inherit. |
+| `surface_chance` | `number` | `0` | Group only. Fraction 0–1 of existing attempts placed at the top non-leaf blocking surface. Nonzero only for creature or monster. |
+| `generation_probability` | `number` | `-1` (inherit) | Group only, creature only. If supplied, 0–0.35; replaces the new-chunk population probability. Does not replace generation entries. |
+| `conditions` | `object` | `{}` | Rule only. All tests must pass before removal, replacement and additions run. See the shared condition table. |
+| `mode` | `enum(merge, replace)` | `merge` | Rule only. Merge keeps untargeted entries; replace clears the incoming biome pool. Structure and substituted pools are preserved in both modes. |
+| `remove` | `array<entity id>` | `[]` | Rule only. Remove every entry of each registered entity type before adding entries; at most 128 IDs. |
+| `entries` | `array<object>` | `[]` | Rule only. At most 64 entries. Empty replace intentionally disables this biome pool at matching positions. |
+| `entries[].entity` | `entity id` | required | Registered entity whose spawn group equals the rule group. Its own spawn restrictions still apply. |
+| `entries[].weight` | `integer` | `1` | Relative selection weight, 1–1000; not a percentage or a guaranteed spawn rate. |
+| `entries[].min` | `integer` | `1` | Requested minimum group size, 1–8. Vanilla entity group limits still apply. |
+| `entries[].max` | `integer` | `min` | Requested maximum, 1–8 and at least min. Failed positions can produce a smaller actual group. |
+| `entries[].slime_size` | `integer` | `0` (entity default) | If supplied, 1, 2 or 4 and only for `minecraft:slime`. The chosen size is checked for collision before natural insertion. Omit for the entity default. |
+| `entries[].local_limit` | `integer` | `0` (disabled) | If supplied, 1–64 alive entities of the same type in the local box; all sizes and persistent mobs count. Omit to disable this additional cap. |
+| `entries[].local_radius` | `integer` | `32` | 8–64 blocks. Expands the candidate block box on each axis; not a spherical radius. Used only with local_limit. |
+| `entries[].conditions` | `object` | `{}` | Additional entry filters using the same fields as rule conditions; does not relax rule or entity restrictions. |
+
+### Shared conditions
+
+The following keys go inside both `conditions` and `entries[].conditions`. All tests are conjunctive. A cave filter includes covered rooms; it is not a geological cave detector. Raw sky light does not encode day or night: use effective light or the time interval for that distinction.
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `conditions.biomes` | `array<string>` | `[]` | Any matching biome ID or `#namespace:tag`; empty accepts all. At most 128 values. |
+| `conditions.excluded_biomes` | `array<string>` | `[]` | Reject any matching ID or tag, even if included; at most 128 values. |
+| `conditions.habitat` | `enum(any, surface, cave, water, lava)` | `any` | Surface: dry feet at or above the top non-leaf blocking height. Cave: dry feet and zero raw sky light, including covered rooms. Water/lava: the corresponding fluid tag at the feet. |
+| `conditions.min_y` | `integer` | `-2032` | Minimum block Y, −2032–2031. |
+| `conditions.max_y` | `integer` | `2031` | Maximum block Y, −2032–2031; at least min_y. |
+| `conditions.min_light` | `integer` | `0` | Minimum effective light, 0–15; includes ambient darkness. |
+| `conditions.max_light` | `integer` | `15` | Maximum effective light, 0–15; at least min_light. |
+| `conditions.min_sky_light` | `integer` | `0` | Minimum raw sky light, 0–15. |
+| `conditions.max_sky_light` | `integer` | `15` | Maximum raw sky light, 0–15; at least min_sky_light. |
+| `conditions.min_block_light` | `integer` | `0` | Minimum block light, 0–15. |
+| `conditions.max_block_light` | `integer` | `15` | Maximum block light, 0–15; at least min_block_light. |
+| `conditions.time_start` | `integer` | `0` | Inclusive start, 0–23999 ticks within a 24000-tick day (1200 seconds). A start later than the end wraps across midnight. |
+| `conditions.time_end` | `integer` | `23999` | Inclusive end, 0–23999 ticks. Equal endpoints select one tick per day. |
+| `conditions.ground_tag` | `identifier` | `""` | Block tag ID without # for the block directly below the candidate. Empty disables this test. |
+
+## Full example
+
+The bundled cave rule adds size-weighted slimes only in tagged, dark cave habitats. It runs after the bundled rule that removes the old biome slime entries.
+
+```json
+{
+  "kind": "rule",
+  "group": "monster",
+  "dimensions": [
+    "minecraft:overworld"
+  ],
+  "priority": 10,
+  "conditions": {
+    "biomes": [
+      "#isekaiexpansion:cave_slime_habitats"
+    ],
+    "habitat": "cave",
+    "max_light": 7
+  },
+  "entries": [
+    {
+      "entity": "minecraft:slime",
+      "weight": 10,
+      "slime_size": 1,
+      "local_limit": 4,
+      "local_radius": 48
+    },
+    {
+      "entity": "minecraft:slime",
+      "weight": 4,
+      "slime_size": 2,
+      "local_limit": 4,
+      "local_radius": 48
+    },
+    {
+      "entity": "minecraft:slime",
+      "weight": 2,
+      "slime_size": 4,
+      "local_limit": 4,
+      "local_radius": 48
+    }
+  ]
+}
+```
+
+## Validation
+
+Missing required fields, unknown keys, wrong JSON types, non-finite or fractional integer values, invalid identifiers, unknown entity types, cross-group entity entries and invalid ranges reject the entire natural-spawning reload. Empty files are invalid; an empty rule entry list is valid. At most 256 definition resources are accepted. No legacy field names or aliases are read.
+
+Biome and block tags are resolved against the live world at query time. A syntactically valid unknown biome or tag matches nothing; an unknown dimension receives no attempts. Two entries for the same entity remain separate weighted entries unless a later rule removes that type. A later merge rule can add entries after a replace rule.
+
+Restrictions remain conjunctive: a water entry still needs its aquatic spawn restriction, and a hostile entity that requires darkness does not become a daylight spawner merely because max_light permits it. Ordinary slimes have their own redesigned spawn predicate. Local limits query loaded entities only; they do not load chunks or remove existing mobs. Structure and externally substituted pools pass through unchanged.
+
+## Reloading
+
+The server reads definitions at resource reload and `/reload`, then swaps one validated snapshot. Clients do not choose entries or receive this rule database. Removing a definition removes its effect on the next successful reload. Existing entities keep their state. Invalid definitions retain the prior natural-spawning snapshot; this does not promise rollback of other mods' reload listeners.
+
+Use `/ise ecology inspect creature` or `/ise ecology inspect monster` with permission level 2 to inspect current rules and caps. Biome tag changes take effect through the normal datapack tag reload.
+
+## Related
+
+[Natural spawning](/en/wiki/natural-spawning/) lists defaults, [slimes](/en/wiki/slimes/) explains encounters and [natural spawning runtime](/en/dev/natural-spawning/) describes the implementation boundaries.

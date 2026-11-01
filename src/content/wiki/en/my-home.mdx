@@ -3,7 +3,7 @@ title: "My Home"
 description: "Housing contracts, shared access, furniture surveys and the rewards for sleeping at home."
 category: world
 order: 81
-updated: 2026-10-07
+updated: 2026-10-27
 ---
 
 A home is a property made from a union of block regions, with shared resident capacity and separate guest permissions. Renting secures a bed and use of the facilities; permanent residence also grants control of the home and furniture-based rest rewards.
@@ -24,24 +24,76 @@ Rested is `isekaiexpansion:home_rested`; Hearthbound is `isekaiexpansion:hearthb
 
 The current built-in way to open **Property Registry** is `/ise dev structurespace`, requiring operator permission level 2. It lists properties associated with the player's current structure, or the standalone home containing the player. This checkout does not wire a property-registrar NPC to that catalogue; access through a server's own integration depends on that integration.
 
-Select a room, inspect its plan and occupancy, choose rent or purchase, then confirm the contract. IsekaiCore's Numismatic Overhaul bridge pays from inventory coins first and then the wallet. Prices are in copper units. The server rechecks current capacity, prices and funds when the request arrives.
+Select a room in the list to see its map, standing and free places. The contract desk shows your funds, the rate per started day and the purchase price, and says whether your funds cover each contract. Choose a rental length with the stepper or a preset, then propose the rental or the purchase.
+
+| Contract step | Behaviour |
+| --- | --- |
+| Rental length | 1–120 in-game days; presets for 1, 3, 7 and 30 days. |
+| Proposal | A confirmation panel shows the length, the total and your funds afterwards. Nothing is sent until you confirm. |
+| Answer | The registry refreshes in place and shows the outcome on screen; the same line is written to chat. |
+| Waiting | The contract buttons stay disabled until the answer arrives, or for at most 2000 ms. |
+
+IsekaiCore's Numismatic Overhaul bridge pays from inventory coins first and then the wallet. Prices are in copper units. The server rechecks current capacity, team membership, prices and funds when the request arrives.
 
 | Rental rule | Behaviour |
 | --- | --- |
-| Contract length | 1–120 in-game days in the catalogue. |
 | Billing | Each started 24000-tick day is charged in full. |
 | Renewal | Extends an active rental's existing expiry, even when every slot is occupied. |
 | Conversion to purchase | Uses your existing rental slot; previous rent is not refunded. |
+| Shared rooms | A new resident must be on the same team as every current resident. Existing contracts stay valid. |
 | Expiry | Rights end when the property's world time reaches the saved expiry. |
 | Catalogue offer | Valid for 1200 ticks (60 seconds) in its original dimension. An expired offer refreshes the catalogue. |
 
-The offer retains the room identity, not a locked price. A changed price can apply when confirming an otherwise valid offer.
+A room whose free places are held for the current residents' team shows **Reserved for party**. The offer retains the room identity, not a locked price. A changed price can apply when confirming an otherwise valid offer.
 
-## Reading My Home
+## The My Home screen
 
-Open **My Home** in the status screen or run `/ise home`; the long command root is `/isekaiexpansion`. The ledger lists your active rentals and permanent homes across server dimensions, up to 256 properties. Select a property to see its plan, anchor position and last-refreshed rental duration. **Refresh ledger** requests a new snapshot.
+Open **My Home** in the status screen or run `/ise home`; the long command root is `/isekaiexpansion`. The screen lists your active rentals and permanent homes across server dimensions, up to 256 properties. A new reading refreshes the open screen in place; your selection and the map view are kept.
 
-**Show my boundaries** enables your personal world preview. Permanent homes are gold and rentals blue. The preview refreshes every 100 ticks (5 seconds), fades out by 96 blocks from the property's envelope, and hides an expired rental. Disconnecting turns it off. Empty gaps between the declared regions are outside the property, even when enclosed by its overall plan.
+| Column | What it shows |
+| --- | --- |
+| Property list | Every property with a picture of its ground floor, its standing, the time left on a rental, its residents and your distance. Properties are grouped by realm when you have more than one. |
+| Map | The selected property built from its own blocks, which you can turn or view from above, with its name, realm, anchor, size and distance above it. |
+| Desk | The **Hearth** page for the contract, coziness and rest rewards, and the **Household** page for residents and access. |
+
+**Refresh** asks the server for a new reading and looks at every listed property again, so changes inside them reach the map and the pictures. **Show my boundaries** enables your personal world preview: permanent homes are gold and rentals blue. The preview refreshes every 100 ticks (5 seconds), fades out by 96 blocks from the property's envelope, and hides an expired rental. Disconnecting turns it off.
+
+**Light the way** closes the screen and lights a guiding lamp over the selected property. A lodging receptionist lights the same lamp when you ask where a room is or sign for one. The lamp is drawn within 128 blocks of the camera, so the button only works in the property's realm and within that distance.
+
+| Lamp state | Behaviour |
+| --- | --- |
+| Lit | The room's outline pulses through walls. While the room is out of view, a pointer beside the crosshair shows which way to turn and how far away it is. |
+| Noticed | Facing the room for about 0.9 seconds, walls included, counts as noticing it: the lamp flares once and fades over 2.4 seconds. |
+| Arrived | Stepping inside the room flares the lamp and puts it out within 1.2 seconds. |
+| Time limit | 600 ticks (30 seconds) from Light the way, 1800 ticks (90 seconds) from a receptionist. The time only runs while no screen is open, and an unnoticed lamp fades over its last 3 seconds. |
+| Left behind | Changing realm puts the lamp out at once, and so do 15 seconds spent more than 128 blocks from the room. |
+
+### Reading the map
+
+The map shows the property built from its own blocks, drawn the way your game draws them, as a turning **Diorama** or a **Plan** that looks straight down with north at the top. A line in the property's colour traces its outline. The outline comes from the declared regions, so gaps between regions stay outside the property even when its overall plan encloses them. The map also shows one block beyond the regions on every side, so the walls, floor and ceiling around the rooms come along.
+
+| Control | Effect |
+| --- | --- |
+| Drag | Turns the diorama; moves the plan. |
+| Shift-drag | Moves the diorama. |
+| Mouse wheel | Zooms towards the pointer. |
+| Double-click or **Frame** | Fits the whole property in view again. |
+| Floor buttons | Beside the map, pick the floor to show when the property has more than one. |
+| Hover | Names the block under the pointer and its position below the map. |
+
+Everything above the chosen floor is lifted away, and so is the ceiling over each spot of it, so the rooms show from above. A column that is solid from top to bottom is a wall and stays whole. Left alone for a few seconds, the diorama turns slowly.
+
+The map can only show what your client has loaded. Stand in the property's realm, near enough for its chunks to load, and its blocks fill in; floor that has never been loaded shows as blueprint tiles, and while none of the property has been seen, a note above the map says how to fill it in. A new look only replaces what it could see, and the map keeps what it has seen until you disconnect, so a home seen while standing in it can be viewed from far away later. A block that cannot be drawn, usually because of another mod, is shown as a plain cube in its map colour.
+
+Regions whose heights overlap form one floor. A two-storey house with separate regions per storey gets one floor button per storey. Your own position is marked with a facing arrow; when you are outside the view, an arrow at the edge points to you with your distance. The plan adds a scale bar in blocks.
+
+The pictures in the property list show each ground floor in the same way, from the angle the diorama starts at, once any of it has been seen.
+
+### Hearth and household pages
+
+The **Hearth** page shows your standing, the time left on a rental and the resident count. For a permanent home it adds the coziness dial, the coziness needed for the next Hearthbound tier and every furniture category with the points it already earns. Hover a category to see which furniture counts, how many points each piece gives and how many pieces count. The rest section lists the Rested and Hearthbound bonuses you would wake with tonight.
+
+The **Household** page lists the current residents: owners, and renters with the time left on their contracts. Permanent residents also see the access ledger described below.
 
 ## Sharing access
 
@@ -57,11 +109,19 @@ Each permanent resident keeps full authority. Guests do not occupy resident slot
 
 Renters always retain Use and Sleep while their contract is active. Other rights need a grant. Sneaking while placing a block avoids the separate use check on the clicked block; placement still requires Build.
 
-The Permissions tab lets owners add a known player by displayed name or UUID. Newly added guests receive Use. Up to 128 individual rules are stored. An individual rule takes precedence over the optional current-team rule, including a rule that denies every permission. Remove that rule to restore team inheritance.
+The Household page shows the team rule and every guest rule as a row of five seals, one per permission. Click a seal to grant or revoke that permission, or strike a guest's row to remove the rule. A guest is added by displayed name or UUID, or with one of the suggested known players, and starts with Use. Up to 128 individual rules are stored.
+
+The screen sends one household edit at a time. While an edit is waiting, its row shimmers with the change you asked for and the other seals hold still; the page settles when the answer arrives, or after 1500 ms without one. A refused edit shows its reason on screen.
+
+An individual rule takes precedence over the optional current-team rule, including a rule that denies every permission. Remove that rule to restore team inheritance.
 
 Team access follows the current team of any permanent resident through IsekaiCore's team provider, with allied-team matching disabled. Without an active team provider, that route grants no access. Removing the final permanent resident clears the old grants.
 
-Bed permission is checked again before respawning. Losing a rental or Sleep grant can invalidate the saved home bed; forced spawn points are excluded from that check. Creative operators with permission level 2 bypass the ordinary home interaction guards.
+Selecting a home bed saves your previous respawn point, including one set by a respawn altar. If the rental expires or you lose Sleep permission, your most recent permitted point is restored with its original dimension and facing. Earlier home beds that you can no longer use are skipped; without a permitted fallback, you return to the world spawn. A separate Sleep grant can keep the current bed valid after the rental ends.
+
+The saved fallback survives logout, server restart and death. While you are online, the selected home is checked when its rental expires or its access changes, including relevant team changes. Login and the check immediately before respawn also reject inaccessible rooms. Moving between beds in the same home preserves the fallback. Selecting a newer altar or command spawn replaces the home history; forced spawn points remain exempt from home permission checks. Temporary dungeon respawns preserve the saved home and altar points.
+
+The system retains the latest 16 home points and the original fallback. The restored altar, bed or anchor still needs to pass its normal respawn checks; a destroyed or obstructed point can fall back to the world spawn. Creative operators with permission level 2 bypass the ordinary home interaction guards.
 
 These permissions cover the listed player interactions. Other protection rules still apply, and home permissions do not provide a general guarantee against automation or environmental damage.
 
@@ -86,7 +146,7 @@ Furniture supplies **coziness**, capped at 100. Each category contributes at mos
 | Wool carpet tag | Textiles | 2 | 10 |
 | Barrel | Storage | 5 | 4 |
 
-Surveys only run for homes with permanent residents and never load missing chunks. Keep all the home's regions loaded and refresh the ledger when it reports a pending survey. A pending result cannot award Hearthbound. Overlapping regions inside the same home count a block only once.
+Surveys only run for homes with permanent residents and never load missing chunks. Keep all the home's regions loaded and refresh the screen when the dial reports a pending survey. A pending result cannot award Hearthbound. Overlapping regions inside the same home count a block only once.
 
 Changing furniture or reloading furniture rules invalidates the survey. Already-earned effects continue after leaving the home. A sleep that supplies no new Hearthbound award does not explicitly remove an existing one.
 

@@ -1,0 +1,45 @@
+---
+title: "Natural spawning"
+description: "Configure wildlife and hostile encounters while keeping vanilla population limits."
+category: world
+order: 100
+updated: 2026-10-18
+---
+
+Natural spawning changes the creatures selected by the server during ordinary population attempts. The bundled rules replenish pasture animals and add surface and cave [slimes](/en/wiki/slimes/), while Minecraft still controls whether an attempt is legal.
+
+## Population settings
+
+| Setting | Bundled Overworld value |
+| --- | --- |
+| Creature attempt interval | 200 ticks (10 seconds) |
+| Creature surface sampling | 75% of existing attempts |
+| Monster surface sampling | 12% of existing attempts |
+| New-chunk creature probability | 0.18 |
+| Sheep, pig, chicken and cow groups | 2–4, 2–4, 2–4 and 2–3 |
+| Horse and donkey groups | 2–3 and 1–2 |
+| Local species limits | 12 pasture animals within 48 blocks; 6 horses or 4 donkeys within 64 blocks |
+
+The surface sample uses the top non-leaf blocking height in the chosen column, including elevated terrain. Remaining attempts retain Minecraft's original height sample. There is no extra spawn loop or increase to the vanilla population caps.
+
+## Where animals appear
+
+The pasture tag includes plains, meadow, forest, taiga and savanna biomes, the local green terrain families and the bundled lush exotic palettes. The horse tag selects plains, meadow, savanna and Great Plains. These rules require a dry surface and effective light of at least 9; the animal's own ground and spawn checks still apply. Custom exotic palette IDs need to be added to the appropriate biome tag.
+
+Existing untargeted biome creatures remain in the selection pool. A pack can narrow habitats by biome ID or tag, altitude, time, sky light, block light, fluids and ground block tag. The initial animal population of a new chunk keeps its biome entries; the group setting changes its population probability.
+
+## Population limits and protected areas
+
+Vanilla global and local player caps, spawn distances, collision checks, difficulty and the mob-spawning game rule remain active. Farms can fill the creature cap and stop further natural replenishment. Local species limits only reject additional attempts; they never remove existing animals.
+
+Dungeon-world and protected-landmark vetoes still run. Remote Sky Garden also blocks natural hostile spawns beneath its horizontal footprint down to the world floor, including caves. Wildlife remains eligible below it, and explicit spawners, commands and authored events retain their rules. See [world spawn](/en/wiki/world-spawn/). Structure-specific or externally substituted spawn pools retain their original contents. Reterraforged keeps ownership of terrain generation; this system reads the resulting world and biome information.
+
+## Inspecting a quiet area
+
+With permission level 2, run `/ise ecology inspect creature` at the intended spawn position. `/isekaiexpansion` is the long command root. Other group names, including `monster` and `water_creature`, are accepted.
+
+The report shows the biome, sky and block light, time, matched rules, effective entries, species density checks and the latest vanilla population and global cap. Matching an entry does not guarantee a spawn: the remaining vanilla and mod checks still decide. Inspection does not spawn entities.
+
+## Where the data lives
+
+Definitions live in `data/<namespace>/natural_spawning/*.json`, including nested folders, and reload with `/reload`. See [natural spawning data](/en/wiki/natural-spawning-data/) for every field and [world spawn](/en/wiki/world-spawn/) for player arrival.

@@ -3,7 +3,7 @@ title: "Effekseer Particles"
 description: "Spawning AAAParticles Effekseer effects from IsekaiExpansion through the EffekFxBuilder bridge, with block-space sizing, dynamic inputs and tracked lifetimes."
 category: client
 order: 10
-updated: 2026-09-18
+updated: 2026-10-24
 tagline: "The bridge between our gameplay code and the Effekseer runtime."
 tags: ['fx', 'aaaparticles', 'effekseer', 'client']
 ---
@@ -112,7 +112,8 @@ Every method returns the builder. Defaults apply when the method is never called
 | `parameter(int, float)` | none | One Effekseer dynamic input, index `0`–`3`. Repeatable. |
 | `trigger(int)` | none | One Effekseer trigger fired at spawn, index `0`–`3`. Repeatable. |
 | `named(Identifier)` | anonymous | Names the emitter so it can be updated or replaced later. |
-| `force()` / `forceIf(boolean)` | off | Sends the spawn packet with long-distance range. |
+| `range(double)` | `32` blocks | One-shot packet audience radius. Must be finite and positive; invalid values throw `IllegalArgumentException`. |
+| `force()` / `forceIf(boolean)` | off | Sets the one-shot audience radius to `512` blocks. A false condition leaves the current range unchanged. |
 | `backingStatusEffect(Identifier)` | none | The client registry stops the emitter when that status effect leaves the bound entity. |
 | `persistent(boolean)` | `false` | Replays the emitter to viewers who start tracking the entity later. |
 | `spawn()` | — | Spawns the emitter. Returns nothing. |
@@ -131,6 +132,22 @@ Every method returns the builder. Defaults apply when the method is never called
 <Callout type="caution" title="Named emitters replace each other">
 Emitter type, effect id and name together identify an emitter. Spawning a second one with the same three silently replaces the first. Per-entity effects need the entity in the name — `effek/example/release/<uuid>` — or two players using the same ability will fight over one emitter.
 </Callout>
+
+## Distant spell presentation
+
+`SpellVisualAudience` is the internal delivery policy. Fixed-position effects default to `32` blocks; `force()` selects `512` blocks. `range(double)` supplies an explicit radius to AAAParticles 2.2.3's distance overload, which sends only to players in the same world. Astral Eschaton and Celestial Dew impacts use the larger radius. `ImpactEffekAPI.ray` adds the full ray length, rounded up, to the `512`-block audience measured from its origin, so viewers near the far end are included. Range settings do not widen the entity-bound `spawnTracked()` path.
+
+Charged spell projectiles and channel beams implement the internal `DistantSpellVisual` contract. Their bodies use vanilla entity spawn, metadata and removal packets, with a `512`-block horizontal tracking radius; beams add their configured reach. `SpellVisualTrackingMixin` replaces the terrain view-distance cap only for these opted-in entities. It does not load chunks, extend server simulation or broadcast to every player in the world. Ordinary entities retain vanilla tracking.
+
+`EntityEffekController` advances presentation at `END_WORLD_TICK`. The visual clock continues for tracked entities outside client ticking chunks and stops while the world is paused. Projectile position and charge snapshots no longer depend on the entity physics tick. The default `EntityEffekAPI` locator uses these snapshots; custom locators still supply their own render-time anchors. Unchanged snapshots settle at the current pose instead of replaying the previous movement each frame.
+
+Channel beam emitters share one interpolated server segment and contact point. Cached client collision boxes can shorten that segment but never extend it. Missing client terrain therefore preserves the server endpoint, including barrier contacts. These presentation calculations do not change damage or server collision.
+
+### Verifying distant effects
+
+Run `./gradlew.bat -I tools/effek/verify.gradle checkSpellVisuals` for position interpolation, coherent beam contacts, absent-terrain clipping, audience bounds and the mapped Minecraft tracking injection target.
+
+In multiplayer, observe a cast from outside the client simulation distance with a shorter terrain view distance. Check projectile flight through impact, a turning beam, a beam stopped by a barrier, and entry into the audience while a beam is already active. Stop the cast, change dimensions and disconnect to check emitter cleanup. Verify native motion and resource reloads in game; the headless checks do not render Effekseer.
 
 ## Upgrading AAAParticles
 

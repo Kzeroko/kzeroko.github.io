@@ -3,7 +3,7 @@ title: "Identity and progression"
 description: "Race evolution, class promotion, profession advancement and returning to unlocked identities."
 category: core
 order: 40
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 Your race, class and profession occupy separate identity layers. Progression records the identities you unlock within each layer, so you can return to an unlocked identity without paying its requirements again.
@@ -34,18 +34,20 @@ These are the bundled graph definitions. A server data pack can replace them and
 
 ## Opening and using the graph
 
-Use Growth Paths on the status screen to open the race graph, then choose the race, class or profession chapter. Selecting a node shows its description and requirements. Drag the background to pan, use the wheel or zoom controls to zoom, and reset the view to recentre; resetting the view does not erase progress.
+Use Growth Paths on the status screen to open the race graph. The tabs across the top switch between the race, class and profession chapters without closing the screen; each tab names your current identity in that chapter and how many new paths there are ready to take, and a tab with a ready path glows in the same aurora light as an available node. Hovering a tab lists those paths. A chapter your current identity has no graph for is dimmed. The header also shows your adventurer level and experience level, the values most conditions measure.
+
+Click a node to read its dossier: its description, a tracker of its conditions — the paths that lead into it and each requirement with your current progress, such as `87 / 100` — the powers the identity grants, and any form variations. Drag empty space to pan, turn the wheel to zoom about the cursor, or use the control in the stage corner to zoom and to frame the whole graph. Moving the view does not change progress.
 
 | Node state | Meaning |
 | --- | --- |
-| Current | Your active identity; cannot be activated again. |
+| Current | Your active identity, in a diamond frame; cannot be activated again. |
 | Unlocked | Saved in your history; can be reactivated if still connected and eligible. |
 | Available | Prerequisites and current requirements are met; the server checks again when you submit. |
-| Locked | The first-unlock conditions are not currently met. |
+| Locked | The first-unlock conditions are not currently met; the node sits under a dark veil. |
 
-Hold the primary mouse button on an available or unlocked node. Bundled nodes take 30 ticks (1.5 seconds); packs may choose 10–200 ticks (0.5–10 seconds). Releasing early or moving outside the node cancels. The request is sent as soon as the hold completes, while the button is still down.
+Press and keep holding an available or unlocked node, or hold the rite control at the foot of the dossier. A short click only selects a node: the rite starts once the press has lasted 170 milliseconds. Bundled nodes then take 30 ticks (1.5 seconds); packs may choose 10–200 ticks (0.5–10 seconds). Releasing early or sliding off cancels. The request is sent as soon as the hold completes, while the button is still down. Clicking a locked node that is already selected names what still seals it.
 
-The screen does not pause the world. Its server session lasts 1200 ticks (60 seconds); reopening creates a fresh session. A successful server data reload invalidates an open session, so reopen the screen if it reports an expired or invalid request.
+The screen does not pause the world. Its server session lasts 1200 ticks (60 seconds). Once the screen has been open for 40 seconds, starting a hold quietly asks the server for a fresh session, and an expired or outdated answer asks for one as well, so holding again works without reopening the screen. A successful server data reload invalidates the open session in the same way.
 
 ## Unlocking and returning
 

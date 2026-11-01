@@ -145,7 +145,10 @@ export type BlogEntry = CollectionEntry<'blog'>;
 
 export async function getBlogPosts(lang: LocaleCode): Promise<BlogEntry[]> {
   const entries = await localised('blog', lang);
-  return entries.sort((a, b) => b.data.pubDate.getTime() - a.data.pubDate.getTime());
+  return entries.sort((a, b) =>
+    b.data.pubDate.getTime() - a.data.pubDate.getTime() ||
+    (a.data.changelogOrder ?? 0) - (b.data.changelogOrder ?? 0)
+  );
 }
 
 /** Featured posts first, then reverse-chronological — used by the blog index. */

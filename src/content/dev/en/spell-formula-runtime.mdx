@@ -3,7 +3,7 @@ title: "Spell formula runtime"
 description: "Formula schemas, forms and fusion, formation staging, rating, the stability guard, item storage and how a woven cast runs through Spell Engine."
 category: systems
 order: 32
-updated: 2026-10-16
+updated: 2026-10-22
 tags: ["Spells", "Formulas", "Spell Engine"]
 ---
 
@@ -112,6 +112,10 @@ Issue messages name spells by their translated names. `FormulaAffinity.check` th
 
 `FormulaCasting.active(player, spell)` asks Spell Engine's `SpellContainerSource.getFirstSourceOfSpell` for the stack that supplies the spell, reads that stack's formula compound and returns its appraisal. Appraisals are cached by compound identity in a weak-key cache of up to 512 entries, together with the world's spell registry and a generation counter. Every Weaver and binding write stores a new compound, which is what invalidates an entry; reloading `spell_energy` advances the generation.
 
+While a tooltip is generated, `SpellTooltipMixin` wraps the complete native `spellEntry(RegistryEntry, PlayerEntity, ItemStack, boolean, int)` and `spellDescriptionWithDetails` calls in `FormulaPreview.of`. The scope makes `FormulaCasting.active` appraise the hovered carrier for every spell it holds, so description tokens, cast duration, cooldown and energy use the same item's weave. A plain carrier returns a plain result immediately; it must not inherit an equipped formula. Caster talents and other live player modifiers still apply.
+
+The preview is thread-local, restores an enclosing inscription preview in `finally` and is removed after the outermost call, including failures. Null or empty hotbar placeholders leave the enclosing preview intact, or keep normal equipment lookup when no preview exists. It changes no equipment or stored formula and keeps the existing appraisal cache.
+
 | Hook | Where | What the formula changes |
 | --- | --- | --- |
 | Admission | `SpellCastingRules`, Spell Engine `CASTING_ATTEMPT.PRE` | A woven spell must pass the guard and `FormulaAffinity`; a plain spell keeps the talent gate. The client shows the refusal on the action bar. |
@@ -119,11 +123,11 @@ Issue messages name spells by their translated names. `FormulaAffinity.check` th
 | Cast time | `SpellParametersMixin` around `getCastTimeDetails` and `getCastDuration` | `SpellCastTiming.castMultiplier`: school talent × haste powers × the appraisal's cast multiplier. The process length is multiplied and its animation speed divided. Held channels keep their duration. |
 | Cooldown | `SpellParametersMixin` around `getCooldownDuration` | × the appraisal's cooldown multiplier, after Spell Engine's own deductions. |
 | Delivery | `IsekaiSpellHandlerAdapter` | The lead receives link 0's `SpellTuning` with its stage; a successful non-channel delivery unfolds the followers through `FormulaChain`. |
-| Tooltips | `SpellTooltipMixin`, `FormulaTooltips`, `FormulaTooltipComponent` | A spell entry is named and described by its Style; description tokens use the hovered item's formula, or the equipped one, and details add the energy cost. An item carrying woven formulas, a manuscript or an inscribed vessel, draws each as a card: fused sigil, name and tier, every chain spell with its icon joined to the one before by a thread of light, its wait beside its name with an hourglass, tuned arguments as icon chips and infused spell, then stability on the first bar of `textures/gui/screen/spell/widgets/spell_bars.png` and costs. A card's layout is kept for at most 1 second while the same formulas stay hovered. Manuscripts add a line naming the Weaver key. |
+| Tooltips | `SpellTooltipMixin`, `FormulaTooltips`, `FormulaTooltipComponent` | A spell entry is named and described by its Style; the complete entry previews the hovered item's formula, including description tokens, cast time, cooldown and energy. An item carrying woven formulas, a manuscript or an inscribed vessel, draws each as a card: fused sigil, name and tier, every chain spell with its icon joined to the one before by a thread of light, its wait beside its name with an hourglass, tuned arguments as icon chips and infused spell, then stability on the first bar of `textures/gui/screen/spell/widgets/spell_bars.png` and costs. A card's layout is kept for at most 1 second while the same formulas stay hovered. Manuscripts add a line naming the Weaver key. |
 | Cast circle | `CircleRequests` | The cast circle of a woven spell composes its infused spells' designs. |
 | Spell rail, cast bar | `SpellRailSnapshotFactory`, `SpellCastHudOverlay` | Infused spells' icons are drawn cut together with the lead's. |
 
-Followers run on the server through `IEntitySpell.cast(caster, target, tuning)`. Those sharing the lead's tick fire before the adapter returns; later ones wait on one repeating task gated by world time and stop on death, a world change or Stagger. Each cast's seed comes from `FormulaCasting.seed`, using the cast process's start tick so a held channel keeps one seed across its deliveries; follower *n* adds *n* × `0x9E3779B97F4A7C15`, and every link shares the lead's seed as its formation group.
+Followers run on the server through `IEntitySpell.cast(caster, target, tuning)`. Those sharing the lead's tick fire before the adapter returns; later ones wait on one repeating task gated by world time and stop on death, a world change or Stagger, Hallucination or player Charm. Each cast's seed comes from `FormulaCasting.seed`, using the cast process's start tick so a held channel keeps one seed across its deliveries; follower *n* adds *n* × `0x9E3779B97F4A7C15`, and every link shares the lead's seed as its formation group.
 
 ### Delivery shaping
 
@@ -192,9 +196,17 @@ The Formula Weaver and the binding desk share the arcana widget kit in `client.s
 
 ## Verifying
 
-Run `./gradlew.bat test --tests net.kzeroko.isekaiexpansion.internal.spellformula.FormulaRatingTest`. It checks the thirteen-tier scale, affinity and manuscript bands, Style transitions, arbitrary follower delays, authored tiers, notch tier shifts, weight-space sums, harmony and reactions, chain cast and cooldown sharing, the strain limit, structural refusals, the direct-shot limit, same-form infusion, formation staging, mirrored rows, NBT round trips and edit rules against a fixed catalog.
+Run `./gradlew.bat compileJava assembleLanguageFiles`, then exercise rating, structural refusals, NBT round trips and editing against the current catalogue in a test client.
 
-In game, check a woven manuscript equipped in the Spell Book slot and a re-inscribed vessel; a refused edit leaving the screen unchanged; unravelling and extracting returning manuscripts; followers dispelled by Stagger; a fused volley alternating projectiles; a fused summoning launching both projectiles from each circle; two rains cast together opening side by side; two Astral Requiems sweeping toward each other; a fused channel showing its core; and magnitude visibly scaling projectile, impact, circle and beam art. These are procedures, not records of a test run.
+Check consecutive and nested tooltip previews, empty hotbar placeholders, exception cleanup and plain hovered carriers. These checks require a test client; the former JUnit harness is absent from this checkout.
+
+Compare two manuscripts of the same spell with different arguments, then an untouched manuscript against an equipped woven copy. Repeat after a Weaver edit without changing equipment, in a container inventory and at the inscription desk. Check description, cast time, cooldown and energy together. These visual checks still require a running client.
+
+In game, check a woven manuscript equipped in the Spell Book slot and a re-inscribed vessel; a refused edit leaving the screen unchanged; unravelling and extracting returning manuscripts; followers dispelled by Stagger, Hallucination or player Charm; a fused volley alternating projectiles; a fused summoning launching both projectiles from each circle; two rains cast together opening side by side; two Astral Requiems sweeping toward each other; a fused channel showing its core; and magnitude visibly scaling projectile, impact, circle and beam art. These are procedures, not records of a test run.
+
+
+
+The `STORM` form supports one infused storm partner. Shared charge-release support maps the authoritative hold ratio into custom payload damage and size; see [elemental storms](/en/dev/elemental-storms/).
 
 ## Related
 

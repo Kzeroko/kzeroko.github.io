@@ -3,7 +3,7 @@ title: "NPC 模型、服装与市民资源"
 description: "将 NPC 表现接入共享人形部件、服装覆盖层和动画集。"
 category: assets
 order: 40
-updated: 2026-10-14
+updated: 2026-10-28
 ---
 
 NPC 身体与穿戴层使用共享人形部件系统。NPC 自有资源是动画集，角色外观和衣柜是在其类中声明的预设；市民使用同一渲染器及生成的外观配置。
@@ -80,18 +80,22 @@ NPC动画查找保留实体类型的命名空间与路径。`BaseNpcEntity.getNp
 
 ### Java 接入与动画
 
-仅按所需行为选择战斗或具名子类，战斗能力不引入另一种模型格式。模型继承`GeoHumanNpcModel`，动画通过实体资源方法查找，与模型名称分开；渲染器继承 `GeoHumanNpcRenderer` 并提供 `HumanoidDimensions`，最后在客户端初始化中通过 `EntityRendererRegistry` 注册。可参考 `HumanoidNpcRenderer` 和 `MahoutsukaiEvelinaRenderer`。
+仅按所需行为选择战斗或具名子类，战斗能力不引入另一种模型格式。模型继承`GeoHumanNpcModel`，动画通过实体资源方法查找，与模型名称分开；渲染器继承 `GeoHumanNpcRenderer`，仅传入上下文和模型，最后在客户端初始化中通过 `EntityRendererRegistry` 注册。可参考 `HumanoidNpcRenderer` 和 `MahoutsukaiEvelinaRenderer`。
 
-`NpcAnimationController`只读取当前NPC及其管理器。选择顺序为死亡、睡眠、骑乘、物品使用、专属战斗、游泳、悬停、飞行、POI活动、攀爬、地面移动、表情动作、待机。市民、简单NPC、战斗NPC和独特角色共用此控制器。`NpcAnimationKit`声明从伊芙琳提取的12个基础片段；她的原文件与角色动作均保留。
+身高只需在预设的角色构建器中设置一次，例如 `.shape(shape -> shape.withHeight(1.525F))`。单位为方块，`HumanoidBuild` 将其限制在 1.20–2.05。`IsekaiMobEntities.humanoid` 提供统一的构造期尺寸，并在实体构造函数返回后应用已编写的角色。生成角色在出生时确定，或从存档恢复。无需再为各角色单独填写渲染器缩放和实体注册尺寸。
 
-飞行与悬停需要显式启用：`BaseNpcEntity.canNpcFly()`默认返回`false`。NPC子类须返回`true`，并在自身动画文件中提供`fly`与`hover`；共享后备文件不包含这两个片段。控制器仅为具备飞行能力的NPC选择它们。伊芙琳显式启用飞行，继续使用原有动画。市民、简单NPC和冒险者默认不能飞行，仍可游泳。飞行参数见[NPC移动](/zh-cn/dev/npc-locomotion/)。
+`BaseNpcEntity` 根据同步后的角色资料缓存 `HumanoidDimensions`；身高改变时，服务端和客户端都会调用 `calculateDimensions()`。预设加载、生成角色存档、自定义界面预览和数据重载共用这一路径。同一身高下更换配色或衣装不会重新计算碰撞尺寸。每次渲染都读取当前实体的缓存缩放，对身体及附着层统一缩放一次，层重绘时跳过重复缩放。潜行、游泳时的碰撞尺寸和视线高度随角色身高变化，睡眠保留原版床铺占位尺寸。躯干、四肢和胸部比例仍只作用于局部骨骼。伊芙琳在角色预设中声明原有的 1.68 方块身高。
+
+`NpcAnimationController`只读取当前NPC及其管理器。选择顺序为死亡、睡眠、骑乘、物品使用、专属战斗、游泳、悬停、飞行、POI活动、攀爬、地面移动、表情动作、待机。市民、简单NPC、战斗NPC和独特角色共用此控制器。`NpcAnimationKit`声明13个共享基础片段，其中包含`swim_surface`；伊芙琳的角色动作保留在她自己的文件中。
+
+飞行与悬停需要显式启用：`BaseNpcEntity`继承的`CompanionMobEntity.canNpcFly()`默认返回`false`。NPC子类须返回`true`，并在自身动画文件中提供`fly`与`hover`；共享后备文件不包含这两个片段。控制器仅为具备飞行能力的NPC选择它们。伊芙琳显式启用飞行，继续使用原有动画。市民、简单NPC和冒险者默认不能飞行，仍可游泳。飞行参数见[NPC移动](/zh-cn/dev/npc-locomotion/)。
 
 共享 NPC 渲染器安装 `HumanoidPartGeoLayer`，并在 `main_item`/`off_item` 渲染手持物品。示例渲染器还会隐藏建模时的物品代理几何，这与隐藏真实手持物品是两回事。真实物品路径会跳过睡眠、使用物品、空物品、粒子化可见性不允许，以及距摄像机超过 32 方块的情况。
 
 | 动画组 | 请求键 |
 | --- | --- |
 | 地面 | `idle`、`walk`、`run` |
-| 水中 | `swim_idle`、`swim` |
+| 水中 | `swim_idle`、`swim`、`swim_surface` |
 | 攀爬 | `climb_idle`、`climb` |
 | 休息 / 骑乘 | `sleep`、`mount` |
 | 可选的实体专属飞行 | `fly`、`hover` |
@@ -211,6 +215,8 @@ public NpcPreset getNpcPreset() {
 服装显示键为 `npc_outfit.<namespace>.<preset-path-with-dots>.<outfit-id>`。授予是按预设、服装、属性生成键的临时修饰符；同一服装对同一属性重复授予会共用修饰符 UUID，不是可以独立叠加的条目。
 
 ## 检查清单
+
+在游戏内检查身高边界、渲染与碰撞箱一致性、姿态尺寸及体型存档往返。同时观察不同身高的NPC，在独立预览中修改身高，并在保存、读取及另一客户端加入后检查同一NPC。
 
 - 确认预设和部件 ID 可解析，逐项检查选定纹理样式及性别网格。
 - 用 `/ise humanoid export npc` 导出该 NPC，与其类中的声明比对，确认往返一致。

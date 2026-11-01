@@ -44,6 +44,9 @@ const t = useTranslations(lang);
 
   .crumbs li {
     display: inline-flex;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
     align-items: center;
     gap: 0.15rem;
   }

@@ -3,14 +3,14 @@ title: "Dialogue camera and terrain fading"
 description: "Session-owned shoulder framing, actor facing, movement claims and nearby-terrain shader coverage."
 category: client
 order: 75
-updated: 2026-10-10
+updated: 2026-10-28
 ---
 
 Dialogue camera follows a player and speaker with a shoulder shot, searching up to 32 candidate positions when it reevaluates the view. Session and entity identity checks keep the camera tied to the current conversation, while a separate terrain shader patch fades geometry close to scripted cameras, except casting warmup.
 
 ## What it does
 
-The implementation lives under `client.camera.compat` and `client.camera.fade`; these are internal integration types, not public API facades. The Blabber bridge starts `isekaiexpansion:dialogue_humanoid` for ordinary and parent conversations and forwards close events with the current session ID. Parent starts also claim the dialogue entity. This checkout pins third-party Blabber to `0.5.1-build36`; the hooks described here are the mod's own bridge.
+The implementation lives under `client.camera.compat` and `client.camera.fade`; these are internal integration types, not public API facades. The Blabber bridge starts `isekaiexpansion:dialogue_humanoid` for ordinary and parent conversations and forwards close events with the current session ID. Parent starts also claim the dialogue entity. This checkout pins third-party Blabber to `0.5.1-build43`; the hooks described here are the mod's own bridge.
 
 The camera uses the loaded animation as an offset from a following dialogue anchor, with `YawAlign.NONE` and dialogue playback options. It holds the final animation pose, blends in over 5 ticks (0.25 seconds), keeps the HUD and dialogue input available, and restores the saved perspective when its owned camera stops. The bundled animation is a neutral pose; the rig supplies the shot composition and FOV.
 
@@ -19,13 +19,15 @@ The camera uses the loaded animation as an offset from a following dialogue anch
 | Stage | Ownership and checks |
 | --- | --- |
 | Server start | Sends session UUID, animation ID, player entity ID/UUID and speaker entity ID/UUID; a null session ID sends nothing |
-| Client admission | Requires a world and local player, matching local player UUID and no active/pending full cinematic |
+| Client admission | Requires a world and local player with a matching UUID; a new request waits for a preceding full cinematic to release its camera |
 | Tracking wait | Up to 40 end-tick attempts (2 seconds at 20 ticks/second); both entity IDs must resolve to the expected UUIDs |
 | Rig | Holds the original entity objects and client world, samples interpolated eyes/position and updates framing each tick |
 | Stop | Matching session UUID, or a null wildcard, arms a countdown of 2; an end tick that begins at zero clears the session |
 | Clear | Releases the dialogue movement claim and stops the camera only if its anchor still owns this exact rig |
 
-The tracking retry allowance is not a guaranteed wait duration. Before any Blabber dialogue handler is observed, more than 10 missing-screen ticks clear the request; after one was observed, more than 2 missing-screen ticks do so. These checks can end a request before its 40 tracking attempts are used.
+Tracking receives up to 40 attempts after the preceding cinematic releases control; waiting for that cinematic does not consume tracking or missing-screen allowances. A pending dialogue request waits through the handover, while an already running dialogue yields to a new cinematic. After release, the actual handled screen must display the player’s current Blabber handler before the rig starts. A handler left behind without a screen cannot claim movement or mouse look, and cannot turn the player. Before a matching screen has been observed, more than 10 missing-screen ticks clear the request; after one was observed, more than 2 do so.
+
+Incoming Blabber screens are intercepted at the start of `MinecraftClient.setScreen` while the full scene requires input locking. `DialogueScreens` retains the unopened screen, before removal or ModernUI screen-change callbacks can discard its dialogue state. At end tick, after scene and input-lock release, it opens that exact screen only if world, player and handler identities still match and the screen slot is vacant. Server closure, death, respawn, world replacement, another screen, a new scene or disconnect discard pending presentation. A newer incoming dialogue replaces the pending one. This changes no server dialogue progress.
 
 A new request with the same animation and actor UUIDs can reuse an already owned, valid rig; it updates the session token and cancels pending stop. This avoids restarting the shot when moving between conversation screens. Otherwise the old dialogue state is cleared before a new request is installed.
 
@@ -78,7 +80,7 @@ Narrow-window FOV is computed from the half-angle tangent: multiply by `max(1, (
 
 The dialogue session takes a `PlayerLocomotionOverride.Source.DIALOGUE` claim at the start of each client tick while it owns a valid rig. Claim priority is `COMPULSION < DIALOGUE < CINEMATIC`. The winning hold clears forward/sideways input, jumping and sneaking. Horizontal drift is removed, but vertical velocity is retained, so starting a conversation does not suspend a falling player.
 
-Mouse look deltas become zero while the dialogue owns the player. Dialogue ownership alone does not activate the full cinematic mouse-button/scroll lock; the conversation screen can still receive input. Player facing is applied after the inherited client-player tick. Server mob facing runs at the tail of the mob tick, after checking the tracked dialogue player and active session target.
+Mouse look deltas become zero while the dialogue owns the player. Dialogue ownership alone does not activate the full cinematic mouse-button/scroll lock; the conversation screen can still receive input. Player facing is applied after the inherited client-player tick. It follows the request’s UUID-checked speaker whenever the matching Blabber screen is visible and no full cinematic is active, even before the dialogue rig starts. Automatic conversations use the same smooth eye-level turning as interactions. Server mob facing runs at the tail of the mob tick, after checking the tracked dialogue player and active session target.
 
 | Facing rule | Value |
 | --- | --- |
@@ -143,6 +145,8 @@ Run that on the server thread and keep the client-only rig classes out of server
 The rig constructs its own default settings, so changing framing currently means changing implementation defaults or adding an explicit settings path. A new framing rule should use the same composition/projection helpers for scoring and final output. A new renderer bridge must patch only the intended fragment route and upload uniforms for that linked program; do not reuse uniform locations across programs.
 
 ## Verifying
+
+- Run `./gradlew.bat --offline -I tools/story/dialogue-handoff.gradle checkDialogueHandoff`. In-game, follow Selene’s standing check, construction introduction and portal-opening scene into their automatic dialogues. Confirm the text and choices appear, smooth facing resumes, and movement is released when the screen closes without opening inventory.
 
 - Open ordinary and parent conversations, then move between them with the same actors. Check that the rig persists and a stale stop token cannot close the new session.
 - Delay speaker tracking, reuse an entity ID with a different UUID and close the screen before the retry budget expires. Confirm cleanup and the missing-screen thresholds.

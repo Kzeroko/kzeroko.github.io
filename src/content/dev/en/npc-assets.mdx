@@ -3,7 +3,7 @@ title: "NPC models, outfits and citizen assets"
 description: "Wire NPC presentation into shared humanoid parts, wardrobe overlays and animation sets."
 category: assets
 order: 40
-updated: 2026-10-14
+updated: 2026-10-28
 ---
 
 NPC bodies and worn layers use the shared humanoid part system. The NPC-specific asset is its animation set; its character and wardrobe are a preset declared in its own class. Citizens use the same renderer with a generated profile.
@@ -80,18 +80,22 @@ The generator does not roll trait slots. The NPC fills them from its origin when
 
 ### Java wiring and animation
 
-Use a combat/unique subclass only for the behaviours it needs; combat does not introduce a separate model format. A model extends `GeoHumanNpcModel`; animation lookup uses the entity resource method independently of the model name. A renderer extends `GeoHumanNpcRenderer` with `HumanoidDimensions`, then registers through `EntityRendererRegistry` in client initialisation. Existing examples are `HumanoidNpcRenderer` and `MahoutsukaiEvelinaRenderer`.
+Use a combat/unique subclass only for the behaviours it needs; combat does not introduce a separate model format. A model extends `GeoHumanNpcModel`; animation lookup uses the entity resource method independently of the model name. A renderer extends `GeoHumanNpcRenderer` with only its context and model, then registers through `EntityRendererRegistry` in client initialisation. Existing examples are `HumanoidNpcRenderer` and `MahoutsukaiEvelinaRenderer`.
 
-`NpcAnimationController` selects motion from the rendered NPC and its own managers. Selection order is death, sleep, riding, item use, authored combat, swimming, hovering, flight, POI activity, climbing, ground movement, emote and idle. Citizens, simple NPCs, combat NPCs and unique characters use this controller. `NpcAnimationKit` names the 12 base clips extracted from Evelina; her original file and character actions remain intact.
+Set height once in the preset's character builder, for example `.shape(shape -> shape.withHeight(1.525F))`. Height is in blocks and `HumanoidBuild` clamps it to 1.20–2.05. `IsekaiMobEntities.humanoid` provides the common construction dimensions and applies an authored character after the entity constructor returns. Generated characters are resolved at spawn or restored from saved state. Per-character size no longer belongs in the renderer or entity registration.
 
-Flight and hover are opt-in: `BaseNpcEntity.canNpcFly()` defaults to `false`. An NPC subclass must return `true` and provide `fly` and `hover` in its own animation file; neither clip exists in the shared fallback. The controller selects these clips only for flight-capable NPCs. Evelina explicitly enables flight and retains her authored clips. Citizens, simple NPCs and adventurers cannot fly by default; swimming remains available. See [NPC locomotion](/en/dev/npc-locomotion/) for flight settings.
+`BaseNpcEntity` caches `HumanoidDimensions` from the synchronised profile and calls `calculateDimensions()` when height changes, on both server and client. Preset loading, saved generated profiles, appearance previews and data reloads use this same path. Palette or clothing changes at the same height do not recalculate collision bounds. The renderer reads that entity's cached scale for each render, applies it once to the body and attached layers, and skips a second scale on layer rerenders. Crouching and swimming bounds and eye height follow the character's height; sleeping retains the vanilla bed footprint. Torso, limb and chest proportions remain bone-local. Evelina declares her existing 1.68-block height in her character preset.
+
+`NpcAnimationController` selects motion from the rendered NPC and its own managers. Selection order is death, sleep, riding, item use, authored combat, swimming, hovering, flight, POI activity, climbing, ground movement, emote and idle. Citizens, simple NPCs, combat NPCs and unique characters use this controller. `NpcAnimationKit` names 13 shared base clips, including `swim_surface`; Evelina’s character actions remain in her own file.
+
+Flight and hover are opt-in: `BaseNpcEntity` inherits `CompanionMobEntity.canNpcFly()`, which defaults to `false`. An NPC subclass must return `true` and provide `fly` and `hover` in its own animation file; neither clip exists in the shared fallback. The controller selects these clips only for flight-capable NPCs. Evelina explicitly enables flight and retains her authored clips. Citizens, simple NPCs and adventurers cannot fly by default; swimming remains available. See [NPC locomotion](/en/dev/npc-locomotion/) for flight settings.
 
 The shared NPC renderer installs `HumanoidPartGeoLayer` and held-item rendering on `main_item`/`off_item`. Example renderers also hide authoring item-proxy geometry. This is separate from hiding the real held stack. The real stack path skips sleeping/item-using NPCs, empty stacks, disallowed particlize visibility and camera distances beyond 32 blocks.
 
 | Animation group | Requested keys |
 | --- | --- |
 | Ground | `idle`, `walk`, `run` |
-| Water | `swim_idle`, `swim` |
+| Water | `swim_idle`, `swim`, `swim_surface` |
 | Climbing | `climb_idle`, `climb` |
 | Rest / riding | `sleep`, `mount` |
 | Optional entity-owned flight | `fly`, `hover` |
@@ -211,6 +215,8 @@ On successful data-pack reload, loaded NPCs revalidate against the reloaded part
 Outfit display keys are `npc_outfit.<namespace>.<preset-path-with-dots>.<outfit-id>`. Grants are temporary modifiers keyed by preset/outfit/attribute; repeated grants for the same attribute in one outfit share a modifier UUID, so they are not independent stackable entries.
 
 ## Checklist
+
+In game, check height bounds, render/hitbox agreement, pose dimensions and saved-build round trips. Compare differently sized NPCs together, change height in an isolated preview, and check the same NPC after saving, loading and joining from another client.
 
 - Confirm preset and part IDs resolve, and verify each selected texture style and gender variant.
 - Export the NPC with `/ise humanoid export npc` and compare the output with its class to confirm the round trip.

@@ -3,7 +3,7 @@ title: "Entity FX"
 description: "How death, teleport and respawn replace vanilla's presentation with particlize playback: the resolution order, the timings, and how to register your own policy."
 category: client
 order: 20
-updated: 2026-09-18
+updated: 2026-10-22
 tagline: "What plays when an entity dies, leaves, or comes back."
 tags: ['fx', 'particlize', 'death', 'teleport']
 ---
@@ -55,7 +55,7 @@ Two factories cover the common cases. `EntityDeathFxDefinition.decompose(profile
 
 ### Teleport timing
 
-`TeleportFxSequence.beginTransfer` starts three things at once: a static Effekseer emitter at the source, another at the destination, and a tracked decompose on the entity itself. For a player it also sends a travel distortion.
+`TeleportFxSequence.beginTransfer` starts three things at once: a static Effekseer emitter at the source, another at the destination, and a tracked decompose on the entity itself. For a player, `TeleportUtil` also announces the ritual with `TeleportScreenAPI.gather` and the move with `TeleportScreenAPI.cross`; see [Teleport presentation](/en/dev/teleport-presentation/).
 
 The wind-up length is not a hand-picked number. The Effekseer asset hands the entity over at frame `65`, and `FxSyncUtil.effekFrameToTicks` converts that against a 60 FPS asset and a 20 TPS server, rounding up — `22` ticks. `transferDelayTicks()` exposes it so the caller performing the transfer waits exactly as long as the art does.
 

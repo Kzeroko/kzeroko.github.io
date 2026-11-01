@@ -1,0 +1,50 @@
+---
+title: "Armour appearance rendering"
+description: "Trinkets-backed cosmetic storage, scoped equipment reads and the shared armour drawer."
+category: client
+order: 186
+updated: 2026-10-22
+---
+
+Armour appearance is an internal client rendering subsystem backed by Trinkets inventory. Player controls and the concealment recipe are in [Armour transmogrification](/en/wiki/armor-transmogrification/).
+
+## What it does
+
+`ArmorTransmog` declares the `isekaiexpansion:armor_appearance` predicate. It accepts an `ArmorItem` only in its matching body group, or `isekaiexpansion:veilglass_seal` in any appearance slot. Only index 0 is accepted.
+
+| Group | Slot | Maximum stack |
+| --- | --- | --- |
+| `head` | `transmog` | 1 |
+| `chest` | `transmog` | 1 |
+| `legs` | `transmog` | 1 |
+| `feet` | `transmog` | 1 |
+
+## Runtime model
+
+Trinkets owns the inventory, save format, death rules and synchronisation. There is no second appearance component or custom packet. The slot definitions disable quick-move admission and use the default drop rule.
+
+`ArmorAppearance` resolves the four stacks once per player render and scopes equipment reads with a thread-local frame. Nested rendering restores the previous frame in `finally`. `PlayerAppearanceMixin` substitutes `getEquippedStack` and `getArmorItems` only inside this scope. Empty slots retain real equipment; the seal returns an empty rendered stack. The inventory itself is never replaced.
+
+The scope surrounds `LivingEntityRenderer.render` and Punchy's first-person render entry. Vanilla armour features and Fabric custom renderers receive the selected appearance stack through their existing path. GeckoLib 4.8.4's armour renderer consumes that stack and the selected equipment slot. A renderer reading the raw inventory or drawing outside these scopes requires its own scoped adapter.
+
+## Contracts
+
+Cosmetic slots must remain nonfunctional. `CosmeticComponentMixin` excludes them from `getEquipped` and `isEquipped`. During Trinkets' per-slot traversal, a scoped passive trinket suppresses item-specific tick/equip/unequip callbacks; the modifier bridge returns an empty attribute map for these slots. Saving, synchronisation and inventory traversal still include them.
+
+`TransmogPanel` opens all four rows together, sorts cosmetic slots before functional accessories and sizes bounds to the longest row. Exact slot hover controls its lifetime. Creative inventory opens the drawer beside the hovered armour column. Native Trinkets active groups remain `head`, `chest`, `legs` and `feet`, preserving IsekaiTweaks' `REI_BLACKLISTED_TRINKET_SLOTS` integration.
+
+Slot frames sample `minecraft:textures/gui/container/inventory.png`; placeholders use vanilla armour icons. Pack textures remain authoritative. The drawer does not introduce an equipment attribute or a separate rendering model.
+
+## Extending it
+
+Keep appearance admission in `ArmorTransmog` and render substitution in `ArmorAppearance`. These are internal types, not public facades. Supporting a new non-armour wearable requires an explicit rendering contract; do not broaden admission to every trinket.
+
+## Verifying
+
+Run `./gradlew.bat compileJava processResources`. In survival and Creative inventories, open each armour anchor, cross between all four appearance rows and the longest accessory row, then leave through an empty area. Check recipe-book positioning, REI hiding, item dragging and a resource pack that replaces the vanilla slot texture.
+
+Test vanilla leather dye, trims, enchantment glint, a GeckoLib chestplate and Punchy sleeves. Compare attributes before and after insertion, relog, change dimension and test death with both keep-inventory settings. Rendering scope cleanup must also survive an exception. Third-party renderers that bypass standard equipment reads need an in-game compatibility check.
+
+## Related
+
+[Armour transmogrification](/en/wiki/armor-transmogrification/) · [Equipment catalog](/en/dev/equipment-catalog/)

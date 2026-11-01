@@ -3,7 +3,7 @@ title: "世界出生点配置"
 description: "服务端配置中 spawn 部分的全部选项，包括默认值、范围和填错时的行为。"
 category: data
 order: 179
-updated: 2026-10-14
+updated: 2026-10-27
 tags: ["出生点", "配置"]
 ---
 
@@ -46,14 +46,13 @@ tags: ["出生点", "配置"]
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
 | `spawn.skyGarden` | `object` | 见下方默认值 | 启动时准备的地标选项。 |
-| `spawn.skyGarden.enabled` | `boolean` | `true` | 玩家进入前准备一次；false不会删除已有庭院。 |
-| `spawn.skyGarden.minimumAltitude` | `integer` | `576` | 抵达平面最低Y，384–1800；需要时升高以避开已有物体。 |
+| `spawn.skyGarden.enabled` | `boolean` | `true` | 启动时准备或恢复庭院，失败则恢复普通出生处理。false停用开场，但不删除已有结构方块。 |
+| `spawn.skyGarden.preloadVoxyLod` | `boolean` | `true` | 庭院附近加入预热时，若有兼容 Voxy 则预取完整庭院远景。未安装时跳过；false不改变结构。跳过或预热超时可能留下未完成的远景。 |
+| `spawn.skyGarden.minimumAltitude` | `integer` | `576` | 偏好的抵达平面最低Y，384–1800；需要时升高以避开已有物体。新世界可按实际建筑上限降低此偏好。 |
 | `spawn.skyGarden.terrainClearance` | `integer` | `64` | 最低岩尖下方的垂直净空，16–256格。 |
-| `spawn.skyGarden.offshore` | `boolean` | `true` | 要求完整占地下方为水面，不覆盖光影包阴影。 |
-| `spawn.skyGarden.oceanBuffer` | `integer` | `128` | 粗略海面勘察余量，0–512格，采样间隔32格。 |
-| `spawn.skyGarden.searchRadius` | `integer` | `8192` | 地面候选周围的搜索范围，512–16384格；512格网格，抖动最多128格。最多进行4次完整生成占地检查。 |
+| `spawn.skyGarden.searchRadius` | `integer` | `8192` | 地面候选周围的搜索范围，512–16384格；512格网格，抖动最多128格。最多4次完整生成占地检查，不限制群系或表层材质。 |
 | `worldHeight` | `object` | 见下方默认值 | 独立的世界高度（服务端）配置分类。 |
-| `worldHeight.overworldTopY` | `integer` | `1024` | 主世界最低上限，不包含该Y层；512–2032，须为16的倍数。不削减地形预设高度。 |
+| `worldHeight.overworldTopY` | `integer` | `1024` | 主世界最低上限，不包含该Y层；512–2032，须为16的倍数。区块加载前按庭院范围与净空自动抬高，不削减地形预设高度。 |
 
 ### 搜索
 
@@ -120,7 +119,7 @@ tags: ["出生点", "配置"]
 - **缺失的键和 null 部分**。缺失的键使用默认值。为 null 的部分在加载文件时恢复为默认值。为 null 的列表属于错误。
 - **未知的键**。直接忽略。拼错的选项会悄悄保持默认值。
 
-地面抵达会校验完整配置快照，无效时交回原版。标记抵达使用保存的平面和半径，不受`spawn.arrival`及`spawnRadius`控制。高度或已启用枢纽选项无效、资源缺失、保存的资源摘要变化、找不到有效地点时，停止世界加载并报告原因。
+地面抵达验证出生配置快照，无效时交回原版。标记抵达独立使用保存平面，不受 `spawn.arrival` 和 `spawnRadius` 影响。庭院配置无效、资源缺失、选址失败或保存指纹变化时，本次服务器会话停用开场并恢复普通出生处理；超平坦和调试世界跳过准备。所有地形和群系仍可选，强制净空和实体范围不放宽。可选庭院高度预留失败时保留配置的世界高度。
 
 ## 重载
 

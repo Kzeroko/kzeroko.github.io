@@ -3,7 +3,7 @@ title: "Quest Objectives"
 description: "All objective payloads, predicates, delivery rules, content triggers and spawn-action fields."
 category: data
 order: 91
-updated: 2026-10-10
+updated: 2026-10-28
 ---
 
 An objective turns a qualifying server event into numeric progress or a completion flag. Its own type checks run before its event-filter tree; all objectives in the quest must finish before rewards run. Bounty quests additionally require a confirmed receptionist report; see [Bounty data](/en/wiki/bounty-data/).
@@ -51,9 +51,12 @@ Numeric progress adds a non-negative type-specific increment and saturates at 21
 | `isekaiexpansion:recipe_crafted` | Matching craft event, adds its non-negative crafted_amount |
 | `isekaiexpansion:trade_purchase` | Completed authoritative purchase; adds the number of items received |
 | `isekaiexpansion:advancement` | Matching advancement event, +1 |
+| `isekaiexpansion:story_milestone` | Player tick; completes when the personal milestone exists. Boolean progress only. |
 | `isekaiexpansion:visit_location` | Player tick, adds progress_per_tick |
 | `isekaiexpansion:photograph` | Credited Exposure frame, adds progress_per_photo |
 | `isekaiexpansion:complete_dungeon` | Native dungeon completion, +1 |
+
+Use `story_milestone` for a story completion already validated by the server. `npc_talk` records the start of a bound dialogue; it is not a substitute for accepting its final choice or completing a cinematic.
 
 ### Type payloads
 
@@ -82,6 +85,7 @@ These fields are inside the objective's `data`. Fields belonging to another type
 | `criterion` | `string` | Absent | advancement: one criterion name; trimmed, blank rejects. |
 | `criteria` | `array<string>` | [] | advancement: alternatives merged with criterion; trimmed blanks reject; duplicates collapse. |
 | `complete_only` | `boolean` | false | advancement: also require the event to report the whole advancement complete. |
+| `milestone` | `identifier` | Required for story_milestone | Explicit namespaced ID, at most 256 characters. Invalid IDs reject. Reads the credited player’s existing fact, including facts recorded before activation; scope must be personal and required must be 1. |
 | `progress_per_tick` | `integer` | 1 | visit_location: positive increment per qualifying player tick. |
 | `progress_per_photo` | `integer` | 1 | photograph: positive increment per credited Exposure frame event. |
 | `dungeon` | `identifier` | Absent | complete_dungeon: optional exact native dungeon ID. |

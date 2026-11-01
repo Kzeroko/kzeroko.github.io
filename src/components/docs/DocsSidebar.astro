@@ -18,29 +18,83 @@ const t = useTranslations(lang);
 const normalised = current.replace(/\/+$/, '') + '/';
 ---
 
-<nav class:list={['sidebar', className]} aria-label={t('nav.sectionNav')}>
-  {
-    groups.map((group) => (
-      <section class="sidebar__group">
-        <h2 class="sidebar__label">{t(`${section}.category.${group.category}` as UIKey)}</h2>
-        <ul role="list">
-          {group.entries.map((entry) => {
-            const href = docsPath(section, lang, entry);
-            return (
-              <li>
-                <a href={href} aria-current={href === normalised ? 'page' : undefined}>
-                  {entry.data.title}
-                </a>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
-    ))
+<details class="section-menu" data-section-menu>
+  <summary class="section-menu__toggle">{t(`${section}.title`)} · {t('nav.sectionNav')}</summary>
+  <nav class:list={['sidebar', className]} aria-label={t('nav.sectionNav')}>
+    {
+      groups.map((group) => (
+        <details open={group.entries.some((entry) => docsPath(section, lang, entry) === normalised)}>
+          <summary class="sidebar__label">{t(`${section}.category.${group.category}` as UIKey)}</summary>
+          <ul role="list">
+            {group.entries.map((entry) => {
+              const href = docsPath(section, lang, entry);
+              return (
+                <li>
+                  <a href={href} aria-current={href === normalised ? 'page' : undefined}>
+                    {entry.data.title}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      ))
+    }
+  </nav>
+</details>
+
+<script>
+  const menu = document.querySelector<HTMLDetailsElement>('[data-section-menu]');
+  if (menu) {
+    const compact = matchMedia('(max-width: 62rem)');
+    const applyLayout = () => {
+      menu.open = !compact.matches;
+      for (const group of menu.querySelectorAll<HTMLDetailsElement>('nav details')) {
+        group.open = !compact.matches || !!group.querySelector('[aria-current="page"]');
+      }
+    };
+    applyLayout();
+    compact.addEventListener('change', applyLayout);
   }
-</nav>
+</script>
 
 <style>
+  summary {
+    cursor: pointer;
+  }
+
+  @media (width > 62rem) {
+    .section-menu[open] > .section-menu__toggle {
+      display: none;
+    }
+  }
+
+  @media (max-width: 62rem) {
+    .section-menu {
+      border: 1px solid var(--c-line);
+      border-radius: var(--radius-md);
+      background: var(--c-surface);
+    }
+
+    .section-menu__toggle,
+    .sidebar summary,
+    .sidebar a {
+      min-block-size: 44px;
+      padding: 0.7rem var(--space-md);
+    }
+
+    .section-menu__toggle {
+      font-weight: var(--weight-semibold);
+    }
+
+    .section-menu .sidebar {
+      max-block-size: min(55svh, 28rem);
+      overflow-y: auto;
+      border-block-start: 1px solid var(--c-line);
+      gap: 0;
+    }
+  }
+
   .sidebar {
     display: flex;
     flex-direction: column;

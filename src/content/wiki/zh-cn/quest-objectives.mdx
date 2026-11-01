@@ -3,7 +3,7 @@ title: "任务目标"
 description: "目标参数、谓词、交付规则、内容触发器与生成动作的完整字段。"
 category: data
 order: 91
-updated: 2026-10-10
+updated: 2026-10-28
 ---
 
 任务目标将符合条件的服务端事件转为数值进度或完成标志。类型自身的检查先于事件过滤树执行；任务中的全部目标完成后才会发放奖励。悬赏任务还需向接待员确认汇报后结算，见[悬赏数据](/zh-cn/wiki/bounty-data/)。
@@ -51,9 +51,12 @@ updated: 2026-10-10
 | `isekaiexpansion:recipe_crafted` | 匹配的制作事件，增加非负 crafted_amount |
 | `isekaiexpansion:trade_purchase` | 权威交易成功付款并交付后，增加实际购入的物品数量 |
 | `isekaiexpansion:advancement` | 匹配的进度事件，+1 |
+| `isekaiexpansion:story_milestone` | 玩家刻检查个人里程碑，仅允许 boolean 进度。 |
 | `isekaiexpansion:visit_location` | 玩家刻，增加 progress_per_tick |
 | `isekaiexpansion:photograph` | 有归属的 Exposure 照片，增加 progress_per_photo |
 | `isekaiexpansion:complete_dungeon` | 原生地牢完成，+1 |
+
+已经由服务端验证的剧情完成状态使用 `story_milestone`。`npc_talk`只记录绑定对话的开始，不能代替最终选项确认或过场完成。
 
 ### 类型参数
 
@@ -82,6 +85,7 @@ updated: 2026-10-10
 | `criterion` | `string` | 不过滤 | advancement：单个准则名称，去除首尾空白，空值被拒绝。 |
 | `criteria` | `array<string>` | [] | advancement：与 criterion 合并为或关系；去除首尾空白后空值被拒绝，重复项合并。 |
 | `complete_only` | `boolean` | false | advancement：还要求事件报告整个进度已完成。 |
+| `milestone` | `identifier` | story_milestone 必填 | 显式命名空间 ID，最多 256 字符；无效 ID 拒绝。读取该玩家已经记录的事实，也包括目标激活前的记录；scope 必须为 personal，required 必须为 1。 |
 | `progress_per_tick` | `integer` | 1 | visit_location：每个合格玩家刻增加的正整数进度。 |
 | `progress_per_photo` | `integer` | 1 | photograph：每个有归属的 Exposure 照片事件增加的正整数进度。 |
 | `dungeon` | `identifier` | 不过滤 | complete_dungeon：可选的原生地牢精确 ID。 |

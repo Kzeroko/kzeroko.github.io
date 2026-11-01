@@ -14,6 +14,8 @@ import { blogTagPath } from '../lib/content';
 /** Long-form reading layout for devlog posts and standalone prose pages. */
 interface Props extends BaseLayoutProps {
   heading: string;
+  /** The release notes carry their own title, sometimes after an opening paragraph. */
+  changelog?: boolean;
   lead?: string;
   eyebrow?: string;
   crumbs: { label: string; href?: string }[];
@@ -30,6 +32,7 @@ interface Props extends BaseLayoutProps {
 
 const {
   heading,
+  changelog = false,
   lead,
   eyebrow,
   crumbs,
@@ -56,7 +59,7 @@ const showToc = headings.filter((h) => h.depth === 2 || h.depth === 3).length > 
 
       <header class="article__head">
         {eyebrow && <p class="eyebrow">{eyebrow}</p>}
-        <h1 class="article__title">{heading}</h1>
+        {!changelog && <h1 class="article__title">{heading}</h1>}
         {lead && <p class="article__lead">{lead}</p>}
 
         <div class="article__meta">
@@ -64,7 +67,7 @@ const showToc = headings.filter((h) => h.depth === 2 || h.depth === 3).length > 
             pubDate && (
               <time datetime={formatDateISO(pubDate)}>
                 <Icon name="calendar" />
-                {formatDate(pubDate, base.lang)}
+                {changelog ? formatDateISO(pubDate).replaceAll('-', '/') : formatDate(pubDate, base.lang)}
               </time>
             )
           }
@@ -114,7 +117,7 @@ const showToc = headings.filter((h) => h.depth === 2 || h.depth === 3).length > 
         )
       }
 
-      <div class="prose article__body">
+      <div class:list={['prose article__body', changelog && 'article__body--changelog']}>
         <slot />
       </div>
 
@@ -153,7 +156,8 @@ const showToc = headings.filter((h) => h.depth === 2 || h.depth === 3).length > 
     margin-block-end: var(--space-lg);
   }
 
-  .article__title {
+  .article__title,
+  .article__body--changelog :global(h1) {
     margin-block-start: var(--space-sm);
     font-family: var(--font-display);
     font-size: var(--fs-3xl);
@@ -222,6 +226,14 @@ const showToc = headings.filter((h) => h.depth === 2 || h.depth === 3).length > 
     padding-block-start: var(--space-xl);
     border-block-start: 1px solid var(--c-line);
     max-inline-size: none;
+  }
+
+  .article__body--changelog :global(p) {
+    white-space: pre-line;
+  }
+
+  .article__body--changelog {
+    overflow-wrap: anywhere;
   }
 
   .article__toc {

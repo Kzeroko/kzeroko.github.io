@@ -3,7 +3,7 @@ title: "术式运行机制"
 description: "术式结构、形态与融合、阵列站位、评级、稳定防护、物品存储，以及编织后的施法如何经由 Spell Engine 运行。"
 category: systems
 order: 32
-updated: 2026-10-16
+updated: 2026-10-22
 tags: ["法术", "术式", "Spell Engine"]
 ---
 
@@ -112,6 +112,10 @@ tags: ["法术", "术式", "Spell Engine"]
 
 `FormulaCasting.active(player, spell)` 通过 Spell Engine 的 `SpellContainerSource.getFirstSourceOfSpell` 找到提供该法术的物品，读取其术式复合标签并返回鉴定结果。鉴定按复合标签的对象身份缓存在一个最多 512 项的弱键缓存里，同时记录世界的法术注册表和一个代次计数。编织台与铭刻台每次写入都会存入新的复合标签，旧条目随之失效；重载 `spell_energy` 会推进代次。
 
+生成提示时，`SpellTooltipMixin` 会把原生 `spellEntry(RegistryEntry, PlayerEntity, ItemStack, boolean, int)` 与 `spellDescriptionWithDetails` 的完整调用包在 `FormulaPreview.of` 中。作用域内，`FormulaCasting.active` 对悬停载体包含的每个法术都使用该载体的术式，因此说明占位符、施法时长、冷却与星能会读取同一物品的编织结果。未编织的载体会直接返回基础结果，不能继承已装备物品的术式。角色当前的天赋与其他修正仍然生效。
+
+预览只作用于当前线程，在 `finally` 中恢复外层铭刻预览；最外层调用结束或抛出异常后都会清理。快捷栏传来的 null 或空物品占位不会覆盖外层预览；没有外层预览时继续按装备解析。预览不修改装备与已保存术式，并沿用既有的鉴定缓存。
+
 | 钩子 | 位置 | 术式改变了什么 |
 | --- | --- | --- |
 | 准入 | `SpellCastingRules`，Spell Engine `CASTING_ATTEMPT.PRE` | 编织过的法术必须通过防护与 `FormulaAffinity`；普通法术沿用天赋检查。客户端在动作栏显示拒绝原因。 |
@@ -119,11 +123,11 @@ tags: ["法术", "术式", "Spell Engine"]
 | 施法时间 | `SpellParametersMixin` 包装 `getCastTimeDetails` 与 `getCastDuration` | `SpellCastTiming.castMultiplier`：学派天赋 × 急速能力 × 鉴定的施法倍率。施法过程的长度乘以该倍率，动作速度除以该倍率。持续引导保持原时长。 |
 | 冷却 | `SpellParametersMixin` 包装 `getCooldownDuration` | 在 Spell Engine 自身减免之后 × 鉴定的冷却倍率。 |
 | 投放 | `IsekaiSpellHandlerAdapter` | 主导收到第 0 个链节带站位的 `SpellTuning`；非引导法术投放成功后，由 `FormulaChain` 展开后续法术。 |
-| 提示文本 | `SpellTooltipMixin`、`FormulaTooltips`、`FormulaTooltipComponent` | 法术条目按其式样命名与描述；描述标记使用悬停物品上的术式，否则使用已装备的术式，详情中追加星能消耗。携带编织术式的物品（书卷或已铭刻的载体）把每个术式绘制为卡片：融合徽记、名称与阶位，串联中每个法术的图标（以光线连向前一个法术）、带沙漏显示在名称旁的等待时间、以图标标签呈现的调整参数与注入法术，然后是使用 `textures/gui/screen/spell/widgets/spell_bars.png` 第一条纹理的稳定度条与消耗。同一组术式持续悬停时，卡片布局最多保留1秒。书卷另有一行写明编织台按键。 |
+| 提示文本 | `SpellTooltipMixin`、`FormulaTooltips`、`FormulaTooltipComponent` | 法术条目按其式样命名与描述；完整条目预览悬停物品的术式，包括描述标记、施法时长、冷却与星能。携带编织术式的物品（书卷或已铭刻的载体）把每个术式绘制为卡片：融合徽记、名称与阶位，串联中每个法术的图标（以光线连向前一个法术）、带沙漏显示在名称旁的等待时间、以图标标签呈现的调整参数与注入法术，然后是使用 `textures/gui/screen/spell/widgets/spell_bars.png` 第一条纹理的稳定度条与消耗。同一组术式持续悬停时，卡片布局最多保留1秒。书卷另有一行写明编织台按键。 |
 | 施法法阵 | `CircleRequests` | 编织过的法术施法时，法阵会合成注入法术的图案。 |
 | 法术栏、施法条 | `SpellRailSnapshotFactory`、`SpellCastHudOverlay` | 注入法术的图标与主导图标切分拼合后绘制。 |
 
-后续法术在服务器上经 `IEntitySpell.cast(caster, target, tuning)` 运行。与主导同一刻的后续法术在适配器返回前就会发动；其余的由一个按世界时间判定的重复任务等待，施法者死亡、换世界或陷入失衡时停止。每次施法的种子来自 `FormulaCasting.seed`，持续引导使用施法过程的起始刻，因此整个引导期间种子不变；第 *n* 个后续法术再加上 *n* × `0x9E3779B97F4A7C15`，所有链节都以主导的种子作为阵列分组。
+后续法术在服务器上经 `IEntitySpell.cast(caster, target, tuning)` 运行。与主导同一刻的后续法术在适配器返回前就会发动；其余的由一个按世界时间判定的重复任务等待，施法者死亡、换世界或受到失衡、幻觉或玩家魅惑控制时停止。每次施法的种子来自 `FormulaCasting.seed`，持续引导使用施法过程的起始刻，因此整个引导期间种子不变；第 *n* 个后续法术再加上 *n* × `0x9E3779B97F4A7C15`，所有链节都以主导的种子作为阵列分组。
 
 ### 投放塑形
 
@@ -192,9 +196,17 @@ public boolean cast(LivingEntity caster, @Nullable Entity target, SpellTuning tu
 
 ## 验证
 
-运行 `./gradlew.bat test --tests net.kzeroko.isekaiexpansion.internal.spellformula.FormulaRatingTest`。它在固定的目录上检查十三阶体系、亲和与书卷分段、式样切换、任意整数刻延迟、原始阶位、档位造成的阶位变化、权重空间求和、和鸣与反应、串联的施法与冷却分摊、负荷上限、结构性拒绝、直射数量上限、同形态注入、阵列站位、镜像排布、NBT 往返与编辑规则。
+运行 `./gradlew.bat compileJava assembleLanguageFiles`，再使用测试客户端，对照当前目录检查评级、结构拒绝、NBT 往返与编辑。
 
-在游戏中检查：装备在法术书栏的编织卷轴与重新铭刻过的法器；被拒绝的编辑不会改变界面；拆解与抽出会返还卷轴；失衡会驱散后续法术；融合连射交替发射两种投射物；融合召唤的每个法阵都依次发射两种投射物；同时施放的两个降雨并排展开；两个星界终曲从两侧相向扫射；融合引导显示核心；以及规模确实缩放了投射物、命中、法阵与光束特效。这些是检查步骤，不是测试记录。
+检查连续与嵌套提示预览、快捷栏空占位、异常清理及普通悬停载体。这些检查需要测试客户端；本工作区已无原 JUnit 测试框架。
+
+在同一法术的两份不同参数书卷之间切换悬停，再把未编织书卷与已装备的编织版本对比。保持装备不变，在编织台编辑后、容器物品栏中与铭刻台分别重试，同时检查说明、施法时长、冷却和星能。这些视觉检查仍需启动客户端。
+
+在游戏中检查：装备在法术书栏的编织卷轴与重新铭刻过的法器；被拒绝的编辑不会改变界面；拆解与抽出会返还卷轴；失衡、幻觉或玩家魅惑会驱散后续法术；融合连射交替发射两种投射物；融合召唤的每个法阵都依次发射两种投射物；同时施放的两个降雨并排展开；两个星界终曲从两侧相向扫射；融合引导显示核心；以及规模确实缩放了投射物、命中、法阵与光束特效。这些是检查步骤，不是测试记录。
+
+
+
+`STORM` 形态支持注入一种风暴伙伴。共享蓄力释放流程将权威持有比例映射为自定义载荷的伤害和尺寸，见[元素风暴](/zh-cn/dev/elemental-storms/)。
 
 ## 相关
 

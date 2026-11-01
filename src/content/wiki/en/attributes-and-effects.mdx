@@ -3,7 +3,7 @@ title: "Attributes and effects"
 description: "What each attribute changes, how energy and shields recover, and where combat percentages apply."
 category: combat
 order: 10
-updated: 2026-10-10
+updated: 2026-10-22
 ---
 
 Attributes describe your current capabilities; status effects temporarily change them or enable special behaviour. This guide separates damage, recovery, control and social stats, with the complete [status-effect catalogue](/en/wiki/status-effects/) on its own page.
@@ -42,6 +42,8 @@ These IDs identify the Expansion attributes. PlayerEx and Spell Power own the do
 | Armor Penetration · `isekaiexpansion:armor_penetration` | Reduces the armour input for physical melee/ranged damage; does not reduce toughness. |
 | Magic Penetration · `isekaiexpansion:magic_penetration` | Reduces generic spell-resistance input; does not scale every school-specific resistance. |
 | Tenacity · `isekaiexpansion:tenacity` | Shortens supported crowd control and opposes harmful-effect accuracy, capped at 95%. |
+| Mental Resistance · `isekaiexpansion:mental_resistance` | Lowers mental disruption landing chance by 1 percentage point per point. |
+| Mental Interference · `isekaiexpansion:mental_interference` | Raises the caster’s mental disruption landing chance by 1 percentage point per point. |
 | Enmity · `isekaiexpansion:enmity` | Damage bonus weighted by missing-health fraction. |
 | Stamina · `isekaiexpansion:stamina` | Damage bonus weighted by current-health fraction; not an expendable movement resource. |
 | Omnivamp · `isekaiexpansion:omnivamp` | Heals from positive post-damage events; later hits in the same tick receive ×0.22 recovery. |
@@ -101,7 +103,10 @@ Environmental Resistance covers in-fire, on-fire, lava, hot floor, freezing, dry
 
 ## Control, stealth and survival
 
-Harmful effects from another living source roll against `clamp(1 - Tenacity + Debuff Accuracy, 0.05, 1)`. At 100% accuracy, the random check is bypassed; team protection and other application rules still apply. Effects without such a source do not make this accuracy roll.
+Nonmental harmful effects from another living source roll against `clamp(1 - Tenacity + Debuff Accuracy, 0.05, 1)`. At 100% accuracy, this roll is bypassed; team protection and other application rules still apply. Effects without such a source skip this nonmental roll.
+
+Charm and Hallucination instead use `clamp((intensity + interference - resistance) / 100, 0, 1)`. Base intensity is 70 for Charm and 65 for Hallucination, plus 15 per amplifier. Both mental attributes default to 0, normally range from 0–100 and permit -10000–10000. They always use points, so 1 means 1 percentage point. A missing caster contributes 0 interference; there is no second Debuff Accuracy roll or minimum hit chance. Tenacity still shortens successful control.
+
 
 Tenacity shortens effects classified as crowd control, plus Slowness, Weakness, Mining Fatigue, Blindness, Levitation and Nausea. The shortened duration is rounded and has a minimum of 1 tick. It does not shorten every harmful effect.
 

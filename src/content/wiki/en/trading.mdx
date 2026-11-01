@@ -3,16 +3,16 @@ title: "Trading"
 description: "Browse goods, negotiate a price and ask villagers to rotate their stock without leaving the conversation."
 category: world
 order: 145
-updated: 2026-10-10
+updated: 2026-10-28
 ---
 
-Trading stays inside the conversation with the merchant. Villagers and NPC shops use the same authoritative catalogue and counter, with item categories, Buy/Sell filters, text search and a copper-price range.
+Trading stays inside the conversation with the merchant. Villagers and NPC shops use the same authoritative catalogue and counter, with item category tabs, Buy/Sell filters, text search and pages of goods.
 
 Unique characters keep their own trade dialogue and relationship requirements. Their shops replenish automatically but offer no bargaining, courtesy menu or manual stock request. Public NPC shops can explicitly allow all customers.
 
 Rapport rank, progress, saved courtesies and reputation price effects appear in compact information cells above the trade panel. When NPC relationship information is also present, these rows stack and the catalogue moves down while keeping its bottom edge.
 
-Your purse stays visible in the upper-left corner during conversations and trading, using the same position, size and purse artwork as while exploring. Gold, silver and bronze coin icons show the stored amounts in three vertical rows, including zero. This is the synchronised Numismatic purse; loose coins in your inventory are separate.
+Your purse stays visible in the upper-right corner during conversations and trading, as gold, silver and bronze coins with their amounts; empty denominations are left out and an empty purse reads 0 bronze. This is the synchronised Numismatic purse; loose coins in your inventory are separate. While exploring, the purse keeps its usual place and artwork.
 
 ## Catalogue and Trade Rapport
 
@@ -49,17 +49,17 @@ Eloquence improves your chance of agreeing a discount. You can make one offer pe
 
 The dialogue shows your current chance before you choose. Negative Eloquence counts as 0; the chance gains up to 50 percentage points as Eloquence rises and is capped at 95%. Bargaining applies after reputation pricing, with a minimum payment of 1 copper. They do not increase a merchant's payment for goods you sell or reduce non-currency ingredients.
 
-Reputation affects purchases and sales. The merchant's identity factions and local factions supply standing; villager gossip is also considered. The strongest negative standing takes precedence, otherwise the strongest positive standing applies. These sources are not added together. At the bounds, good standing reduces purchase prices by 15% and raises payouts by 5%; bad standing raises purchases by 40% and reduces payouts by 20%. Intermediate values scale proportionally in whole percentage points. Hero of the Village can improve nonnegative villager standing. Prices use exact Numismatic base units and wallet payment. The server recalculates standing when you confirm; a changed quote must be reviewed again.
+Reputation affects purchases and sales. The merchant's identity factions and local factions supply standing; villager gossip is also considered. The strongest negative standing takes precedence, otherwise the strongest positive standing applies. These sources are not added together. At the bounds, good standing reduces purchase prices by 15% and raises payouts by 5%; bad standing raises purchases by 40% and reduces payouts by 20%. Intermediate values scale proportionally in whole percentage points. Hero of the Village can improve nonnegative villager standing. Prices use exact Numismatic base units and wallet payment. The server recalculates standing when you trade; if the price changed, the counter reopens with the new price.
 
-Rows show the item name once, stock separately, and the payment and result as icons. Coin prices omit empty denominations. A crossed-out prior price and an discount label show total savings; item-for-item exchanges keep their item quantities. The displayed price is the amount used by the server when you confirm.
+Each row shows the goods with their icon and name, the exchanges left, the price of one exchange and how many you already carry. Coin prices omit empty denominations; item-for-item exchanges show the goods you hand over with their counts. The selected row's total for your chosen quantity appears below the list, with an agreed discount beside its name. The displayed price is the amount the server uses when you trade.
 
 ## Browse and exchange
 
-Use Buy for items you receive and Sell for currency payouts. These filters combine with category, search and price. Barter belongs to Buy; currency detection comes from the server, including money bags. Choose a category icon, enter words from an item's name or details, or set inclusive minimum and maximum prices in copper. Empty bounds leave that end unrestricted. For goods a merchant buys from you, the price filter uses the payout. Item exchanges without currency remain visible across price ranges.
+Use Buy for items you receive and Sell for currency payouts. These filters combine with the category tab and search. Barter belongs to Buy; currency detection comes from the server, including money bags. Choose a category tab, or enter words from an item's name or details. The list is split into pages that fit the screen; the pager below it turns them.
 
-Select a row, then take a closer look to review the exchange. Confirm the quoted costs and result to trade once. Sold-out goods cannot be purchased; insufficient payment or no room for the result disables agreement. If currency change fills the last space during payment, overflow is placed at your feet. Ordinary merchant services remain available above the list.
+Select a row, choose how many exchanges to make with − and +, Max or by typing a number, then press Buy or Sell to trade them all at once. The quantity cannot exceed the exchanges left, what your purse and carried goods can pay, or what fits in your pack; when it reaches that limit, the reason is shown. Sold-out goods cannot be traded. If currency change fills the last space during payment, overflow is placed at your feet. Ordinary merchant services sit in the toolbar above the list.
 
-W/S or Up/Down moves through the list, E or Enter confirms and the wheel changes selection. Tab reaches the filters and service buttons. Movement and inventory letters type normally while a field has focus. H or Shift+wheel opens conversation history; H remains a letter while editing. Escape leaves an editor first, returns from a trade detail or ends the conversation from the catalogue.
+W/S or Up/Down moves through the list; Left/Right, Page Up/Down or the wheel turn pages. Tab cycles the category tabs, `+` and `-` change the quantity (by 10 with Shift) and E or Enter trades. `/` focuses search, and movement and inventory letters type normally while a field has focus. H or Shift+wheel opens the story log. Escape leaves a field first, otherwise ends the conversation from the counter.
 
 ## Exchange valuables
 
@@ -91,6 +91,34 @@ Merchants face you and stop their conversation movement. Threats can interrupt t
 
 Successful purchases from owned catalogues can advance [purchase objectives](/en/wiki/quest-objectives/). Merely receiving the same item elsewhere does not count. Guild receptionists offer a separate [crystal-recycling branch](/en/wiki/bounty-quests/) with stack appraisal and no merchant rapport rewards.
 
+## Evelina's magic catalogue
+
+Evelina sells 70 spell-filled scrolls covering every custom magic spell and 26 spell containers. Her complete catalogue is available when you meet her existing dialogue access requirement; merchant tiers do not unlock it gradually. The 4 unique relic containers and containers with at least +20 flat school power stay outside this repeatable shop, including healing power.
+
+| Spell tier | Base price in bronze | Uses per restock |
+| --- | --- | --- |
+| 1 | 350 | 4 |
+| 2 | 600 | 4 |
+| 3 | 1100 | 4 |
+| 4 | 1800 | 4 |
+| 5 | 6000 | 2 |
+| 7 | 24000 | 1 |
+| 9 | 65000 | 1 |
+| 11 | 160000 | 1 |
+
+Only tiers with current scroll stock are listed. Scrolls contain one named spell and the corresponding school/grade artwork. Buying one does not bypass the normal talent, binding-level, experience or vessel restrictions.
+
+| Container stock | Count | Base price (bronze) | Uses per restock |
+| --- | --- | --- | --- |
+| Starter | 10 | 400–1700 | 2 |
+| Advanced (+10–18 flat power) | 16 | 15000–60000 | 1 |
+
+Prices account for capacity, tier limits, school bonuses and secondary effects. Different schools are considered separately, so +18 arcane and +12 fire do not count as +30 to one school. Aether Power also counts towards the supply limit.
+
+Verdant Mercy Herbal, Auric Judgement Codex, Eventide Lacuna Tome, Sunwheel Covenant and Verdigris Dragon Archive are unavailable here. Their +20–24 power bonuses belong beyond this shop's supply. Containers are sold without pre-inscribed spells. Evelina has no bargaining or courtesy menu; normal reputation pricing still applies.
+
 ## Catalogue data
 
 Merchant pools are authored under `data/<namespace>/trade_overrides/`. See [Trade overrides](/en/wiki/trade-overrides/) for selection and price fields, [Blacksmith commissions](/en/wiki/blacksmith-commissions/) for commissioned work and [Wayfinding](/en/wiki/wayfinding/) for asking directions.
+
+Equipment quality supplied by the pack is finalised when the purchase is delivered. The catalogue preview remains the original offer. If the resulting item cannot fit, no payment is taken.

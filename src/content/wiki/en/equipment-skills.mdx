@@ -3,7 +3,7 @@ title: "Equipment skills"
 description: "Read item-specific skill layouts, unlock their slots and activate socketed equipment skills."
 category: combat
 order: 30
-updated: 2026-09-26
+updated: 2026-10-27
 ---
 
 Some equipment carries a fixed layout of 2 or 4 item-specific skills. Skill gems add a separate source of abilities through compatible sockets, with their own activation order, energy costs and cooldowns.
@@ -58,6 +58,8 @@ A separate registered inventory action uses a diamond block on compatible upgrad
 These are raw attribute additions; the damage pipeline interprets critical chance. Awakening does not unlock skill slots. The current action consumes 1 diamond block before checking whether awakening can advance, so it also consumes at the level 5 cap. Avoid clicking capped items expecting the material to be preserved.
 
 ## Activating a skill gem
+
+The bundled gem catalog currently contains fixed and elemental gems only. The controls below apply when a data pack supplies a skill gem; the removed echo-shard test definition is not obtainable content.
 
 Assign **Trigger Equipment Skill** in the controls menu; it is unbound by default. This action searches compatible `TRIGGERABLE` skill gems in this order:
 

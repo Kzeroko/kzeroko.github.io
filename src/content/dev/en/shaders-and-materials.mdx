@@ -3,7 +3,7 @@ title: "Shaders and materials"
 description: "Portal material generation and the status-driven entity aura pipeline."
 category: client
 order: 50
-updated: 2026-10-15
+updated: 2026-10-22
 ---
 
 Portal materials render generated textures onto entities; status auras capture an entity silhouette and composite it over the scene. Both use Satin-managed effects, but they own separate clocks, targets and lifecycle state. `ShaderFXAPI` is the client facade for aura render hooks; portal helpers remain internal rendering machinery.
@@ -37,7 +37,7 @@ Call `PortalEntity.setPortalColor` on the server; it forces opaque alpha. Colour
 | `Height` | `number` | `2` | Independent aperture height in blocks. |
 | `Ambient` | `boolean` | `false` | Enables the existing portal ambient sound. |
 
-`DungeonGatewayDistortionController` samples gateway overlap on client ticks and fades out over 4 ticks (0.20 seconds) after leaving. Spectators do not charge it. It initialises the shader before setting uniforms and blits only colour from `swap` to the main target, preserving scene depth. It uses the portal clock while paused; this visual probe does not decide teleport eligibility.
+Standing in a dungeon gateway charges the teleport gather, sampled with the same portal clock. [Teleport presentation](/en/dev/teleport-presentation/) documents that probe and the other crossing shaders.
 
 `SwordProjectileModel` selects the texture-cached `IsekaiRenderLayers.projectileEmissive` material. It keeps the ordinary translucent-emissive program and source-alpha blending, with `LEQUAL`, colour/depth writes, disabled culling and `ITEM_ENTITY_TARGET`. Foreground terrain and water retain their normal depth order. This material does not change projectile movement or attachment placement.
 
@@ -110,7 +110,7 @@ Use `ShaderFXAPI.capture` only from the existing entity render integration, reta
 ## Verifying
 
 
-Check portal colours, overlapping portals, spawn/shutdown, pause, dimension changes, resource reload and window resizing in vanilla/Fabulous and the intended Sodium/Iris setup. Inspect the portal energy and sword projectile against bright sky, rear water, foreground water and the waterline. Verify foreground geometry occludes the portal body and that leaving a gateway releases distortion without losing scene depth. Compatibility with a particular shader pack requires an in-game check.
+Check portal colours, overlapping portals, spawn/shutdown, pause, dimension changes, resource reload and window resizing in vanilla/Fabulous and the intended Sodium/Iris setup. Inspect the portal energy and sword projectile against bright sky, rear water, foreground water and the waterline. Verify foreground geometry occludes the portal body. Compatibility with a particular shader pack requires an in-game check.
 
 Apply and clear `isekaiexpansion:spirit_mantle`; compare different amplifiers, effect refresh, reapplication during the outro and late-arriving observers. Inspect ordinary entities, morphs, armour, held items and first-person hands. Test invisible entities, previews and crowded scenes for capture exclusion and limits. Confirm removing the effect removes modifiers before the visual fade finishes.
 

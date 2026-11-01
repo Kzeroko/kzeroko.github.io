@@ -3,11 +3,11 @@ title: "World spawn"
 description: "Remote Sky Garden arrival, safe scattering and the retained semi-random ground survey."
 category: world
 order: 177
-updated: 2026-10-14
+updated: 2026-10-25
 tags: ["spawn", "world"]
 ---
 
-New worlds prepare one Remote Sky Garden in the Overworld before players can enter. You first arrive on its lower terrace, facing the sanctuary. The Teleport Stone starts with this hub as its destination.
+An enabled Remote Sky Garden is prepared before player entry in supported Overworlds. Its lower terrace faces the sanctuary and becomes the Teleport Stone hub. Missing or invalid garden content leaves ordinary startup available; flat and debug worlds skip the garden. Eligible new survival players begin its personal story before character creation and starter supplies.
 
 ## Arrival at the garden
 
@@ -15,22 +15,32 @@ The authored marker places your feet on the terrace's horizontal plane. Its defa
 
 The marker becomes its authored gold floor after preparation. Normal reconnects retain your saved position. A valid personal respawn point keeps its usual precedence; returning to the world spawn uses the terrace again. The hub remains available in the [Teleport Stone ledger](/en/wiki/teleport-stones/) without occupying any of its `16` anchor slots.
 
+After your first departure, speak to Selene in the garden and ask her to open a passage again. It leads one way to a World Gate ruin with a checked landing, so the island can stand above an ocean. The surface gate retains its own route. Same-party participants cross separately; other parties wait until Selene's current session is free.
+
 ## Location and height
 
-The original semi-random land survey chooses a regional starting point. The garden then searches around it for an offshore site. Generated blocks beneath the complete footprint are inspected before placement. The arrival plane starts at Y `576` or higher; the lowest island block keeps at least `64` blocks of clearance above existing terrain and objects. A site is rejected when the full structure cannot fit below the build ceiling.
+The original semi-random land survey chooses a regional starting point. The garden can sit above any terrain or biome. Before placement, generated blocks beneath the complete footprint are inspected. The preferred arrival plane starts at Y `576`; the lowest island block keeps at least `64` blocks of clearance above existing terrain and objects. New worlds can lower an unfittable preferred altitude. Clearance, build limits and the world border remain mandatory.
 
-Offshore placement keeps the direct overhead shadow on water. The surrounding ocean buffer is sampled, not cleared or replaced. Sun-angle shadows and shader behaviour remain controlled by the installed renderer; this feature does not change sunlight, caves or shader code.
+The garden's shadow cannot enable natural hostile spawning directly underneath it: the exclusion covers its horizontal footprint down to the world floor, including caves. Wildlife below it can still spawn. Lighting, weather and terrain below keep their normal behaviour; shader shadows remain controlled by the renderer.
 
-The minimum Overworld build ceiling defaults to `1024`, exclusive, and never cuts down the terrain preset's existing height. Extra build space does not stretch terrain or move sea level. Configure height before creating a world; see [World spawn configuration](/en/wiki/world-spawn-configuration/).
+The configured minimum Overworld build ceiling defaults to `1024`, exclusive. Before chunks load, the system raises it as needed for the actual garden's complete height above the original terrain envelope. With a terrain ceiling of `1024` and the shipped garden, the default clearance produces a build ceiling of `1488`. Extra build space does not stretch terrain or move sea level. Configure height before creating a world; see [World spawn configuration](/en/wiki/world-spawn-configuration/).
+
+## Weather at the garden
+
+The garden keeps a stable, rain-free climate inside its three-dimensional boundary. Altitude and biome seasons do not freeze its water, add snow layers or change its grass and leaf colours. Rain sheets, splashes, thunder flashes and new weather sounds are suppressed while you are inside. The rest of the world keeps its weather and seasonal behaviour, including the terrain and water beneath the island.
+
+Existing ordinary ice and snow layers thaw as loaded chunks receive random ticks. This does not repaste the buildings or remove packed ice, blue ice or Conquest decorations. With random ticks disabled, existing ice and snow remain until ticking resumes. Custom weather or shader effects that bypass the normal climate queries need a separate compatibility check.
 
 ## Saving and loading
 
 The entire garden is prepared during world loading. Its reservation and resource fingerprint are saved, then all placed chunks are flushed before the hub is marked ready. Interrupted preparation repeats at the same reservation before players can join. A completed garden is not pasted again on reconnect or restart, preserving later edits.
 
-The hub's three-dimensional bounds share the normal protected-zone rules and exclude unmanaged natural mob spawns. Terrain and water below the island are outside that zone. Commands, spawn eggs and authored encounters retain their existing rules.
+The hub's three-dimensional bounds share the normal protected-zone rules and exclude unmanaged natural mob spawns. A separate rule blocks natural hostile spawns below that footprint. Building and climate protection stay within the garden itself. Commands, spawn eggs, spawners and authored encounters retain their existing rules; existing mobs are not removed.
 
 ## Ground spawn mode
 
-Disable `spawn.skyGarden.enabled` before creating a world to retain the existing semi-random ground spawn. Its biome, elevation, shoreline, settlement and hostile-structure checks remain configurable. Unsupported generators or an unsuccessful ground search leave vanilla selection in charge. With the hub enabled, failure to prepare a valid site stops loading with a diagnostic.
+Disable `spawn.skyGarden.enabled` before creating a world to keep ordinary ground spawn. Its biome, elevation, shoreline, settlement and hostile-structure checks remain configurable. An unsupported generator or failed ground search leaves vanilla selection in charge. Garden preparation failures log their cause, disable the opening for that server session and restore the saved ordinary spawn. A later startup can retry. Changed prototype fingerprints are rejected without migrating the old garden; use a fresh matching world.
 
 Administrators with permission level `2` can run `/ise spawn survey` to inspect ground candidates or `/ise spawn relocate` to move the world spawn to a newly selected ground point. These commands do not move or duplicate the garden. Both use the Overworld even when run from another dimension. Full settings are in [World spawn configuration](/en/wiki/world-spawn-configuration/); marker authoring is in [Remote Sky Garden runtime](/en/dev/remote-sky-garden/).
+
+Wildlife and hostile encounters are configured separately through [natural spawning](/en/wiki/natural-spawning/).

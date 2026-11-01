@@ -1,0 +1,107 @@
+---
+title: "Metalworking recipe data"
+description: "Material charges, pixel silhouettes and heat windows for physical part forging."
+category: data
+order: 184
+updated: 2026-11-01
+---
+
+Each part recipe defines a silhouette cut from a full billet. A shared material profile governs its temperature and toughness.
+
+## Where the files live
+
+Put recipes in `data/<namespace>/recipes/<path>.json` and material profiles in `data/<namespace>/smithing_materials/<path>.json`. The highest-priority file for an ID wins.
+
+## Minimal example
+
+```json
+{
+  "type": "isekaiexpansion:metalworking",
+  "input": {
+    "item": "minecraft:iron_ingot"
+  },
+  "count": 1,
+  "result": {
+    "item": "isekaiexpansion:iron_connector"
+  },
+  "material": "isekaiexpansion:iron",
+  "pixels": [
+    "....",
+    ".##.",
+    ".##.",
+    "...."
+  ],
+  "texture": "isekaiexpansion:textures/parts/connector.png"
+}
+```
+
+## Fields
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `type` | `identifier` | required | Exactly `isekaiexpansion:metalworking`. |
+| `input` | `ingredient` | required | Standard item, tag or alternatives. Empty resolved tags are inert. |
+| `input.item` | `identifier` | item/tag | Registered material item. |
+| `input.tag` | `identifier` | item/tag | Material tag without #. |
+| `count` | `integer` | required; 1–64 | Consumed material charge; the bundled forge loads at most 8 at once. |
+| `result` | `object` | required | Single finished part. |
+| `result.item` | `identifier` | required | Registered output item. |
+| `result.count` | `integer` | 1; exactly 1 | Metalworking produces one workpiece. |
+| `result.set_nbt` | `string or object` | absent | Optional SNBT/JSON compound; malformed SNBT rejects. |
+| `texture` | `identifier` | required | Client texture including textures/ and .png. Missing texture does not reject server data. |
+| `pixels` | `array<string>` | required, 1–32 rows and columns | Equal-width rows of # (protected) and . (removable). At least one # is required. |
+| `material` | `identifier` | required | Shared material ID. |
+
+### Iron material profile
+
+```json
+{
+  "base_color": "c0c0c0",
+  "temperatures": {
+    "faint_red": 569,
+    "red": 861,
+    "wheat": 1184,
+    "gold": 1446,
+    "melting": 1538
+  },
+  "heating_per_second": 179.08,
+  "cooling_per_second": 3.23,
+  "toughness": 1.05,
+  "palette": [
+    "983f41",
+    "fa4930",
+    "ffda9c",
+    "ffb526"
+  ],
+  "mask": "isekaiexpansion:textures/artisan/metal_heat.png"
+}
+```
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `base_color` | `string` | `ffffff` | Six-digit RGB tint for the unheated billet and part preview. |
+| `temperatures` | `object` | required | Increasing temperatures in °C. |
+| `temperatures.faint_red` | `integer` | required | Above 60. Faint red and tempering hold. |
+| `temperatures.red` | `integer` | required | Red and minimum shaping temperature. |
+| `temperatures.wheat` | `integer` | required | Best shaping temperature and ember target. |
+| `temperatures.gold` | `integer` | required | Near-melting warning. |
+| `temperatures.melting` | `integer` | required | At most 10000. Holding here causes defects. |
+| `heating_per_second` | `number` | required | 1–3000 °C/s in the crucible. |
+| `cooling_per_second` | `number` | required | 0.1–100 °C/s, below the heating rate. |
+| `toughness` | `number` | required | 0.5–3. Higher values reduce the hammer radius. |
+| `mask` | `identifier` | `isekaiexpansion:textures/artisan/metal_heat.png` | Grayscale texture tinted by the palette. |
+| `palette` | `array<string>` | 983f41, fa4930, ffda9c, ffb526 | Four six-digit RGB colours, ordered from faint red to gold. |
+
+## Validation
+
+Malformed profiles reject the reload. Missing material profiles leave the affected parts unavailable in the forge. Invalid silhouettes reject the recipe. Empty ingredient tags cannot match a charge. A forge holds 8 inputs although the format accepts 64. The quench limits are the midpoint of red and wheat and the midpoint of wheat and gold, rounded down.
+
+## Reloading
+
+The server synchronizes the shape and material catalogue. Changing client textures affects appearance only. Saved cuts are intersected with the current removable stock, preserving the current protected silhouette.
+
+The pack defines 245 nonmetal component patterns using the shaped format and `isekaiexpansion:part_crafting`. Each leather component requires its own grade of tanned leather. Occupied slots contribute their average workmanship, with unmarked materials contributing 0.8.
+
+## Related
+
+[Forgery](/en/wiki/forgery/) explains physical work. [Assembly recipes](/en/wiki/forgery-recipes/) join finished parts; [forgery runtime](/en/dev/forgery-runtime/) describes the API.

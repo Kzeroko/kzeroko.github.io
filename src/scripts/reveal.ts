@@ -13,7 +13,7 @@ export function initReveal(): void {
     const targets = $$('[data-reveal]');
     if (targets.length === 0) return;
 
-    if (prefersReducedMotion() || !('IntersectionObserver' in window)) return;
+    if (prefersReducedMotion() || matchMedia('(hover: none)').matches || !('IntersectionObserver' in window)) return;
 
     // Assign stagger indices to children of staggered containers.
     for (const container of $$('[data-reveal-stagger]')) {

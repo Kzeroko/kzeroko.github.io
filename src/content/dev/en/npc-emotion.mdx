@@ -3,7 +3,7 @@ title: "NPC emotion runtime"
 description: "Emotion reservoirs, complete temperament tuning, reaction formulas, persistence and body-emote contracts."
 category: systems
 order: 65
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 Emotional simulation belongs to `UniqueNpcEntity` and is implemented by `internal.ai.emotion.UniqueNpcEmotionManager`. The shared `NpcEmotionManager` is an internal interface, not a public facade; other NPCs use a no-op implementation. See [NPC moods and personalities](/en/wiki/npc-emotions/) for player meanings and dialogue fields.
@@ -186,11 +186,11 @@ Only Schema 1 is accepted. Missing mood compounds remain cleared; loading enumer
 
 ### Body emotes
 
-NPC `registerDefaultEmotes` and `registerEmotes` populate definitions lazily, then the manager caches them. The base default-registration hook is empty. Array indices synchronise to clients, so order must match. Duplicate IDs do not throw: ID lookup takes the last registration while the idle pool retains every flagged entry.
+`NpcPreset.social().emotes()` supplies definitions lazily, then the manager caches them. `NpcSocialProfile` rejects duplicate IDs and missing reaction bindings before the list reaches the manager. Array indices synchronise to clients, so declaration order must match. Evelina’s 19 definitions live in `EvelinaSocialProfile`; conversation and gift reactions use the same profile.
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `id` | string | Required | Non-null, nonempty; whitespace is accepted. Duplicate lookup resolves to last registration. |
+| `id` | string | Required | Non-null, nonempty; whitespace is accepted. Duplicate IDs reject the social profile. |
 | `animationKey` | string | Required | Non-null, nonempty Gecko clip key; constructor does not verify asset existence. |
 | `durationTicks` | integer | Required | Clamped to at least 1; limits both looping and non-looping playback. |
 | `loop` | boolean | Required | Loop clip when true; otherwise play and hold until duration ends. |

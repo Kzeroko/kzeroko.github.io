@@ -1,0 +1,115 @@
+/* Shared by Markdown and MDX. Custom components keep their own table layouts. */
+.doc-table {
+  min-inline-size: 0;
+  margin-block-start: 1.5em;
+}
+
+.doc-table > .table-scroll {
+  margin-block-start: 0;
+}
+
+.table-tools {
+  display: none;
+}
+
+@media screen {
+  .doc-table[data-long]:not([data-layout='records']) > .table-scroll {
+    max-block-size: min(65svh, 36rem);
+    overflow: auto;
+  }
+
+  .doc-table[data-long] thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--c-surface-3);
+  }
+
+  .doc-table:is([data-layout='records'], [data-layout='compare']) .table-tools {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0 var(--space-sm);
+    font-size: var(--fs-xs);
+    color: var(--c-text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .table-tools label {
+    display: inline-flex;
+    min-block-size: 44px;
+    align-items: center;
+    gap: 0.5em;
+    color: var(--c-text);
+    cursor: pointer;
+  }
+
+  .table-tools input {
+    accent-color: var(--c-accent);
+  }
+
+  .doc-table[data-layout='compare'] table {
+    min-inline-size: var(--comparison-width);
+  }
+
+  .doc-table[data-layout='records'] .table-scroll {
+    border: 0;
+    background: none;
+    overflow: visible;
+  }
+
+  .doc-table[data-layout='records'] :is(table, tbody) {
+    display: block;
+  }
+
+  /* Column headers remain available to screen readers. Each visible field carries its label. */
+  .doc-table[data-layout='records'] thead {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .doc-table[data-layout='records'] tbody tr {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(9rem, 100%), 1fr));
+    gap: var(--space-sm) var(--space-md);
+    padding: var(--space-md);
+    border: 1px solid var(--c-line);
+    border-radius: var(--radius-md);
+    background: var(--c-surface);
+  }
+
+  .doc-table[data-layout='records'] tr + tr {
+    margin-block-start: var(--space-sm);
+  }
+
+  .doc-table[data-layout='records'] td {
+    display: block;
+    min-inline-size: 0;
+    padding: 0;
+    border: 0;
+    text-align: start;
+  }
+
+  .doc-table[data-layout='records'] td::before {
+    content: attr(data-label);
+    content: attr(data-label) / '';
+    display: block;
+    font-size: var(--fs-xs);
+    font-weight: var(--weight-semibold);
+    color: var(--c-text-muted);
+  }
+
+  .doc-table[data-layout='records'] :is(td:first-child, [data-long-field]) {
+    grid-column: 1 / -1;
+  }
+}
+
+@media print {
+  .doc-table > .table-scroll {
+    overflow: visible;
+  }
+}

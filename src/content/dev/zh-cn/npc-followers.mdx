@@ -3,7 +3,7 @@ title: "NPC 跟随者"
 description: "与会话绑定的队伍、队形、命令、攀爬队列、跑酷和安全转移。"
 category: systems
 order: 62
-updated: 2026-10-14
+updated: 2026-10-29
 ---
 
 跟随者归属于已连接玩家的当前会话，每人最多 `4` 名。实体引用与记分板列表会持久化，以支持同一会话内的加载；断开后重新连接不会使原有跟随分配继续有效。
@@ -12,9 +12,9 @@ updated: 2026-10-14
 
 内部组件 `NpcFollowerSquadComponent` 在记分板上保存成员关系。`NpcFollowerSquadLogic` 解析队形目标，`NpcFollowerCommandController` 管理命令，`NpcFollowerTraversalController` 协调梯子与跑酷，`NpcFollowerSync` 管理玩家会话与转移。这些是内部实现入口，不是公共 API 门面。
 
-这套逻辑中负责移动与命令的部分面向 `CompanionMobEntity` 编写，`BaseNpcEntity` 与召唤出的 `SimpleCloneEntity` 都继承这个基类。因此玩家的同伴型召唤物与小队成员共用同一套代码占据队形位置、攀爬、跑酷、游泳并服从移动命令；只有下文的小队成员关系、会话与转移是 NPC 专属的。召唤物的生命周期见[召唤物](/zh-cn/dev/summons/)。
+这套逻辑中负责移动与命令的部分面向 `CompanionMobEntity` 编写，`BaseNpcEntity` 与召唤出的 `SimpleCloneEntity` 都继承这个基类。因此玩家的同伴型召唤物与小队成员共用同一套代码占据队形位置、攀爬、跑酷、游泳并服从移动命令；只有下文的小队成员关系、会话与转移是 NPC 专属的。召唤法术条目见[法术目录](/zh-cn/wiki/spell-catalog/)。
 
-使用 `BaseNpcEntity.beginFollowing(ServerPlayerEntity)` 开始分配，使用 `releaseFollowerOwnership()` 解除并恢复此前记录的非跟随模式。底层开始方法检查服务端、会话与容量，本身不执行好感、信任、婚姻或交互权限检查；面向玩家的集成须先应用自己的准入规则。
+通过 `BaseNpcEntity.beginFollowing(ServerPlayerEntity)` 开始跟随。它检查 NPC 是否存活、双方是否同世界、`NpcAccessPolicy.trusted`、玩家连接会话及队伍容量，并返回 `ACCEPTED`、`DENIED`、`UNAVAILABLE` 或 `SQUAD_FULL`。只有 `SQUAD_FULL` 使用满员回复。`releaseFollowerOwnership()` 解除分配；独特居民随后解析岗位或家园目的地。玩家发起的模式变更还会检查管理权限。
 
 ## 运行时模型
 
@@ -24,9 +24,17 @@ updated: 2026-10-14
 
 成员以实体 UUID 标识，不以稳定 NPC 身份标识。组件同时维护玩家到成员、成员到玩家的索引。容量检查可移除已知且已加载的死亡、移除或失效成员；未知的未加载 UUID 仍占用名额，直至明确移除。战术排序覆盖玩家在当前世界中的全部随行者：已加载、存活且归属有效的小队成员，以及玩家的同伴型召唤物。依次按角色、小队槽位和 UUID 排列；召唤物没有小队槽位，按召唤顺序排在所有可能的槽位之后。
 
-`beginFollowing` 记录此前的非跟随模式，切换为 `FOLLOW`，写入玩家与会话，再加入队伍；最终加入失败时恢复原状态。直接改模式或跟踪的玩家字段不等同于这个过程。
+`beginFollowing` 只在新分配时记录此前的非跟随模式，再切换为 `FOLLOW`、写入玩家与会话并加入队伍。恢复等待中的成员会保留原返回模式与已有名额，满员时也能恢复；最终加入失败时恢复原状态。直接改模式或跟踪的玩家字段不等同于这个过程。
 
 死亡处理后立即清除队伍归属，不等待尸体移除。`KILLED`/`DISCARDED` 永久移除再次执行清理，卸载和跨维度转移不会清除。按 UUID 清理不要求玩家在线；反向索引缺失时会扫描玩家列表修复。复活创建新的实体 UUID 并清除存档中的跟随分配，见 [NPC 复活 API](/zh-cn/dev/npc-revival-api/)。
+
+### 等待与回家
+
+已入队成员收到停留命令后，在当前位置进入 `STAY`，保留所属玩家、会话与名额。再次跟随恢复同一分配。等待成员不随玩家跨维度转移，也不找床。游荡命令解除分配。已绑定的独特 NPC 返回保存的岗位位置，并恢复部署时的确切模式，即使没有家园或床也能返回。若当前家园与部署时记录的家园不同，则以当前家园为准，不恢复旧岗位和闲置朝向。未绑定但有家园的居民在家园恢复固定站立或半径内活动。
+
+解除跟随后先清除原有战斗，再等待对话、新战斗目标和表情动作结束，再异步申请一个家园区块票据，在家园 3 格内寻找安全站立点。完成、超时或实体移除都会释放票据。失败后重试，不会跳过安全检查直接传送。独特实体上的 `ReturningHome` 布尔值默认 `false`，保存待回家的意图，再次跟随时取消。绑定独立保存岗位信息，当前 NBT 字段见[独特 NPC 部署](/zh-cn/dev/unique-npc-deployment/)。
+
+验证送礼后入队、满员时停留再跟随、跨维度游荡回家、等待中断线，以及家园受阻或区块未加载的情况。
 
 ### 凝聚与队形
 
@@ -210,9 +218,9 @@ Nifty Carts 先解析玩家拉动的车，再检查所骑车或坐骑牵引的�
 | `SessionEpoch` | `long` | `0` | 记分板组件计数器，加载时裁剪为非负。下次会话递增，Long.MAX_VALUE 后回到 `1`。 |
 | `Players` | `compound` | 空 | 以玩家 UUID 字符串为键的记分板映射；无效玩家字符串跳过。 |
 | `Players.<owner UUID>` | `list<int[]>` | 空 | 有序跟随者 UUID 数组，最多加载 `4` 个不同的有效成员。已归属于更早处理玩家的 UUID 跳过。 |
-| `NpcBehavior.Mode` | `int` | 默认非跟随模式 | 实体模式序号；恢复临时 FOLLOW 分配要求玩家与会话字段存在。 |
+| `NpcBehavior.Mode` | `int` | 默认非跟随模式 | 实体模式序号；恢复临时 FOLLOW 或已归属 STAY 分配要求玩家与会话字段存在。 |
 | `NpcBehavior.FollowReturnMode` | `int` | 默认模式 | 释放时恢复的非跟随模式。 |
-| `NpcBehavior.FollowOwner` | `UUID int[]` | 无 | 实体玩家 UUID，仅在 FOLLOW 且会话为正时写入。 |
+| `NpcBehavior.FollowOwner` | `UUID int[]` | 无 | 实体玩家 UUID，在 FOLLOW 或已归属 STAY 且会话为正时写入。 |
 | `NpcBehavior.FollowSession` | `long` | 无 | 与临时连接会话比较的令牌。 |
 
 记分板读取前清除所有临时会话、朝向和凝聚锁存。它跳过无效玩家字符串和重复跟随者，但 UUID 数组转换没有逐条异常捕获；数组长度错误可导致读取失败。重复归属按 NBT 键遍历顺序决定，没有约定字典序优先级。

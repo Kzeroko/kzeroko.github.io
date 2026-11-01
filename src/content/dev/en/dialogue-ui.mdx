@@ -1,20 +1,20 @@
 ---
 title: "Dialogue objects and UI"
-description: "Blabber blocking objects, one-use replies, persistent visuals and the ModernUI presentation bridge."
+description: "Blabber blocking objects, repeatable exchanges, the extendable dialogue screen, panels and the resource-pack theme."
 category: client
 order: 135
-updated: 2026-10-07
+updated: 2026-10-29
 ---
 
-Dialogue objects let a server interaction temporarily replace ordinary choices with a catalogue, prompt or subtitle-only waiting state. Persistent contributors add nonblocking visuals through a separate draw-list bridge, with game-state capture on the Minecraft client thread and rendering on ModernUI's UI thread.
+Dialogue objects let a server interaction temporarily replace ordinary choices with a catalogue, a trade counter or a short set of answers. On the client, the whole dialogue screen is a ModernUI fragment that a host restyles by subclassing; catalogue and trade objects are presented by replaceable panels, and the look comes from a resource-pack theme.
 
 ## Entry point
 
-The server API, including `DialoguePanel`, belongs to Blabber: `io.github.ladysnake.blabber.api.DialogueAPI`, `DialogueScreenObject` and `DialogueObjectResult`. Client contracts live under `io.github.ladysnake.blabber.api.client`: `DialogueClientAPI`, `DialoguePresentation`, `PersistDialogueScreenObject`, `DialogueScreenContext` and `DialogueDrawList`.
+The server API belongs to Blabber: `io.github.ladysnake.blabber.api.DialogueAPI`, `DialogueScreenObject`, `DialoguePanel` and `DialogueObjectResult`. Client contracts live under `io.github.ladysnake.blabber.api.client`: the facade `DialogueClientAPI`, the extendable `DialogueScreenFragment` and `DialogueObjectPanel`, their factories, the immutable `DialogueFrame` and `DialogueObjectView`, the shared `DialogueHistory`, `DialogueTheme` and `DialogueCurrency`. Default widgets live under `api.client.widget`.
 
-This checkout consumes Blabber `0.5.1-build36` and Isekai Core `0.4.0-build65`. The dependency contracts below were checked against the local Blabber source checkout, not established by comparing a compiled jar. Keep the consumed build aligned on client and server; these packets include interaction revisions and object tokens.
+This checkout consumes Blabber `0.5.1-build43` and Isekai Core `0.4.0-build69`. The dependency contracts below were checked against the local Blabber source checkout, not established by comparing a compiled jar. Keep the consumed build aligned on client and server; these packets include interaction revisions, object tokens and quantities.
 
-IsekaiExpansion installs `IsekaiDialoguePresentation` and registers `NpcFavorDialogueHud` as `isekaiexpansion:npc_status` during client setup. The dependency owns object state, selection and input; the host supplies catalogue surfaces, labels and tooltip controls.
+IsekaiExpansion installs its screen in `client.dialogue.IsekaiDialogueClient.init()`: `IsekaiDialogueScreen` as the fragment, coin denominations as the currency, `MerchantTradePanel` for the `isekaiexpansion:catalogue` object type, a text filter for diagnostic details and a speaker-name resolver. These are internal client classes; other mods use the Blabber facade.
 
 ## Common tasks
 
@@ -39,21 +39,67 @@ This uses the server API package above, `java.util.List` and Minecraft's `Server
 
 For asynchronous work, store the UUID returned by `showObject`, then recheck `isCurrentObject(player, token)` plus your own dimension/entity/session conditions before continuing. [Wayfinding API](/en/dev/wayfinding-api/) shows why a token alone is not a complete gameplay context check.
 
-### Register a nonblocking visual
+### Offer a repeatable exchange
 
-During client initialisation, before opening a dialogue:
+An entry whose `Display` carries an `Exchange` with a `limit` above 1 lets the player choose how many units to take in one answer. The completion receives that quantity:
 
 ```java
-static void registerDialogueLabel() {
-    DialogueClientAPI.registerPersistent(new Identifier("example", "dialogue_label"),
-            (context, session, draw) -> {
-                if (session == null) return;
-                draw.text("Example", 12, 24, 100, 14, 9, 0xFFFFFFFF);
-            });
+static void offerBread(ServerPlayerEntity player) {
+    var exchange = new DialogueScreenObject.Exchange(List.of(), 25, new ItemStack(Items.BREAD, 3),
+            0, 25, 0, 12, 4, DialogueScreenObject.Exchange.Limit.FUNDS);
+    var display = new DialogueScreenObject.Display(new ItemStack(Items.BREAD), Text.empty(), "food", 25, true, exchange);
+    var entry = new DialogueScreenObject.Entry(new Identifier("example", "bread"), Text.literal("Bread"),
+            new NbtCompound(), display);
+    var panel = DialoguePanel.catalogue(Text.literal("Bakery"), Text.literal("Buy"), Text.literal("Leave"), false);
+    var object = new DialogueScreenObject(new Identifier("example", "bakery"), Text.literal("Fresh today."),
+            List.of(entry), true, panel);
+    DialogueAPI.showObject(player, object, (speaker, result) -> {
+        if (!result.cancelled()) speaker.sendMessage(Text.literal("Units: " + result.quantity()), false);
+    });
 }
 ```
 
-Use `api.client.DialogueClientAPI` from Blabber and Minecraft's `Identifier`. Positions are Minecraft scaled GUI coordinates. The callback reads game state and fills the builder; it must not manipulate ModernUI views. Remove the contributor with `removePersistent` using the same ID.
+This also uses Minecraft's `ItemStack`, `Items` and `NbtCompound`. Here one unit costs 25 copper for 3 bread, 12 units remain and the purse allows 4. Blabber rejects a quantity outside 1 to the displayed limit before the completion runs; the owner must still recheck live stock and payment, because the limit was computed when the object was shown.
+
+### Restyle the dialogue screen
+
+Subclass the fragment, add widgets to its overlay layer, place them and report how far down they reach, then install it during client initialisation:
+
+```java
+public class ExampleDialogueScreen extends DialogueScreenFragment {
+    private TextView banner;
+
+    public ExampleDialogueScreen(DialogueScreenModel model) {
+        super(model);
+    }
+
+    @Override
+    protected void onCreateOverlay(FrameLayout overlay) {
+        banner = new TextView(overlay.getContext());
+        overlay.addView(banner);
+    }
+
+    @Override
+    protected float layoutOverlay(DialogueBounds screen, DialogueFrame frame) {
+        place(banner, new DialogueBounds(8, 6, 120, 12));
+        return 20;
+    }
+}
+
+DialogueClientAPI.setScreen(ExampleDialogueScreen::new);
+```
+
+`TextView` and `FrameLayout` are ModernUI widgets. ModernUI requires the fragment class to be public, and static when nested; a package-private fragment compiles and then fails when the screen opens. Override the `create*` methods to replace the speech box, answers, story log or tooltips.
+
+### Present an object type with your own panel
+
+Extend `DialogueCataloguePanel` to restyle its rows, columns, detail strip or action label, or `DialogueObjectPanel` to start from nothing, and register the factory by object type:
+
+```java
+DialogueClientAPI.registerPanel(new Identifier("example", "ledger"), ExampleLedgerPanel::new);
+```
+
+A type registration wins over a layout registration. `CONVERSATION` objects never use a panel: their entries become answer rows.
 
 ## Reference
 
@@ -64,12 +110,10 @@ Use `api.client.DialogueClientAPI` from Blabber and Minecraft's `Identifier`. Po
 | `DialogueAPI.showObject(player, object, completion)` | Returns a random UUID token. Cancels/replaces an old object, requires an active session and dialogue handler, and synchronises the new object. |
 | `DialogueAPI.isHolding(player)` | Whether an object matches the player's current handler and dialogue session. |
 | `DialogueAPI.isCurrentObject(player, token)` | Same active-context check plus token equality. |
-| `DialogueAPI.clearObject(player)` | Removes the object and reports cancellation; no object is a no-op. |
-| `new DialogueScreenObject(type, title, entries, cancellable, panel)` | Type/title nonnull; copies title and the entry list; validates text, size and duplicate IDs. Empty entries keep the subtitle active and hide the panel. |
-| `new DialogueScreenObject.Entry(id, label, data, display)` | Nonnull ID, copied label and NBT. The 2-argument overload uses empty NBT; `data()` returns another copy. |
-| `new DialogueObjectResult(selection, data, reason)` | Optional selected ID and copied NBT; `data()` copies again, `cancelled()` means empty selection. |
-
-Titles/labels are copied at construction, but their record accessors return those stored `Text` objects. Treat them as immutable after construction. NBT accessors explicitly make defensive copies.
+| `DialogueAPI.clearObject(player)` | Removes the object and reports dismissal; no object is a no-op. |
+| `new DialogueScreenObject(type, title, entries, cancellable, panel)` | Type/title nonnull; copies title and the entry list; validates text, size and duplicate IDs. Empty entries keep the speech line active and show nothing to answer. |
+| `new DialogueScreenObject.Entry(id, label, data, display)` | Nonnull ID, copied label and NBT. The 2-argument overload uses empty NBT and a plain display; `data()` returns another copy. |
+| `new DialogueObjectResult(selection, data, reason, quantity)` | Optional selected ID, copied NBT, reason and quantity. A selection requires a quantity of at least 1; no selection requires 0. `cancelled()` means empty selection. |
 
 | Bound | Value |
 | --- | --- |
@@ -78,94 +122,193 @@ Titles/labels are copied at construction, but their record accessors return thos
 | Entry label length | At most 512 Java string units each. |
 | Encoded-size estimate | At most 524288: UTF-8 serialised title/labels plus each ID string length, 16 overhead units and the encoded panel/display metadata. |
 | Object deadline | 300 real seconds (5 minutes), measured with `nanoTime`. |
+| Quantity | At most `Exchange.MAX_QUANTITY`, 999 units per answer. |
 
 The encoded check is the constructor's estimate, not an exact count of every wire byte. Payload NBT is excluded because it remains on the server. Invalid construction throws `IllegalArgumentException`; it does not truncate a catalogue.
 
-### Service layouts and speech stages
+### Panels and speech stages
 
-`DialoguePanel` requires a `layout`, heading, confirmation and cancellation `Text`, a `searchable` flag, filter descriptors and continuation lines. Layout is `CONVERSATION`, `CATALOGUE` or `TRADE`. `conversation()` creates compact replies without a header or generic footer; `catalogue(heading, confirm, cancel, searchable)` creates an explicit selection list. `then(Text...)` replaces the continuation list, allowing at most 32 additional speech stages. Filters allow at most 16 descriptors; each has a key, label and copied item icon. An empty key means all categories.
+`DialoguePanel` requires a `layout`, heading, confirmation and cancellation `Text`, a `searchable` flag, filter descriptors and continuation lines. Layout is `CONVERSATION`, `CATALOGUE` or `TRADE`. `conversation()` presents the entries as answer rows; `catalogue(heading, confirm, cancel, searchable)` opens a catalogue panel. `then(Text...)` replaces the continuation list, allowing at most 32 additional speech stages. Filters allow at most 16 descriptors; each has a key, label and copied item icon. An empty key means all categories.
 
-The first subtitle comes from the object's title; subsequent lines come from `continuation`. Confirm first reveals the current line, then advances one stage. Replies appear only after the final line is revealed. The blacksmith quotes price, work time and terms in separate stages. Wayfinding enables search for destinations and uses distinct headings and confirmation labels for kinds and compasses.
+The first speech line comes from the object's title; later lines come from `continuation`. Confirm first reveals the current line, then advances one stage. Answers and panels appear only after the final line is revealed. A `CONVERSATION` object with one enabled `{EMPTY}` entry has no visible answer: advancing past its last line submits that entry. An object with no entries is a waiting state.
 
-A `CONVERSATION` object with one enabled `{EMPTY}` entry uses the normal floating continuation cue. Clicking the subtitle or pressing confirm reveals unfinished text, advances continuation pages, then submits that entry. An object with no entries remains a waiting panel. The completion callback decides whether to return to an existing parent or close.
+`Display(icon, detail, category, price, enabled, exchange)` carries a copied item icon, detail text, category, copper price, enabled flag and a nullable `exchange`. Negative price omits the price. Category `action` turns the entry into a service button in the panel toolbar. `quantityLimit()` is 0 for a disabled entry, 1 for a plain entry and the exchange's `limit` otherwise.
 
-`DialogueScreenObject.Display` carries a copied item icon, detail text, category, copper price and enabled flag. Negative price omits the price constraint. Category `action` places the entry in a fixed service toolbar, outside catalogue filters. `TRADE` adds item category icons and inclusive minimum/maximum copper fields. Minecraft renders item models inside ModernUI surfaces; ModernUI owns layout, focus and input.
-
-`Display(icon, detail, category, price, enabled, exchange)` accepts a nullable `exchange`. Ordinary entries pass null. Structured exchange rows keep the name and stock in a header and render payment and result below it, without parsing translated prose.
-
-| Exchange field | Type | Required / range | Meaning |
+| Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `items` | `List<ItemStack>` | Required, at most 2 | Non-currency input stacks; constructor and accessor copy them. |
-| `money` | `long` | Required, ≥0 | Exact payable copper total after adjustments and bargaining. |
-| `result` | `ItemStack` | Required | Copied output stack. |
-| `resultMoney` | `long` | Required, ≥0 | Currency payout; 0 uses the output item model. |
-| `originalMoney` | `long` | Required, ≥`money` | The greater of canonical base price and payable price; savings against the base enable the crossed-out comparison. |
-| `discount` | `int` | Required, 0–100 | Actual total savings percentage relative to base; 0 for barter or a surcharge. |
+| `items` | `array<item stack>` | required | Non-currency payment for one unit, at most 2 stacks; copied in and out. |
+| `money` | `integer` | required | Copper paid per unit after adjustments and bargaining, ≥0. |
+| `result` | `item stack` | required | Copied output of one unit. |
+| `resultMoney` | `integer` | required | Copper paid to the player per unit, ≥0; above 0 makes the exchange a sale. |
+| `originalMoney` | `integer` | required | Unadjusted price, ≥`money`; a higher value shows the saving. |
+| `discount` | `integer` | required | Saving against `originalMoney` in percent, 0–100. |
+| `stock` | `integer` | required | Units the offer has left, or `UNLIMITED` (−1). |
+| `limit` | `integer` | required | Units the player may take now, 0–999 and never above `stock`. |
+| `limitedBy` | `enum(NONE, STOCK, FUNDS, SPACE, GOODS)` | required | The constraint that set `limit`, shown to the player when the quantity reaches it. |
 
-`DialoguePresentation.createExchange(context, exchange)` creates the structured content. The host uses Isekai Core's `NumismaticClientCompat.createCurrencyTooltipComponent` per nonzero denomination. `select(control, selected)` stores activation separately from ListView's transient selection. Filters use full pointer controls and the host's vanilla tooltip layer, including unavailable refresh actions.
+`Exchange.single(items, money, result, affordable)` builds a one-off exchange with limit 1, or 0 when unaffordable, and `limitedBy` `NONE`. `Exchange.selling(items, result, payout)` builds a one-off sale. `single()` reports that no quantity applies: `limit` at most 1 with `limitedBy` `NONE`. Any other exchange shows a quantity stepper.
 
-`DialogueSurfaceAPI.create(context, renderer)` delegates to the internal Minecraft surface bridge. Its render-thread callback receives `DrawContext`, local GUI-unit width/height, and ancestor opacity. The bridge captures ancestor clipping and visibility on the UI thread, suppresses hidden/detached content immediately and flushes Minecraft vertices before restoring matrices. Callers must finish their drawing inside the callback.
+`DialogueObjectResult.Reason` distinguishes `SELECTED`, player `CANCELLED` and lifecycle `DISMISSED`. All empty selections still return `cancelled() == true`. A replacement, deadline or closure must not be treated as a request to reopen a menu. `DialogueAPI.registerTradePanel` installs a host predicate for the existing trade action; return true when the host handled that entity, including a refused interaction.
 
-Panel motion starts on presentation: 260 ms entrance, 150 ms exit with standard easing, and 180 ms history reveal. Replacements wait for the outgoing fade; outgoing controls cannot submit. History hides raw item surfaces immediately. Keyboard selection retains the host's accent and animates its highlight.
-
-`DialogueObjectResult.Reason` distinguishes `SELECTED`, player `CANCELLED` and lifecycle `DISMISSED`. All empty selections still return `cancelled() == true`. A replacement, deadline or closure must not be treated as a request to reopen a menu. The server also rejects disabled entry IDs. `DialogueAPI.registerTradePanel` installs a host predicate for the existing trade action; return true when the host handled that entity, including a refused interaction.
-
-
-`TRADE` also provides All trades, Buy and Sell. Direction is determined by `Exchange.resultMoney`: a positive payout is Sell; other exchanges are Buy. It combines with category, text and price filters and persists when a quote returns to the catalogue. `DialogueScreenContext.reserveTop(height, gap)` allocates rows starting at y=22; each following row begins below the previous bottom plus gap. `contentTop()` supplies the catalogue top, at least 28 with a 5-unit gap. NPC and merchant HUDs share this reservation; the trade bottom stays 12 units above the screen edge. Object update packets refresh session metadata before the next captured frame.
-
-
-### Purse overlay
-
-`PurseHud` is an internal client presentation component. It reads `NumismaticClientCompat.getWallet(player)` from Isekai Core on the Minecraft render thread and caches the denomination strings until the balance changes. Missing currency support hides the purse; a real zero balance remains visible. Inventory coins are not included.
-
-Exploration and dialogue share the original purse rendering: GUI anchor `(81, 15)`, scale `0.45`, the copied `isekaiexpansion:textures/gui/money.png` backing and three vertical coin rows. The backing uses its original `64 × 64` draw at `(-13, -24)`; coin rows remain at `3`, `14` and `25`, with the original colours, font and text shadows. `IsekaiDialoguePresentation` hosts a full-screen, non-interactive `DialogueSurfaceAPI` surface beneath tooltips, so dialogue uses the same Minecraft coordinates and renderer. The exploration purse participates in `HudAPI` fading. IsekaiTweaks no longer owns or registers its old purse HUD mixin.
-
-### Client registration and presentation
+### Client facade
 
 | Entry point | Contract |
 | --- | --- |
-| `setPresentation(DialoguePresentation)` | Nonnull global factory set for subsequently created fragments; install before opening. |
-| `registerPersistent(Identifier, PersistDialogueScreenObject)` | Adds a contributor in insertion order; duplicate ID throws. |
-| `removePersistent(Identifier)` | Unregisters; missing ID is a no-op. |
-| `PersistDialogueScreenObject.compose(context, session, builder)` | Minecraft client-thread snapshot callback; session may be null. |
-| `DialogueScreenContext(width, height, handler)` | Scaled GUI dimensions and current Blabber handler; game-thread context. |
+| `setScreen(DialogueScreenFactory)` | Nonnull factory for every dialogue screen opened afterwards; the default is `DialogueScreenFragment` itself. |
+| `registerPanel(Layout, DialoguePanelFactory)` | Presents `CATALOGUE` or `TRADE` objects without a type registration; `CONVERSATION` throws. Both default to `DialogueCataloguePanel`. |
+| `registerPanel(Identifier, DialoguePanelFactory)` | Presents objects of exactly this type; a duplicate type throws. |
+| `registerToken(key, DialogueTokenResolver)` | Replaces `{key}` in authored text on the client thread; key must match `\w+`. `player` and `name` are built in. |
+| `registerTextFilter(UnaryOperator<Text>)` | Rewrites authored text and choices before token resolution, in registration order. |
+| `setSpeakerName(Function<DialogueSessionView, Optional<Text>>)` | Names the speaker plate and the `{name}` token from session metadata; empty keeps the server's name. |
+| `setCurrency(DialogueCurrency)` | How copper amounts read on screen; the default is the plain number. |
+| `theme()` | The current `DialogueTheme`. |
+| `icon(ItemStack)` | A captured icon future completed on the UI thread, or with null when capture failed. Call on the UI thread. |
 
-An existing fragment captures its presentation factory at construction; changing the global factory does not replace that fragment's controls. Contributor registration uses an unsynchronised map: change it on the client thread, normally during initialisation. Contributor exceptions are not isolated inside capture, so a failing contributor can prevent the frame update.
+`DialogueCurrency.split(amount)` returns parts from the largest denomination down, omitting empty ones, and one part for zero. A part's texture must exist when named: a missing ModernUI image is looked up on disk again every frame, so resolve textures on resource reload. IsekaiExpansion splits into 10000 (gold), 100 (silver) and 1 (bronze) copper and names Numismatic Overhaul's coin textures only when the pack provides them.
 
-`DialoguePresentation` factories run on ModernUI's UI thread:
+### The screen fragment
 
-| Method | Return / responsibility |
+`DialogueScreenFragment` owns the conversation rules and composes its look from parts. The speech box sits on the bottom edge at the panel sprite's own aspect ratio, up to the theme's maximum width; answers stack above its right end and grow leftward, up to the screen margin, for long answers; panels open above it and right-aligned; the story log covers everything.
+
+| Override | Contract |
 | --- | --- |
-| `createCatalogueSurface(Context)` | A `LinearLayout` container; Blabber arranges its children. |
-| `createCatalogueHeading(Context, title, subtitle)` | Heading `View`. |
-| `createCatalogueEntry(Context)` | `Control(view, label)`; rows may be recycled and rebound. |
-| `createCatalogueAction(Context, primary)` | `Control(view, label)` for confirmation/cancellation. |
-| `createTooltipLayer(Context)` | Tooltip `View` installed after the other children. |
-| `bindTooltip(View, List<Text>)` | Attach styled requirement paragraphs to a control. |
-| `clearTooltips()` | Remove the active tooltip during replacement, history or cleanup. |
+| `createSpeechBox`, `createChoiceList`, `createHistory`, `createTooltips` | Replace a part; return the default widget's subclass or the widget itself. |
+| `panelFactory(object)` | The panel for an object; the default consults the registrations and returns null for `CONVERSATION`. |
+| `onCreateOverlay(FrameLayout)` | Adds host widgets to the layer above the conversation and below the story log. |
+| `layoutOverlay(screen, frame)` | Places overlay widgets and returns how far down they reach; panels and answers start below it. |
+| `onFrame(frame)` | Runs every UI frame after the conversation updated. Call `invalidateLayout()` when an overlay changes size. |
+| `playCue(Cue)` | Interface sounds `CHOOSE`, `PAGE`, `OPEN_PANEL` and `CANCEL`; the default plays the button click at varied pitch. |
 
-The host uses `AdventurerSurface`, `AdventurerTitleBlock` and `AdventurerTooltipLayer`. Ordinary choices keep Blabber's option controls; the factory interface themes catalogue controls. Only unavailable ordinary choices receive unmet-requirement tooltips.
+`DialogueFrame` is the immutable capture a fragment reads: scaled GUI size, state key, resolved text and speaker, choices with requirement tips, revision, waiting flag, typewriter speed, the current `DialogueObjectView`, a copy of the session metadata, the player's name, the GLFW codes of the forward, back and inventory bindings and whether the player may leave. `frame.meta(type)` reads a session metadata value.
 
-### Draw-list commands
+### Panels
 
-The builder preserves command order and `build()` returns an immutable command list. It supports `sprite`, `fill`, `text` with or without a visible-length argument, and `centeredText`. Direct record constructors also exist; builder validation is not automatically applied to a directly constructed record.
+`DialogueObjectPanel` presents one kind of object. The fragment creates one per factory, keeps it while the screen is open and binds every matching object into it, so a return from a detour such as haggling keeps its page, filters and selection.
 
-| Command / field | Meaning |
+| Method | Contract |
 | --- | --- |
-| `Sprite.texture` | Texture identifier. Rendering removes a leading `textures/` when opening the image. |
-| `Sprite.x, y, width, height` | Destination rectangle in scaled GUI coordinates. Non-positive width/height skips the sprite. |
-| `Sprite.u, v, sourceWidth, sourceHeight` | Source rectangle in image pixels, not normalised UVs. |
-| `Sprite.alpha` | Renderer clamps to 0–1 and converts to 0–255; builder does not clamp. |
-| `Fill.x, y, width, height, color` | GUI rectangle and packed ARGB colour. Builder records values directly. |
-| `Label.text, x, y` | Full string and GUI position. |
-| `Label.width, height` | Paragraph bounds; builder clamps each to at least 1. |
-| `Label.size, color` | Initial text size and packed ARGB. Supply a valid positive finite size. |
-| `Label.visibleCharacters` | UTF-16 end index, default full string length; renderer clamps and avoids splitting a surrogate pair. |
-| `Label.centered` | `text` uses false; `centeredText` uses true and full visibility. |
+| `onBind(object, replaced)` | `replaced` is false when the same object only changed state, such as its submitted flag. |
+| `place(region)` | The box the panel takes inside the free area above the speech box, in GUI units. |
+| `onKey(event, keys)` | Sees every key press first while shown; true consumes it. |
+| `onWheel(steps)` | A wheel step over the screen; positive is toward the player. |
+| `editing()`, `blurEditor()` | A text field holds focus; the screen leaves letter keys to it until it is blurred. |
+| `onPresented(shown)`, `resize(unit)`, `release()` | Visibility, GUI scale and disposal callbacks. |
 
-The renderer scales the draw-list coordinate space to the view bounds. Paragraph layout measures the complete string before revealing it with a transparent tail; changing colour/visible length does not reflow text. It shrinks text size by ×0.94 until height fits or the size reaches at most ×0.52 of the original, then clips to the bounds. This is a bounded fitting attempt, not a guarantee that arbitrary text fits.
+The panel talks back through `DialoguePanelHost`: `submit(entry, quantity)` answers once per object and records the answer in the story log, `cancel()`, `note(text)`, `tooltips()`, `restoreFocus()` and `lastAnswer()`.
 
-Paragraphs use the selected ModernUI typeface and a 128-entry cache keyed by text, bounds, size and centring. Font changes clear layouts; resource refresh and fragment disposal clear image/layout caches.
+`DialogueCataloguePanel` pages instead of scrolling: a page holds as many rows as the free height allows. Filter tabs, search and, for `TRADE`, the All, Buy and Sell direction narrow the entries; a positive `resultMoney` counts as Sell. Service entries sit in the toolbar. The detail strip shows the selected entry's name, its total for the chosen quantity, barter goods with their counts, and the limit's reason once the quantity reaches it. Subclasses override `columns()`, `drawCell`, `labelColor`, `subtitle()`, `confirmLabel`, `drawDetail`, `rowHeight`, `matches`, `quantified` and `maxQuantity`.
+
+IsekaiExpansion's `MerchantTradePanel` shows stock, unit price and how many the player carries, names the action Buy or Sell with the quantity, and puts the merchant's rank and price adjustment beside the title. `IsekaiDialogueScreen` adds the NPC relationship card (favour emblem and gauge, mood, personality, command mode) and the merchant standing card top left, and the purse top right. Owned counts and the purse are sampled on the client thread.
+
+### Controls
+
+| Control | Effect |
+| --- | --- |
+| Click | Reveals the line, turns its page or continues; on an answer, picks it; on a catalogue row, selects it, and a second click on the selected row answers. Trade rows only select. |
+| Enter, Space, inventory binding | Reveals or continues the line, or confirms the selected answer or panel entry. |
+| Forward/back bindings, Up/Down, wheel | Selects answers; in a panel, selects rows while the wheel turns pages. |
+| 1–9 | Picks that answer directly. |
+| Left/Right, Page Up/Down, Home/End | Turns or jumps panel pages. |
+| Tab, Shift+Tab | Cycles filter tabs. |
+| `+`/`-`, Shift | Changes the quantity by 1, or by 10 with Shift; the wheel over the stepper changes it too. |
+| `/` | Focuses search; letter keys type until Enter or Escape leaves the field. |
+| H, Shift+wheel, the Log control | Opens or closes the story log. |
+| A, the Auto control | Toggles auto-advance of lines that continue without an answer. |
+| Hold Ctrl | Types eight times faster and advances continuation pages after 160 ms. |
+| Escape, right click | Closes the log, leaves a text field, cancels a cancellable object, or leaves the dialogue when allowed. |
+
+Text that does not fit the speech box is broken into pages at line boundaries. Typing reveals Unicode code points, the newest four fading in. A finished line accepts advancing after 90 ms and shows its answers or panel after 180 ms. Auto-advance waits 950 ms plus 30 ms per code point of the page, at most 4.2 seconds.
+
+### Theme file
+
+Every `assets/blabber/dialogue/theme.json` in the active packs is read, lowest priority first, and deep-merged: a later object overrides single keys, while arrays and values replace. IsekaiExpansion ships one that sets fonts only:
+
+```json
+{
+  "fonts": {
+    "default": {
+      "name": ["isekaiexpansion:uifonts/MedievalSharp-Regular.ttf", "isekaiexpansion:uifonts/LongCang-Regular.ttf"],
+      "title": ["isekaiexpansion:uifonts/MedievalSharp-Regular.ttf", "isekaiexpansion:uifonts/LongCang-Regular.ttf"],
+      "ui": ["isekaiexpansion:uifonts/Cuprum-Medium.ttf"]
+    },
+    "zh_cn": {
+      "name": ["isekaiexpansion:uifonts/LongCang-Regular.ttf"],
+      "title": ["isekaiexpansion:uifonts/LongCang-Regular.ttf"]
+    }
+  }
+}
+```
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `atlas` | `identifier` | `blabber:textures/gui/dialogue_screen_v2.png` | Texture every sprite is cut from. |
+| `panel.sprite` | `array<integer>` | `[35, 173, 1185, 186]` | Speech panel u, v, width and height in atlas pixels. |
+| `panel.content` | `array<integer>` | `[60, 38, 92, 26]` | Text box insets from the panel's left, top, right and bottom, atlas pixels. |
+| `name_plate.sprite` | `array<integer>` | `[156, 1025, 396, 91]` | Speaker plate rectangle; the primary button reuses it. |
+| `name_plate.content` | `array<integer>` | `[64, 14, 64, 14]` | Name text insets inside the plate. |
+| `choice.normal.left` | `array<integer>` | `[41, 450, 166, 109]` | Left cap of an answer row. |
+| `choice.normal.middle` | `array<integer>` | `[240, 450, 775, 109]` | Centre piece; a narrower row joins its two outer ends and a wider one repeats its flat centre slice, so it is never stretched. |
+| `choice.normal.right` | `array<integer>` | `[1048, 450, 166, 109]` | Right cap. |
+| `choice.hover.left`, `.middle`, `.right` | `array<integer>` | as normal, v `634` | Selected or hovered row, cross-faded over the normal row. |
+| `choice.disabled.left`, `.middle`, `.right` | `array<integer>` | as normal, v `818` | Unavailable row. |
+| `choice.content` | `array<integer>` | `[62, 0, 50, 0]` | Answer text insets inside a row. |
+| `pointer.sprite` | `array<integer>` | `[700, 1044, 116, 63]` | Selection pointer beside answers and rows. |
+| `advance.sprite` | `array<integer>` | `[1004, 1037, 48, 79]` | Gem shown when the line continues on input. |
+| `colors.<key>` | `string` | built-in colour | `#RRGGBB` or `#AARRGGBB` for one of the colour keys below. |
+| `metrics.<key>` | `number` | built-in metric | GUI units or ratio for one of the metric keys below. |
+| `fonts.default.<role>` | `array<string>` | no fonts | Font files, as resource ids, stacked over ModernUI's selected typeface for that role. A single string is accepted. |
+| `fonts.<language>.<role>` | `array<string>` | the default role | Replaces one role for that language code, such as `zh_cn`. |
+
+Sprites scale only uniformly. Font roles are `speech`, `name`, `choice`, `title` and `ui`; a role without fonts uses the selected typeface alone, and the selected typeface also supplies glyphs a theme font lacks. Language changes reload resources and therefore the theme.
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `metrics.speech_size` | `number` | `8.5` | Speech text size. |
+| `metrics.name_size` | `number` | `8` | Speaker name size; long names shrink to ×0.72 before an ellipsis. |
+| `metrics.choice_size` | `number` | `7.5` | Answer text size; an answer wider than the screen allows shrinks to ×0.86 before an ellipsis. |
+| `metrics.control_size` | `number` | `6` | Controls, rows and small labels. |
+| `metrics.button_size` | `number` | `7` | Primary button label. |
+| `metrics.title_size` | `number` | `8.5` | Panel title. |
+| `metrics.tooltip_size` | `number` | `7` | Tooltip text. |
+| `metrics.tooltip_width` | `number` | `180` | Tooltip wrap width. |
+| `metrics.line_spacing` | `number` | `1.18` | Line height multiplier of speech and log text. |
+| `metrics.panel_max_width` | `number` | `520` | Widest speech box. |
+| `metrics.panel_width_ratio` | `number` | `0.94` | Speech box share of the screen width. |
+| `metrics.panel_margin` | `number` | `8` | Side margin of the speech box and panel area. |
+| `metrics.panel_margin_bottom` | `number` | `4` | Gap below the speech box. |
+| `metrics.panel_frame_top` | `number` | `9` | Atlas pixels from the panel top to its frame line, where the plate is centred. |
+| `metrics.name_plate_ratio` | `number` | `0.3` | Plate height as a share of the panel height, at least 12. |
+| `metrics.name_plate_x` | `number` | `0.05` | Plate offset as a share of the panel width. |
+| `metrics.control_height` | `number` | `8` | Height of the Log and Auto controls. |
+| `metrics.control_inset` | `number` | `17` | Controls' distance from the panel's right edge. |
+| `metrics.advance_height` | `number` | `12` | Advance gem height. |
+| `metrics.choice_height` | `number` | `17` | Answer row height. |
+| `metrics.choice_gap` | `number` | `3` | Gap between answer rows. |
+| `metrics.choice_inset` | `number` | `10` | Answers' distance from the speech box's right edge. |
+| `metrics.pointer_ratio` | `number` | `0.6` | Pointer height as a share of the row height. |
+| `metrics.history_width` | `number` | `420` | Story log width. |
+| `metrics.catalogue_width` | `number` | `300` | Catalogue panel width. |
+| `metrics.trade_width` | `number` | `350` | Trade panel width. |
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `colors.speech` | `string` | `#F4F7FF` | Speech, editor and row text. |
+| `colors.name`, `colors.name_shadow` | `string` | `#F2D9BB`, `#B0000000` | Speaker name, titles and their shadow. |
+| `colors.accent` | `string` | `#74E8FF` | Lit controls, key caps, focus and gauges. |
+| `colors.muted`, `colors.control`, `colors.control_key`, `colors.column` | `string` | `#8FA6B3`, `#B9CAD3`, `#B9C9D2`, `#B3C3CB` | Secondary text, control labels, key letters and column headers. |
+| `colors.choice`, `colors.choice_hover`, `colors.choice_disabled`, `colors.choice_key`, `colors.choice_shadow` | `string` | `#E6F0F4`, `#FFFFFF`, `#8B9EA8`, `#99B9D3DC`, `#90000000` | Answer text states, hotkey numbers and shadow. |
+| `colors.reply`, `colors.note`, `colors.subtitle` | `string` | `#9FE7F7`, `#C9B98F`, `#C9B98F` | Story log answers and outcomes; panel subtitle. |
+| `colors.warning`, `colors.danger`, `colors.count` | `string` | `#E9B77A`, `#E88A7E`, `#FFFFFF` | Limit reasons, sold-out stock and stack counts. |
+| `colors.button`, `colors.button_top`, `colors.button_bottom`, `colors.button_border` | `string` | `#F6E7C1`, `#E0183A44`, `#E80B1D23`, `#99B5A57A` | Primary label and secondary button glass. |
+| `colors.panel_top`, `colors.panel_bottom`, `colors.panel_glow`, `colors.panel_shadow` | `string` | `#F51C4652`, `#F70E252C`, `#2E5FD6E8`, `#99000000` | Painted panel body for panels, cards and the log. |
+| `colors.frame`, `colors.frame_inner`, `colors.divider`, `colors.scrim` | `string` | `#D8D9C79B`, `#4074E8FF`, `#99D9C79B`, `#B8050B10` | Gold hairline frame, the aqua edge outside it, rules and the log's scrim. |
+| `colors.tooltip_top`, `colors.tooltip_bottom`, `colors.tooltip_border`, `colors.tooltip_inner`, `colors.tooltip_text` | `string` | `#F4163842`, `#F60B1C22`, `#C8D8C391`, `#5574E8FF`, `#EAF2F6` | Tooltip body, frame and text. |
+
+A pack JSON that cannot be read, or is not an object, is skipped with a warning. A malformed colour, a sprite with a non-positive size, a short array or row pieces of different heights reject the merged theme: Blabber logs an error and uses the built-in layout. A missing font file is logged and left out of its role.
+
+### Story log
+
+`DialogueHistory` keeps the last 256 entries of the conversation: `SPEECH` lines, the player's `REPLY` answers and `NOTE` outcomes. It survives handoffs between dialogue screens and clears when the player leaves dialogue screens altogether. A line identical to the previous entry of the same kind is not recorded again. The log groups consecutive lines under their speaker, marks answers with the pointer, follows new lines while open and closes on a click outside its panel.
 
 ## Threading and lifecycle
 
@@ -173,60 +316,38 @@ Paragraphs use the selected ModernUI typeface and a 128-entry cache keyed by tex
 
 Server mutations require the server thread and throw off-thread. The read queries use the same unsynchronised pending map and should also run there. `showObject` requires both the session and a current Blabber dialogue handler.
 
-An object binds the exact screen handler, dialogue session UUID and one-use token. A response must match sync ID/token/current session and select an offered entry, or cancel a cancellable object. The runtime removes the token before invoking completion, so an accepted-choice callback can display the next object. Ordinary server choices are rejected while an object is active.
-
-Replacement calls the old cancellation callback before installing the new pending object. Do not open another object from that cancellation callback when a caller is already replacing it: the outer installation can overwrite the callback's object. Explicit cleanup also catches/logs callback exceptions.
+An object binds the exact screen handler, dialogue session UUID and one-use token. A response must match sync ID/token/current session and select an offered entry with a quantity from 1 to its `quantityLimit()`, or cancel a cancellable object. The runtime removes the token before invoking completion, so an accepted-choice callback can display the next object. Ordinary server choices are rejected while an object is active.
 
 | Event | Pending object outcome |
 | --- | --- |
 | Accepted selection or allowed cancellation | Remove, synchronise removal, then invoke completion. |
-| Replacement or explicit clear | Cancel the old object and invoke cancellation completion. |
-| Screen closure, inactive context, deadline sweep, successful data reload | Clear and invoke cancellation completion. |
+| Replacement or explicit clear | Dismiss the old object and invoke its completion. |
+| Screen closure, inactive context, deadline sweep, successful data reload | Clear and invoke dismissal completion. |
 | Disconnect or server stopping | Drop pending state without invoking completion. |
 
 Expiry is swept at end server tick; `isHolding`, `isCurrentObject` and response validation do not independently compare the deadline. Treat 300 seconds as cleanup timing, not an exact network receipt cutoff.
 
-`blabber:screen_object` carries sync ID, interaction revision, presence flag and token; a present object adds type, title, cancellable flag, panel settings, count and ID/label/display entries. Server action NBT is never sent; display item NBT is sent. `blabber:screen_object_result` returns sync ID, token and optional selected ID. The result payload comes from the server's matching entry.
+`blabber:screen_object` carries sync ID, interaction revision, presence flag and token; a present object adds type, title, cancellable flag, panel settings, count and ID/label/display entries. Server action NBT is never sent; display item NBT is sent. `blabber:screen_object_result` returns sync ID, token, an optional selected ID and, with a selection, the quantity. The result payload comes from the server's matching entry.
 
-The client ignores packets for a different handler or an older interaction revision, and a removal only clears its matching token. It latches submission once per token; the UI latch remains pending through stale snapshots and only resets for a different token. Ordinary choice messages separately include sync ID, interaction revision and choice index, and await authoritative availability/state acknowledgement.
+The client ignores packets for a different handler or an older interaction revision, and a removal only clears its matching token. It latches one submission per token and marks the object view submitted until the server replaces it.
 
-### Snapshot and input lifecycle
+### Capture and drawing
 
-Both data and parent dialogue handlers use ModernUI's `MenuScreenFactory`. The controller captures an initial frame and updates it on end client tick, interactions and resource refresh. Persistent callbacks therefore run during those captures, not once per UI render frame. The UI consumes the latest snapshot and animates independently.
+The controller captures a `DialogueFrame` on the Minecraft client thread at end client tick, after interactions and on resource reload; the fragment reads the latest frame on ModernUI's UI thread every 16 ms and animates independently. Text filters and tokens run during capture. Widgets must not read live game objects from the UI thread.
 
-An active object uses its prompt in the subtitle plate. When its speaker and prompt match the last spoken line, it carries that line's reveal progress through the handoff, including an intervening empty end state. It does not repeat the line in history. A different prompt starts its own reveal clock while holding the ordinary line's clock. Ordinary line timing resets when the combined state key/text changes; changing only a revision does not restart an identical line. Reveal counts Unicode code points, with ordinary choices becoming ready 200 ms after completion. The captured speed is clamped to 1–100.
-
-| Context | Controls |
-| --- | --- |
-| Ordinary dialogue | Forward/back bindings or Up/Down select; Enter or inventory binding confirms; hover, click and wheel work on choices. |
-| Object catalogue | Up/Down or forward/back select; Page Up/Down moves 8 entries; wheel selects; row clicks select; Enter, inventory binding or the service-specific confirm action submits. |
-| Search field | Appears only when the panel enables search. Click it or press `/` to focus; case-insensitive whitespace-separated terms match translated labels, details and IDs together with category and inclusive copper-price bounds. Movement/inventory letters remain typing input; Enter still confirms. |
-| Cancellation | Escape closes history first, then leaves an active editor, otherwise cancels a cancellable object; it does not close a blocked noncancellable object. |
-| History | H or Shift+wheel in dialogue and panels, or clicking the hint; H remains text while editing; the fragment retains at most 128 lines. |
-
-Catalogue entries retain server order. Conversation replies submit with one click and have no generic footer. Disabled entries cannot submit. Empty source lists show only the subtitle while waiting; a filter with no matches shows an empty result, and neither can submit a selected entry. Catalogue filter/selection state is retained by layout and heading within the current fragment, including return from a trade quote; the cache holds at most 16 keys. The explicit list viewport clips animated rows before restoring the canvas for the footer.
-
-History is local to the fragment and hides ordinary/persistent visuals; it does not stop the underlying reveal clocks. Closing the dialogue discards that fragment's history. Resource reload refreshes labels, rebuilds controls and clears renderer caches.
-
-### NPC status contributor
-
-The host contributor draws only when session metadata identifies a base NPC. It renders favour/engagement, layered mood, personality and squad mode; follow slot numbering starts at 1. Favour progress clamps to 0–1, while Isekai Core supplies the maximum-favour predicate.
-
-Metadata keys and relationship semantics are documented in [NPC dialogue](/en/dev/npc-dialogue/) and [NPC emotion](/en/dev/npc-emotion/). The HUD compacts text to its available width using equalised caps and ellipses; if even the ellipsis cannot fit it emits empty text. Rendering does not mutate relationship state.
-
-`DialogueInfoBar` draws both the NPC and merchant status strips: the same dark frame, cyan highlight, separators, text scale and ellipsis compaction. Each strip reserves a 10-unit row with a 3-unit gap. Merchant values use this shared renderer; NPC segments retain their relationship and mood icons.
+Item icons in dialogue widgets are captured once per item and NBT into a 96-pixel offscreen image and drawn as ordinary images. Capture runs from the client task queue and client ticks, at most 24 icons for the first request batch and 12 per tick afterwards, through `ItemRenderer.renderItem` into a private buffer source. No widget draws an item model in ModernUI's raw Minecraft pass: `DrawContext.drawItem` raises Accelerated Rendering's GUI flag, and entity-model items drawn under it there build mesh caches that world entities reuse, which shows as flickering, broken NPC textures. The icon cache holds 256 images and clears on resource reload; IsekaiExpansion's own `ModernUiItemIcons` capture uses the same unflagged path.
 
 ## Verifying
 
-Use the dependency's existing `tools/dialogue/verify.gradle` harness from the Blabber checkout with `gradlew.bat --no-configure-on-demand -I tools/dialogue/verify.gradle checkDialogueInteraction`. Its source belongs to that dependency; do not copy it into the mod. The harness exercises native focus, search editing, selection, submission latches and composite row recycling between trade and ordinary entries without a GPU; visual game validation remains a separate check.
+Compile the Blabber checkout and IsekaiExpansion separately with `./gradlew.bat compileJava`; compilation does not exercise these interactions.
 
-Check stale/duplicate tokens, invalid entry IDs, noncancellable empty panels, replacement callbacks, timeout, reload, screen closure and disconnect. Confirm payload NBT never appears in the client packet and an accepted callback can open the next panel.
+In game, open a bed-heavy lodging register and a trade counter with chests, beds and GeckoLib gear, then look at NPCs in the world: their textures must stay stable. Check quantities at each limit reason, a sale, a barter trade, paging, search with movement letters, tabs, the return from haggling, auto-advance, Ctrl fast-forward, paged long speech, the story log across a handoff, both languages with the theme fonts, and several GUI scales.
 
-In game, test navigation before clicking, search with movement/inventory letters, successive catalogue panels, cancelled searches, long translated text, surrogate pairs, multiple GUI scales, unavailable-choice tooltips, history restoration, and resource reload. Verify contributor code runs on the game thread and view factories on the UI thread.
+Check stale/duplicate tokens, out-of-range quantities, invalid entry IDs, noncancellable empty objects, replacement callbacks, timeout, reload, screen closure and disconnect. Confirm payload NBT never appears in the client packet and an accepted callback can open the next object.
 
 ## Related
 
-- [Trading API](/en/dev/trading-api/) — quotes, bargaining and stock rotation.
+- [Trading API](/en/dev/trading-api/) — quotes, bulk trades, bargaining and stock rotation.
 - [Wayfinding API](/en/dev/wayfinding-api/) — guarded asynchronous search and compass writes.
 - [NPC dialogue](/en/dev/npc-dialogue/) — admission, routes and transactions.
 - [Dialogue data](/en/wiki/dialogue-data/) — authored text and actions.

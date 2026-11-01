@@ -3,7 +3,7 @@ title: "Balance profiles"
 description: "Shared weapon, potion, equipment and effect values."
 category: systems
 order: 65
-updated: 2026-09-26
+updated: 2026-10-20
 ---
 
 Internal balance profiles group related values in immutable records under `internal.balance`. Gameplay and tooltips read the same profile; durations carry their unit explicitly.
@@ -19,6 +19,8 @@ Internal balance profiles group related values in immutable records under `inter
 | `EffectBalance` | Adapt, Aegis Ward and Spirit Mantle magnitudes. |
 
 These are internal Java authoring tables. They are compiled into the mod and have no reload listener, packet or public API facade. Both sides need the same build.
+
+Clocktower Staff uses `equipment/collections/arcana.json` and the common equipment flow. Its base weapon values remain 18 damage and −2.7 attack speed; bonuses and vessel limits follow [equipment balance data](/en/wiki/equipment-data/).
 
 ## Runtime model
 

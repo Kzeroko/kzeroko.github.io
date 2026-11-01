@@ -12,6 +12,8 @@
  *  3. Marks external links with `rel="noopener noreferrer"` and `target`.
  */
 
+import { wrapReadingTable } from './reading-table.mjs';
+
 const HEADINGS = new Set(['h2', 'h3', 'h4']);
 
 /** @returns {(tree: any) => void} */
@@ -24,15 +26,8 @@ export function rehypeEnhance() {
     if (!node || typeof node !== 'object') return;
 
     if (node.type === 'element') {
-      if (node.tagName === 'table' && parent && parent.tagName !== 'div') {
-        const wrapper = {
-          type: 'element',
-          tagName: 'div',
-          properties: { className: ['table-scroll'], tabIndex: 0, role: 'region' },
-          children: [node],
-        };
-        parent.children[index] = wrapper;
-        // Continue into the original table below; the wrapper adds no children.
+      if (node.tagName === 'table' && parent && !parent.properties?.className?.includes('table-scroll')) {
+        parent.children[index] = wrapReadingTable(node);
       }
 
       if (HEADINGS.has(node.tagName) && node.properties?.id) {

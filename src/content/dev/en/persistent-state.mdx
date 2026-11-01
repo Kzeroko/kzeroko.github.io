@@ -3,7 +3,7 @@ title: "Persistent state storage"
 description: "Versioned save paths, world scope, key validation and the shared persistence helper."
 category: systems
 order: 130
-updated: 2026-09-24
+updated: 2026-10-25
 ---
 
 Most project world-save records use the internal `IsekaiPersistData` helper and a versioned filename below `data/isekaiexpansion/`. The selected persistent-state manager determines world scope; a version in the filename does not itself migrate old data.
@@ -32,7 +32,7 @@ Paths below are relative to the selected manager's data directory. Records are l
 | Server | `isekaiexpansion/quest/meta_v2.dat` | Quest storage metadata |
 | Server | `isekaiexpansion/quest/world_flags_v2.dat` | Quest world flags |
 | Server | `isekaiexpansion/quest/shards/state_00_v2.dat` through `state_3f_v2.dat` | 64 quest profile shards |
-| Server | `isekaiexpansion/scene/trigger_memory_v2.dat` | Persistent scene-trigger replay memory |
+| Server | `isekaiexpansion/scene/trigger_memory_v3.dat` | Persistent scene-trigger replay memory |
 | Server | `isekaiexpansion/taming/companions_v1.dat` | Global tame reservations and pending owner death notices |
 | Selected world | `isekaiexpansion/city/cities_v1.dat` | Cities and their substructures |
 | Selected world | `isekaiexpansion/structure/limited_structures_v1.dat` | Structure placement limits |

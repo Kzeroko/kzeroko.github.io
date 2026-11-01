@@ -1,3 +1,4 @@
+import { KTM2 } from '../data/site';
 import type { LocaleCode } from './index';
 
 /**
@@ -98,7 +99,7 @@ const en = {
   'ktm2.worldgen': 'World',
   'ktm2.worldgenValue': 'ReTerraForged + generated structures',
   'ktm2.mods': 'Mods',
-  'ktm2.modsValue': '255 mods',
+  'ktm2.modsValue': `${KTM2.modCount} mods`,
   'ktm2.packVersion': 'Pack build',
   'ktm2.factsTitle': 'At a glance',
   'ktm2.gallery': 'Screenshots',
@@ -286,7 +287,7 @@ const zhCN: Record<UIKey, string> = {
   'ktm2.worldgen': '世界生成',
   'ktm2.worldgenValue': 'ReTerraForged + 随机生成结构',
   'ktm2.mods': '模组数量',
-  'ktm2.modsValue': '255 个模组',
+  'ktm2.modsValue': `${KTM2.modCount} 个模组`,
   'ktm2.packVersion': '整合包版本',
   'ktm2.factsTitle': '基本信息',
   'ktm2.gallery': '游戏截图',

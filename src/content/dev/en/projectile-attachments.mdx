@@ -3,7 +3,7 @@ title: "Projectile attachments and patterns"
 description: "Reusable attachment sets, homing volleys and overhead projectile rain."
 category: systems
 order: 35
-updated: 2026-10-15
+updated: 2026-10-22
 ---
 
 `AttachmentAPI` owns groups of orbiting projectiles. `ProjectilePatternAPI` combines the existing `MagicProjectileAPI` delivery with delayed volleys and rain. Art, damage policy, targeting, placement and release timing remain separate inputs.
@@ -102,7 +102,7 @@ Register impacts and rain logic once during common initialization. Use `Attachme
 
 ## Verifying
 
-Run `gradlew.bat compileJava test assembleLanguageFiles`. Regression tests cover launch reservations, staggered and simultaneous timing, saved aim and queues, merge arithmetic, seeded rear placement, disk sampling, damage decay, bounded steering and constant-pitch sweep geometry. Pose tests cover frame-rate-independent sampling, yaw wrapping, native body rotation and world-space flight frames. These checks do not run a Minecraft world.
+Run `gradlew.bat compileJava assembleLanguageFiles`. In a test client, check launch reservations, saved aim and queues, simultaneous timing, seeded rear placement, damage decay, bounded steering and constant-pitch sweeps. Test pose sampling at different frame rates, yaw wrapping and the transition into world-space flight.
 
 In game, let foxfires orbit for more than 8 seconds, then test zero, one, two and many enemies, allies and protected NPCs. Confirm idle attachments never fire. Swing empty-handed, with an ordinary item and with a Better Combat weapon at an enemy, terrain and empty sky. Verify each queued shot stays attached until release, unrelated shots keep their slots, and every simultaneous impact deals damage. Save and reload a queued batch. Check foxfire skill activation costs separately from cursor swings. Release each barrage early to verify proportional cooldown, rear radial placement and only previously emitted shots continuing.
 

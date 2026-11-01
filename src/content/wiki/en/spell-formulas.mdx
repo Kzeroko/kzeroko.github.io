@@ -3,7 +3,7 @@ title: "Spell formulas"
 description: "Tune, chain and infuse spells on their manuscripts, within each formula's tier, stability and your school affinities."
 category: combat
 order: 26
-updated: 2026-10-16
+updated: 2026-10-22
 tags: ["Spells", "Formula Weaver", "Manuscripts"]
 ---
 
@@ -106,13 +106,15 @@ Magnitude grows the whole spell together. A projectile's body, its collision, it
 
 Every argument's base notch is the spell's authored behaviour: an untouched spell casts exactly as the [spell catalog](/en/wiki/spell-catalog/) lists it. A spell's description follows its formula, so a woven volley's tooltip names the shots it will actually fire.
 
+Hovering a manuscript or inscribed vessel previews that item's own formula. The detailed tooltip's cast time, cooldown and energy follow the hovered weave, with your current talent and player modifiers applied. An untouched copy shows the plain spell even when a woven copy is equipped. You can compare them without equipping each item.
+
 ## Chaining spells
 
 When the lead releases, its followers cast in order, each after its own delay from the previous one. Followers that share the lead's tick fire at once. Followers spend no energy and set no cooldown of their own; the formula already paid for them.
 
 - **Aim.** A follower aims at the lead's target while it is alive, hostile, within the follower's range and visible. Otherwise it aims at whatever is under your aim when its turn comes.
 - **Support spells.** A chained Healing or Clarity aimed at an enemy mends or cleanses you instead.
-- **Dispelling.** Death, leaving the world or Stagger dispels every follower that has not fired yet.
+- **Dispelling.** Death, leaving the world or Stagger, Hallucination or player Charm dispels every follower that has not fired yet.
 
 ## Infusing spells of one form
 
@@ -208,7 +210,7 @@ A vessel holds one formula per spell. The spell rail marks woven spells with ✧
 | [Talents](/en/wiki/talents/) | School affinity ranks gate each spell's tier and the formula's tier. School talent also scales cast time and energy. |
 | [Spell catalog](/en/wiki/spell-catalog/) | The authored values every notch multiplies. |
 | [Status effects](/en/wiki/status-effects/) | Elemental marks decide which spell pairs react and raise the formula's weight. |
-| Stagger | Blocks casting, and dispels followers still waiting to fire. |
+| Stagger, Hallucination or player Charm | Blocks casting, and dispels followers still waiting to fire. |
 
 ## Where the data lives
 

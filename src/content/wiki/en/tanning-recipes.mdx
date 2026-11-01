@@ -3,10 +3,10 @@ title: "Tanning recipe data"
 description: "Which hides the tanning vat accepts, how many make a piece, their grade limit, difficulty and tone."
 category: data
 order: 183
-updated: 2026-10-06
+updated: 2026-10-31
 ---
 
-A tanning recipe names one kind of hide the vat accepts. It does not name an output: a batch yields the leather grade its workmanship earns, capped by the recipe's `max_grade` and the tanner's tools.
+A tanning recipe names one kind of hide the vat accepts. It does not name an output: a batch yields the leather grade its workmanship earns, capped by the recipe's `max_grade`.
 
 ## Where the files live
 
@@ -29,7 +29,7 @@ The last three load only when Useless Reptile or Saint's Dragons is installed.
 
 | Tag | What it does |
 | --- | --- |
-| `#isekaiexpansion:tanning_agents` | Items that steep tanning liquor. One is taken per 4 pieces; items outside `#minecraft:logs` are taken first. Bundled: `farmersdelight:tree_bark` when present, `#minecraft:oak_logs`, `#minecraft:spruce_logs`, `#minecraft:dark_oak_logs` and `#minecraft:mangrove_logs`. |
+| `#isekaiexpansion:tanning_agents` | Items that steep tanning liquor. 1 held agent is loaded per use and 1 is consumed per workpiece. Bundled: `farmersdelight:tree_bark` when present, `#minecraft:oak_logs`, `#minecraft:spruce_logs`, `#minecraft:dark_oak_logs` and `#minecraft:mangrove_logs`. |
 | `#isekaiexpansion:tanned_leathers` | All six grades of tanned leather, for recipes that accept any grade. The vat itself does not read it. |
 
 ## Minimal example
@@ -49,21 +49,23 @@ Saved as `data/example/recipes/plain_hide.json`, this hide makes one piece per h
 | --- | --- | --- | --- |
 | `type` | `identifier` | required | Exactly `isekaiexpansion:tanning`. |
 | `hide` | `ingredient` | required | The hide: an item, a tag or an array of either. An ingredient that matches nothing rejects the recipe. |
-| `hides_per_piece` | `integer` | `1` | Hides one finished piece takes, `1–16`. A batch of up to 16 pieces is sized from the held stack divided by this. |
+| `hides_per_piece` | `integer` | `1` | Hides one finished piece takes, `1–16`. One workpiece is loaded per interaction. |
 | `max_grade` | `enum(common, uncommon, rare, epic, noble, legendary)` | `legendary` | Best grade this hide can become, whatever the workmanship. |
-| `difficulty` | `integer` | `2` | How demanding the hide is, `1–5`. Higher levels move faster, narrow the timing windows and need more clean fleshing strokes. |
-| `tone` | `enum(fawn, honey, amber, russet)` | `amber` | Colour the hide is tanned towards. It sets the target swatch and the colour of the progress cells; the timing is the same for every tone. |
+| `difficulty` | `integer` | `2` | How demanding the hide is, `1–5`. Higher levels narrow the stroke and lift windows. |
+| `tone` | `enum(fawn, honey, amber, russet)` | `amber` | Colour the hide is tanned towards. It sets the worked-hide colour; timing is the same for every tone. |
 | `fabric:load_conditions` | `array<object>` | absent | Fabric resource conditions. When present and false, the recipe does not load. The bundled hides from other mods use `fabric:all_mods_loaded`. |
 
 ### Difficulty
 
-| Level | Strike window | Lift window | Clean strokes | Motion |
-| --- | --- | --- | --- | --- |
-| 1 | ±2.6 ticks | ±3.2 ticks | 5 | ×0.85 |
-| 2 | ±2.2 ticks | ±2.7 ticks | 6 | ×1.00 |
-| 3 | ±1.9 ticks | ±2.3 ticks | 6 | ×1.10 |
-| 4 | ±1.65 ticks | ±2.0 ticks | 7 | ×1.20 |
-| 5 | ±1.4 ticks | ±1.7 ticks | 8 | ×1.30 |
+| Level | Stroke half-window | Lift half-window |
+| --- | --- | --- |
+| 1 | 9 ticks | 45 ticks |
+| 2 | 8 ticks | 40 ticks |
+| 3 | 7 ticks | 35 ticks |
+| 4 | 6 ticks | 30 ticks |
+| 5 | 5 ticks | 25 ticks |
+
+Strokes target tick 20 in a repeating 40-tick cycle. Lifting targets tick 160 of the soak. Each stroke resets its local cycle.
 
 ## Full example
 
@@ -94,8 +96,8 @@ Every field is checked as the file is read, and any failure rejects the whole re
 
 ## Reloading
 
-Tanning recipes reload with the server's other recipes and are sent to clients with them. Clients read them to preview a vat; the server decides every batch. A batch keeps the recipe it began with until it finishes, so a reload never changes a batch in progress.
+Tanning recipes reload with the server's other recipes and are sent to clients with them. Clients read them to preview a vat; the server decides every batch. A workpiece stores its recipe ID and resolves current data. Removing that recipe prevents further work; restore the recipe or remove the workpiece through block recovery. There is no saved recipe snapshot.
 
 ## Related
 
-[Leather tanning](/en/wiki/tanning/) covers the stages, grades and tools. [Tanning runtime](/en/dev/tanning-runtime/) covers sessions and events for developers. Finished batches count towards `recipe_crafted` [quest objectives](/en/wiki/quest-objectives/) with source `isekaiexpansion:tanning`.
+[Leather tanning](/en/wiki/tanning/) covers the stages, grades and tools. [Tanning runtime](/en/dev/tanning-runtime/) covers persistent workpieces and events for developers. Finished batches count towards `recipe_crafted` [quest objectives](/en/wiki/quest-objectives/) with source `isekaiexpansion:tanning`.

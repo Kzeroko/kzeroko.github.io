@@ -1,0 +1,69 @@
+---
+title: "Demon"
+description: "Store spent magic as Residual Energy, absorb damage with it or recover it after Energy Overload."
+category: combat
+order: 115
+updated: 2026-10-21
+---
+
+Demons turn paid magic into a reserve shared by defence and energy recovery. Energy Overload builds through three damage stages; you choose whether to hold the burst or end it early to recover energy while continuing to cast.
+
+## Racial powers
+
+The established powers are Ancient Blood, Energy Shell and Energy Overload.
+
+| Property | Value |
+| --- | --- |
+| Ancient Blood maximum Astral Energy | +165% total |
+| Ancient Blood base Astral Energy regeneration speed | +50% (×1.5 before other modifiers) |
+| Residual Energy capacity | 20% of maximum Astral Energy |
+| Capture from actual magic expenditure | 25%; 50% during Energy Overload |
+| Passive recovery | Starts after 60 ticks (3 seconds) without paid magic; returns the remaining reserve over 80 ticks (4 seconds) |
+| Energy Shell absorption | 35% of eligible damage reaching health |
+| Absorption available from a full reserve | 20% of maximum health |
+| Energy Overload duration | 240 ticks (12 seconds) |
+| Magic damage by stage | +20%, +30%, +40%; each lasts 80 ticks (4 seconds) |
+| Magic chant duration during Overload | ×0.80; channel cadence unchanged |
+| Reclaim availability | After 20 ticks (1 second) of Overload |
+| Recovery on Reclaim or expiry | 60 ticks (3 seconds) |
+| Skill cooldown | 1200 ticks (60 seconds) from activation; Ability Haste can reduce it to a floor of 720 ticks (36 seconds) |
+
+## Ancient Blood
+
+Paying Astral Energy for magic stores part of the amount actually removed. Costs already reduced by your other bonuses generate less reserve. Free casts, physical techniques and prepaid formula followers generate no additional reserve; a channel contributes through each paid delivery, independent of its number of targets or hits. Excess above the reserve capacity is lost.
+
+Stopping paid magic starts the passive recovery delay. Another payment pauses recovery and restarts that delay. Recovery keeps fractional energy between payments and pays whole points into your Astral Energy pool; energy returned while that pool is full is lost.
+
+The reserve persists through logout. Death or losing Ancient Blood clears it.
+
+## Energy Shell
+
+Other living attackers can trigger the shell after ordinary damage mitigation, personal barriers and absorption hearts. The reserve pays only for the portion that would reach health. Self-damage, sources without a living attacker and damage that bypasses invulnerability do not use it.
+
+Absorption consumes the same reserve that Ancient Blood would later return. Energy Overload suspends the shell, and reserve already committed to Reclaim cannot absorb damage. After Reclaim, new paid magic can build a fresh reserve for protection while the committed energy returns.
+
+## Energy Overload
+
+Activate to begin the rising burst. The reserve continues to build, but passive recovery and Energy Shell pause. Damage bonuses apply when magic damage resolves; Overload does not add projectiles, repeat spell impacts or change spell cooldowns.
+
+After the opening delay, the same skill button becomes **Reclaim**. Press it to end Overload and commit the stored reserve to recovery. That recovery continues during casting. Letting Overload expire commits the reserve in the same way.
+
+Reclaim keeps the cooldown started by activation. It does not start a new cooldown, shorten the remaining time or apply Ability Haste again. The HUD shows the reserve, pending recovery and current burst stage; the skill button offers Reclaim while it is available.
+
+The reserve bar uses the item-progress position to the right of HP and EP. While item progress is visible, it moves above that bar with the same alignment and size. Pending recovery gets its own row above the reserve. During Overload, filled dots show the active damage stage; the next dot fills towards the following stage. Partial dots do not grant the next stage's damage bonus.
+
+Reclaim has its own inward-energy icon, gathering animation and absorption effect. The icon changes during Overload; the opening delay still applies before the second press becomes usable. A successful second press starts energy recovery immediately.
+
+## Spell interactions
+
+| System | Interaction |
+| --- | --- |
+| Spell formulas | Existing cost, tier, strain and follower rules still apply. A prepaid follower makes no second reserve contribution. |
+| Channelled magic | Paid deliveries build reserve; damage can benefit from Overload. Delivery cadence stays unchanged. |
+| Healing and utility magic | Paid magic builds reserve and non-channelled chants can accelerate. The damage bonus does not multiply healing or shields. |
+| Energy Leech and natural regeneration | Restoring energy does not itself create Residual Energy. |
+| Status effects | Energy Overload, Residual Energy and Ancient Blood Recovery display the circuit state. Applying their icons through commands does not grant the racial mechanics. |
+
+## Content and related systems
+
+The race is `isekaiorigins:demon` on `origins:origin`. Its power definitions live in `data/isekaiorigins/powers/`; the complete power format is not documented here. See [spell formulas](/en/wiki/spell-formulas/), the [effect catalogue](/en/wiki/status-effects/) and the [Demon runtime](/en/dev/demon-circulation/).

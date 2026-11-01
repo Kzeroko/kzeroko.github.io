@@ -3,7 +3,7 @@ title: "魔法阵"
 description: "分层魔法阵的绘制、施法序列与独立渲染。"
 category: client
 order: 55
-updated: 2026-10-15
+updated: 2026-10-29
 ---
 
 魔法阵通过不可变序列组合可独立选择的法印图层、纯描边圆环、发光线和立体施法光幕。`MagicCircleAPI`是客户端门面；动画图和服务端魔法阵构建器仍属于项目内部实现。
@@ -148,7 +148,22 @@ MagicCircleBuilder.create(caster)
 
 `MagicCircleAPI.initClient`在首次资源重载前注册客户端生命周期事件。`renderEntity`、`renderHand`和`applyFacePose`应在客户端渲染线程中使用当前矩阵栈与顶点提供器。`renderHand`调用传入的位置回调，并要求已有追踪中的施法会话。`circleInFirstPerson`控制本地第一人称绘制；Punchy不接管手部时，朝向类魔法阵沿用第三人称的世界位置。
 
+### 第一人称可见度
+
+两个选项位于`config/isekaiexpansion.json`的**法术魔法阵**分类，均为客户端本地设置，绘制时从`IsekaiExpansion.localConfig()`读取。保存后从下一次绘制起生效，进入服务器后也一样；这些视觉偏好不读取合并了服务端配置的快照。
+
+| 选项 | 类型 | 默认值 | 作用 |
+| --- | --- | --- | --- |
+| `circleInFirstPerson` | `boolean` | `true` | 第一人称下显示本地镜头实体的施法法阵，包括Punchy手部法阵。 |
+| `firstPersonCircleOpacity` | `integer` | `35` | 不透明度百分比，绘制时限制在0–100。0隐藏几何图形，100保留动画原有的不透明度。 |
+
+`MagicCircleSystem`在共用渲染路径中，将施法状态的不透明度乘以设置值。展开、退场、预算与Punchy绘制归属保持不变。设置只影响第一人称下的镜头实体，独立`MagicCircleEntity`及其他施法者使用原有不透明度。启用和关闭Punchy，分别用0、35和100检查施法、中断与视角切换。
+
+可见度设置先乘以施法退场包络，每个图层再乘以自身展开进度和设定的不透明度。`CircleOpacity`将合成后的包络编码为顶点alpha；启用Iris时，还会缩放sRGB顶点颜色。Eclipse和Bliss的眼部自发光使用加法混合，不读取顶点alpha，因此由RGB衰减保留可见的渐变。改变设置不会重新开始施法，也不会替换动画时钟。
+
 ## 验证
+
+运行`./gradlew.bat -I tools/shaderfx/circle-verify.gradle checkCircleOpacityGpu -PshaderRoots=<shaderpacks-directory>`，在隐藏OpenGL上下文中使用已安装的Eclipse/Bliss自发光片元源码、正式法阵覆盖图与不透明度编码检查。覆盖0/10/35/70/100%、同一着色器会话中的设置变化、展开与退场包络合成，以及普通alpha混合。`build/shader-verification/circle-opacity-*.png`是固定曝光的GPU采样图，不是完整Iris后处理画面的截图。游戏内应在连接服务器时保存设置，并检查Punchy、普通手部与视角切换。
 
 修改代码后运行`./gradlew.bat compileJava`。分别关闭着色器和启用目标Iris光影包，在游戏内检查修改后的特效，包括施法、中断和资源重载。
 

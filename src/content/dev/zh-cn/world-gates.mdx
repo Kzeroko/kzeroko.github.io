@@ -3,7 +3,7 @@ title: "世界之门"
 description: "传送门锚点的编写、持久配对与有界目的地搜索。"
 category: systems
 order: 96
-updated: 2026-10-16
+updated: 2026-10-28
 ---
 
 `WorldGateAPI`是永久传送门的服务端门面。每个隐形锚点保存外观设置，并重建一个传送门实体；世界存档保存双向配对。共用渲染器沿用原有材质层，把传送门绘制在固定的世界平面上。
@@ -14,7 +14,7 @@ updated: 2026-10-16
 
 世界之门遗迹沿用现有地表结构、地形选址与预留系统。起始池等权选择六份原生模板。Conquest砌体、残拱、巨石与圆环围绕两侧畅通的入口布置。选址配置位于`data/isekaiexpansion/`下的`worldgen/structure_set/world_portal_ruins.json`，起始池位于`worldgen/template_pool/world_portal_ruins/start.json`。生物群系标签将自然生成限制在适合的主世界陆地群系。
 
-六种遗迹各有独立构图：风化门楼、分裂巨石、植被侵覆的神庙圆盘、哥特式残墙、圣所庭院，以及带弯曲支撑的断裂圆环。Atelier编写源使用Conquest原生柱身、柱头、檐口与局部砌体形状。`tools/worldgate/ruins-manifest.json`记录第2版、原生模板哈希、边界与锚点设置；重建美术资源时应与导出的模板一同更新。传送门材质渲染与这些结构资源相互独立。
+六种遗迹各有独立构图：风化门楼、分裂巨石、植被侵覆的神庙圆盘、哥特式残墙、圣所庭院，以及带弯曲支撑的断裂圆环。Atelier编写源使用Conquest原生柱身、柱头、檐口与局部砌体形状。传送门材质渲染与这些结构资源相互独立。
 
 独立遗迹使用拼图`size: 1`；地表结构编解码器接受`1–30`并拒绝`0`，因为Minecraft 1.20.1会在深度为零时产生空起点。选址使用`spacing: 144`与`separation: 127`区块：标称间距2304格，起点中心至少相距2048格，当前模板旋转后的锚点间距超过2000格。全部16次尝试都留在同一个有限区域内。地形或避让导致区域没有遗迹时，间隔会增大。
 
@@ -37,6 +37,8 @@ ReTerraForged地形单元提供自然高度与地形分类。KTM2预留24格半�
 首次使用优先寻找已有搭档，其次选择已登记的未配对门，最后搜索自然遗迹。配对为一对一，保存在世界的`isekaiexpansion_world_gates`状态中。搜索仅对主世界中的空频道门运行。具名频道可连接同一维度中已登记的门，不受自然距离限制；每组预定配对使用独立频道，测试前先加载两端。一个频道超过两个锚点时，会随使用形成多组独立配对。
 
 离开门面、断线、死亡或切换维度都会取消目的地准备。传送会检查两侧是否有支撑、干燥且能站立的净空。落点受阻时失败，不修改地形。骑乘状态无法蓄力；传送冷却避免立即返回。接触门面还会更新全局传送魔法使用的世界之门共鸣锚点。
+
+`WorldGateAPI.findOneWayDestination(world, source)`返回服务端线程使用的`WorldGateDestination`租约，供无需建立配对的单向抵达使用。持续调用`tick()`直到`done()`，读取`destination()`，逐人检查`findArrival`；落点被堵时调用`rejectDestination()`继续查找。取消或最后一人抵达后关闭租约。开场先尝试已登记的空频道锚点，包括已有配对的锚点，再搜索8192格内的天然遗迹；每刻最多请求2个区块、判断1个区域，2400刻（120秒）后超时。既有配对和命名频道不会被改派。
 
 ## 约定
 
@@ -67,9 +69,9 @@ Atlas接入需要IsekaiTweaks中的两项资源：`data/isekaitweaks/atlas/inter
 
 检查Atlas时，在客户端与服务端安装重新构建的IsekaiTweaks，再以生存或创造模式走近自然生成的遗迹，确认发现提示和地图标记。旁观模式不会触发发现。检查jar是否同时包含上述两项资源；只更新异界扩展不会更新Atlas的登记或样式。
 
-运行`./gradlew.bat -I tools/worldgate/verify.gradle checkWorldGates checkWorldGateGeneration`。离线检查覆盖设置拒绝、配对持久化与解除、朝向、门面接触、镜像变换以及六份已随模组提供的NBT锚点。生成检查通过Minecraft原生拼图代码组装每份模板，覆盖四种旋转、非空起点确认以及锚点最小间距。在Atelier目录运行`python -m unittest discover -s tests -p test_world_gates.py`，检查编辑器的类型化负载和遗迹导出几何。
+在Atelier目录运行`python -m unittest discover -s tests -p test_world_gates.py`，检查编辑器的类型化负载和遗迹导出几何。
 
-运行`./gradlew.bat -I tools/terrain/verify.gradle -I tools/worldgate/terrain.gradle checkWorldGateTerrain`，用真实ReTerraForged地形单元测试启用和禁用KTM2地貌时的共用选址。测试覆盖三个种子、公会／村庄／原版敌对结构避让、重新选址后的定位候选、干燥地基及KTM2地基高度。测试夹具提供离线世界绑定；可选第三方结构集与完整服务端mixin启动仍需在游戏内检查。
+在测试世界中检查无效设置拒绝、配对持久化与解除、朝向、门面接触和镜像变换。分别启用和禁用KTM2地貌，对照选址结果，检查附近结构避让、干燥地基与地基高度。
 
 在新的临时世界中运行`/locate structure isekaiexpansion:world_portal_ruins`与模组定位命令，再正常探索遗迹，检查地形过渡与附近结构避让，并双向穿越一组门。重启时让两端分别处于未加载状态，再让两位玩家重复旅行；堵住全部落点，搜索中途离开，检查临时区块票据是否释放。旋转并镜像捕获的锚点，从两面测试，再在预定Sodium/Iris环境中比较天空、地形和水面背景下的材质。离线检查不能证明游戏内渲染或地形已通过验收。
 

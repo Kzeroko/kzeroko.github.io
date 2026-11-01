@@ -3,7 +3,7 @@ title: "Structure-space Runtime"
 description: "Property identity, acquisition, access checks, furniture surveys, persistence and client snapshots."
 category: systems
 order: 82
-updated: 2026-10-08
+updated: 2026-10-28
 ---
 
 `net.kzeroko.isekaiexpansion.api.structurespace.StructureSpaceAPI` is the public facade for server-owned homes. It delegates to `internal.structurespace.StructureSpaceService`; storage is package-private, while `SpaceShape`, `SpaceEntry` and `HomePermission` are internal types exposed by the facade's current signatures.
@@ -12,7 +12,7 @@ updated: 2026-10-08
 
 The subsystem owns property geometry, resident contracts, shared permissions, rest rewards and derived furniture surveys. Read [My Home](/en/wiki/my-home/) for gameplay and [structure-space data](/en/wiki/structure-space-data/) for every authoring field.
 
-The Property Registry UI exists, but this checkout opens it through `/ise dev structurespace`, an operator-level 2 command. It is not currently connected to a registrar NPC. `/ise home` is a player command and the status screen also opens the personal ledger. An integration opening the catalogue calls internal `OpenSpacesScreenPacket.send(player, group)`; there is no catalogue-opening method on the public facade.
+The Property Registry UI exists, but this checkout opens it through `/ise dev structurespace`, an operator-level 2 command. It is not currently connected to a registrar NPC. `/ise home` is a player command and the status screen also opens the personal ledger. An integration opening the catalogue calls internal `OpenSpacesScreenPacket.send(player, group, delivery, notice)`; there is no catalogue-opening method on the public facade. Both kinds open the same client estate screen.
 
 ## Runtime model
 
@@ -40,7 +40,25 @@ Rental expiry uses `world.getTime()`, not time of day or wall-clock time. A rent
 
 Owners pass every permission check. Active renters pass USE and SLEEP before guest overrides. Other access is denied when there is no permanent owner; otherwise an explicit guest mask wins over the team mask, including zero. The team check asks IsekaiCore `TeamLogic.server().areOnSameSide(..., false)` against any owner. A negative guest mask removes the override; the facade accepts only −1 through 31. A null guest edits the team mask, with −1 treated as zero.
 
+A newcomer, meaning a player without an active contract, can only rent, buy or be added when IsekaiCore reports them on the same side as every owner and every active renter; allied teams do not count. Current residents renew and convert regardless. Paid acquisition reports a refused newcomer as `NOT_TEAMMATE`.
+
 Permission edits require the calling player's UUID to be an owner in the target world. A new guest must be online or in the server profile cache; an existing guest remains editable offline. Owners cannot be guest targets. Removing the final owner through `removeMember` clears the access table.
+
+### Respawn restoration
+
+`HomeRespawnController` owns home fallback selection. Immediately before the authorised bed setter runs, `rememberBedRespawn` validates the current selection and records the complete previous vanilla spawn: dimension, nullable block position, angle and forced flag. This includes respawn altars, respawn anchors and command-set points; capture does not require the previous block to be a bed. Restoring an altar uses the existing `PlayerEntityMixin` resolver through vanilla's respawn flow.
+
+`HomeRespawnComponent` stores a newest-first history, with at most 16 home selections plus the original fallback. Repeated sleep or changing beds in the same home replaces that home's entry; revisiting another home removes its older entry to avoid cycles. Trimming discards the oldest intermediate home while retaining the original fallback. Each home entry records its identity and dimension, so removal, replacement or a geometry edit that excludes the bed invalidates it.
+
+Validation runs on login, at the selected rental's deadline, after relevant access changes and before `PlayerManager.respawnPlayer` chooses its destination. It uses the destination world's current time and live SLEEP permissions, independent of the 200-tick renter sweep. Missing worlds and inaccessible home entries are skipped until a permitted selection is found. No selection means the overworld's default spawn. Renewal, conversion to ownership or an independent SLEEP grant retains a permitted bed.
+
+`HomeRespawnIndex` holds transient subscriptions by player UUID, dimension and selected home. Only active rentals have deadlines, bucketed by expiry in each destination world's clock. The existing world-tick callback compares the cached earliest deadline; an idle tick neither traverses players nor allocates collections or checks permissions. Due players alone are looked up and validated. Renewal replaces the deadline, purchase removes it and logout removes the player's home, owner and deadline subscriptions. Server stop clears the index; login rebuilds it from saved spawn and current contracts.
+
+Committed membership changes, permission edits, geometry updates and unbinding notify subscribers to that home. Paid rent and purchase notify only after successful payment, leaving failed transactions' existing subscriptions intact. Team-dependent sleepers subscribe to their home's owners: `ICTeamEvents.ON_TEAM_JOIN` and `ICTeamEvents.ON_TEAM_LEFT` recheck the changed player and those depending on that owner's team. Owners, active renters and explicit guests need no owner-team subscription. Team providers must emit these notifications for proactive invalidation; the pre-respawn check still reads live permissions.
+
+Every normal return from `ServerPlayerEntity.setSpawnPoint` refreshes subscriptions through `onRespawnPointChanged`. That hook only observes the committed point; it does not reconcile history during a temporary dungeon override. Only the player object currently registered with the server may update subscriptions. After the dungeon respawn transaction finishes, the replacement player is tracked again.
+
+When history is consulted, a current spawn that differs from the recorded selection discards the old history, so a newer altar or command wins. Forced points bypass home checks. Dungeon preparation runs after home validation, and the component copies across player recreation. Validation only queries the property index and permissions; it does not load chunks or probe blocks. Vanilla and the existing altar resolver still decide physical spawn safety and can use the world spawn when the restored block is missing or obstructed.
 
 ### Furniture and rest
 
@@ -55,15 +73,17 @@ Permission edits require the calling player's UUID to be an owner in the target 
 | Turns | Up to max(8, initial queue size), also bounded by the shared budget. |
 | Missing chunk | Reset cursor and remove from queue; a later request must requeue it. No chunk loads. |
 | Overlap | Repeated positions consume scan budget but do not score twice. |
-| Category/home/tier caps | 20 points per category, 100 total, tier=min(5, score/20). |
+| Category/home/tier caps | 20 points per category, 100 total, tier=min(5, score/20); `HearthScale` holds the constants. |
 | Periodic requests | Every 100 ticks (5 seconds) for owners standing inside their home. Ledger snapshots request owner surveys too. |
 | Cache cleanup | Every 1200 ticks, discard unqueued jobs completed more than 2400 ticks ago. |
+
+`HomeFurnitureRegistry.guide()` digests the rules once per revision into a `HomeFurnitureGuide`: categories in id order, each with its pieces. A piece carries the item that pictures its selector, the first block with an item for a tag or a barrier when there is none, plus the rule's points and limit. Home-ledger snapshots carry this digest so the screen can list every category, including those a home has not scored yet.
 
 The block-change hook runs after `WorldChunk.setBlockState` on the server thread. It invalidates only when the owning home's previous and current first matching rules differ. A geometry/rule revision change during scanning restarts the cursor.
 
 Before `ServerWorld.wakeSleepingPlayers`, eligible sleeping residents are checked against the actual bed. Rested lasts 12000 ticks for renters or 24000 for owners. Owners additionally receive 24000 ticks of Hearthbound only from a ready positive tier. No new award means no explicit removal of an old Hearthbound effect.
 
-`isekaiexpansion:home_rested` adds a MULTIPLY_TOTAL maximum-health modifier of 0.05. `isekaiexpansion:hearthbound` uses 0.02 maximum health and 0.01 movement speed per effect level. The housing combat-cap multiplier is `1 + 0.1 × restedPresent + 0.02 × min(5, hearthLevel)`; Fate Balance tracks loot-cap modifiers separately from this home combat multiplier. Awarding effects does not directly heal. Effect removal clamps excess current health.
+`HomeRestEffects` holds every duration and bonus as a constant, and the home screen reads its figures from there. `isekaiexpansion:home_rested` adds a MULTIPLY_TOTAL maximum-health modifier of 0.05. `isekaiexpansion:hearthbound` uses 0.02 maximum health and 0.01 movement speed per effect level. The housing combat-cap multiplier is `1 + 0.1 × restedPresent + 0.02 × min(5, hearthLevel)`; Fate Balance tracks loot-cap modifiers separately from this home combat multiplier. Awarding effects does not directly heal. Effect removal clamps excess current health.
 
 ## Contracts
 
@@ -94,12 +114,14 @@ All methods with a world/player argument operate on live server state. `rentCost
 | `bind(world, anchor, room, group, relativeShape, capacity, rent, buy, rentPrice, buyPrice)` | Create/update authoring binding; can throw for identity, overlap or contract validation. |
 | `register(world, structure, group, anchor, shape, capacity, rent, buy, rentPrice, buyPrice, room)` | Create missing absolute definition only. |
 | `unbindEmpty(world, anchor)` | Refuses any active resident at that anchor; absent binding also returns true. |
-| `snapshot(world, player, key)` | Nullable `SpaceEntry`; only owner gets guest/team settings and a survey. |
+| `snapshot(world, player, key)` | Nullable `SpaceEntry`; only an owner gets guest/team settings and a survey, and only a resident gets the resident list. |
 | `updatePermissions(world, owner, key, guest, mask)` | Owner-authorised change; false for invalid target/mask/capacity. |
 | `onBlockChanged(world, pos, previous, current)` | Invalidate relevant survey. |
-| `validateRespawn(player)` | Clear disallowed nonforced home bed before vanilla respawn selection. |
+| `rememberBedRespawn(player, dimension, pos, angle, forced)` | Record the previous selection immediately before an authorised home bed setter; server-thread lifecycle hook. |
+| `validateRespawn(player)` | Restore the most recent permitted selection and refresh subscriptions; server-thread login, access-change and respawn hook. |
+| `onRespawnPointChanged(player)` | Observe the committed spawn selection after a setter or player recreation; refresh subscriptions without changing saved history. |
 
-`SpaceInfo` holds key, shape, capacity, flags and prices; `MemberInfo` copies its collections. `SpaceEntry` additionally holds dimension, active occupancy, viewer ownership/rental/remaining duration, owner-only grants, score, tier, ready flag and category totals; its maps are copied. `AccessMode` declares RENT, BUY and RENT_OR_BUY but does not replace the independent rent/buy booleans.
+`SpaceInfo` holds key, shape, capacity, flags and prices; `MemberInfo` copies its collections. `SpaceEntry` additionally holds dimension, active occupancy, viewer ownership/rental/remaining duration, owner-only grants, the resident list, score, tier, ready flag and category totals; its collections are copied. Residents list owners first, then active renters with their remaining ticks, at most 64. `AccessMode` declares RENT, BUY and RENT_OR_BUY but does not replace the independent rent/buy booleans.
 
 ### Payment and events
 
@@ -114,6 +136,7 @@ The IsekaiCore source checkout's `NumismaticCompat` checks inventory plus wallet
 | NOT_ALLOWED | Offer flag disabled, or invalid rental duration. |
 | ALREADY_OWNER | Buyer/renter is already permanent. |
 | NO_CAPACITY | New resident cannot fit; active renewal/conversion does not need another slot. |
+| NOT_TEAMMATE | A newcomer is not on the same side as every current resident. |
 | INSUFFICIENT_FUNDS | Affordability precheck failed. |
 | PAYMENT_FAILED | Payment returned false after membership mutation; membership restored. |
 | FAILED | Remaining acquisition failure. |
@@ -148,33 +171,53 @@ Storage uses `IsekaiPersistData.key("structure", "spaces", 2)`: `data/isekaiexpa
 
 Load does not rerun cross-home overlap checks or reconcile owner/renter duplication and capacity against members. Duplicate property keys overwrite in the map; every loaded definition is also indexed. Malformed entries can fail the load rather than being skipped. Treat this as a runtime save format, not an alternate permissive authoring format. Coziness, queue state, offers and preview subscriptions are not persisted.
 
+The server-only player component `isekaiexpansion:home_respawn` uses `RespawnCopyStrategy.ALWAYS_COPY`. It is saved with player data, does not sync to clients and does not change the world property format. It starts recording when a home bed is selected; no previous point is reconstructed from older prototype saves and no legacy reader or migration is provided.
+
+| NBT key | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `History` | `list<compound>` | Empty | Newest first; reads at most 17 entries. Save data, not an authoring surface. |
+| `History[].Dimension` | `string` | Required | World identifier; malformed syntax rejects the entry read. A missing world is skipped at validation for nonforced positioned entries. |
+| `History[].Position` | `long` | Absent | Packed block position; absent or wrong type means no personal point. |
+| `History[].Angle` | `float` | `0` | Original facing in degrees. |
+| `History[].Forced` | `boolean` | `false` | Original vanilla forced-spawn flag. |
+| `History[].Home` | `compound` | Absent | Bound property identity; absent or wrong type means no stored home identity. Live home permissions still apply to nonforced positions. |
+| `History[].Home.Structure`, `History[].Home.Group` | `string` | Required | Property identifiers. |
+| `History[].Home.Anchor` | `long` | `0` | Packed absolute anchor position. |
+| `History[].Home.Room` | `string` | Required | Room identity validated by `StructureSpaceKey`. |
+
+The reader clears in-memory history before loading and has no per-entry exception recovery. Non-list History reads empty; numeric fields use NBT numeric conversions and defaults. Unknown keys are ignored. The normal writer produces unique home entries; loading does not deduplicate manually edited history.
+
 ### Network and client lifecycle
 
 The catalogue captures a `SpaceOffers` key set, dimension, optional group and expiry of now+1200 ticks. Acceptance checks that identity, dimension and inclusive expiry, not merchant distance, current structure, geometry or the displayed price. The paid facade then checks the current definition. Refresh after success or expiry retains the stored group filter.
 
-Acquisition, ledger requests and permission edits share a 5-server-tick throttle. Preview toggles bypass it. Client permission edits can target another server dimension, but must still pass owner authorisation. The UI's pending timer is only a duplicate-click guard: 1500 ms for permissions and 2000 ms for acquisition.
+Acquisition, ledger requests and permission edits share a 5-server-tick throttle. Preview toggles bypass it. Client permission edits can target another server dimension, but must still pass owner authorisation. The screen sends one household edit at a time, at least 320 ms apart, and settles it when the next ledger reading arrives or after 1500 ms; a contract waits for its reading or 2000 ms. These timers only pace input; the server decides every outcome.
 
 | Packet ID suffix, namespace `isekaiexpansion` | Payload and checks |
 | --- | --- |
-| `request_rent_space` | SpaceKey plus VarLong duration; valid offer and paid rent. |
-| `request_buy_space` | SpaceKey; valid offer and paid purchase. |
-| `home_action` | Unsigned action byte: 0 ledger, 1 team mask, 2 guest mask, 3 preview boolean. Permission actions carry dimension, key, optional guest UUID and VarInt mask. Other actions reject. |
-| `open_spaces_screen` | Homes flag, show-screen flag, balance, entries and player names. Up to 256 entries and 512 names, names at most 64 characters. |
+| `request_rent_space` | SpaceKey plus VarLong duration; valid offer and paid rent. Every outcome goes to chat and returns as the notice of a REFRESH registry reading. |
+| `request_buy_space` | SpaceKey; valid offer and paid purchase. Answered like a rental. |
+| `home_action` | Action enum as a VarInt: REFRESH, TEAM, GUEST or PREVIEW. TEAM and GUEST carry dimension, key, the guest UUID for GUEST and a VarInt mask; PREVIEW carries a boolean. REFRESH answers with an OPEN ledger; a permission edit answers with a REFRESH ledger, with a notice when it is refused. |
+| `open_spaces_screen` | Kind (REGISTRY or HOMES), delivery (OPEN, REFRESH or PREVIEW), balance, up to 256 entries, up to 512 names of at most 64 characters, the furniture digest of up to 16 categories and 256 pieces, then an optional notice key with a positive flag. |
 | `apply_space_editor` | Anchor, room/group strings (64 characters), capacity, rent/buy flags, fixed-long prices, ShowBox, Regions NBT and bind flag. Creative operator level 2, squared distance at most 4096, coordinate and contract validation. Binding happens before authoring fields are written. |
 | `unbind_space` | Anchor position; same operator/distance check plus loaded chunk and anchor block entity. |
 | `open_space_editor` | Anchor position; opens only if the client currently has that anchor block entity. |
 | `sync_client_space_editor` | Anchor position, room/group, capacity, contract flags, fixed-long prices and ShowBox; updates the loaded client anchor. |
 | `sync_client_space_selection` | Anchor position, Regions NBT and ShowBox; updates the loaded client anchor's geometry. |
 
-Each snapshot entry serialises dimension, key, absolute Regions, capacity/occupants, flags/prices, ownership/rental flags, remaining duration, team mask, guests, score/tier/ready and category totals. The reader caps guests at 128, categories at 256 and category names at 64 characters; authored rules impose the tighter 16-category limit. SpaceKey carries structure/group IDs, anchor and room string capped at 64.
+Each snapshot entry serialises dimension, key, absolute Regions, capacity/occupants, flags/prices, ownership/rental flags, remaining duration, share eligibility, team mask, guests, residents, score/tier/ready and category totals. The reader caps guests at 128, residents at 64, categories at 16 and category names at 64 characters. SpaceKey carries structure/group IDs, anchor and room string capped at 64.
 
-Ledger snapshots traverse server worlds and take at most 256 homes before sorting by dimension then room. Preview updates include only the current dimension, no balance or names, and run every 100 ticks. Rendering rejects expired rentals, wrong dimension, invisible envelopes and distances beyond 96 blocks; disconnect clears meshes, homes, enabled state and drafts. The catalogue/ledger screen does not pause the game. Only the selected home/offer key is remembered between screen instances; data remains a snapshot.
+Ledger snapshots traverse server worlds and take at most 256 homes before sorting by dimension then room. Names list online players first, then every guest and resident the entries mention; registry readings carry none. Preview updates include only the current dimension, carry no balance, names or furniture, and run every 100 ticks. Rendering rejects expired rentals, wrong dimension, invisible envelopes and distances beyond 96 blocks; disconnect clears meshes, homes, enabled state and drafts.
+
+On the client, `EstateScreens.deliver` runs on the Minecraft thread. A HOMES reading always updates the world preview, and PREVIEW stops there. A reading whose kind matches the open estate screen is folded into it on the UI thread, keeping the selection and map view; otherwise only OPEN opens a screen, so a REFRESH answer never reopens one the player closed. The screen does not pause the game and remembers the selected property per kind between instances; its data remains a snapshot.
+
+The screen's map is a client-only preview built on the reusable `client.render.preview` package; no server code is involved. `EstateScenes` reads a property on the Minecraft thread through `PreviewCapture`, which copies block states, block-entity data and biomes from loaded chunks only into an immutable `PreviewScene` covering the declared regions grown by one block. Each reading is laid over the last, so cells it could not see keep what was seen before. Records and their 96-pixel thumbnails last for the connection, at most 288, and a property is not read again within 4000 ms unless the player refreshes; the scenes themselves share a budget of 16,777,216 cells, the least recently read giving theirs up first. `PreviewModel` builds static vertex buffers on the render thread in 4 ms slices per frame through the game's own block, fluid and block-entity renderers, so resource packs and Fabric Rendering API models draw unchanged. A block whose renderer throws restarts the build without it and is drawn as a plain cube in its map colour; after 32 restarts every remaining model block stands in, and a block entity that throws while drawing is retired the same way. `PreviewRenderer` draws through vanilla programs into an offscreen target, holding Accelerated Rendering on its vanilla pipeline while block entities draw, and `PreviewSurfaceView` composites the result into the ModernUI layout with its perspective orbit camera, block picking and build-up. `PreviewFilter.cutaway` hides everything above the focused floor's ceiling layer and, in each column, the run of collision blocks at the top; a column solid from top to bottom stays as wall. Thumbnails render the ground floor under the same cut through `PreviewThumbnails`, which builds 3 ms per client tick. The guide action lights the single `RoomMarkRenderer` lamp for 600 ticks and is offered only within its 128-block drawing range; lodging brokers light it for 1800 ticks through `LodgingRoomMarkPacket` when they show or settle a room. The lamp's time only runs while no screen is open. Facing the room for 0.9 seconds, walls included, marks it noticed and fades it over 2.4 seconds; entering it settles it within 1.2 seconds; a realm change, or 15 seconds beyond 128 blocks, puts it out. While it is unnoticed and the room is outside the view cone, a HUD pointer circles the crosshair.
 
 ### Threading and protection scope
 
 Call world-state methods on the server thread after the world exists. Maps and storage are unsynchronised; the facade does not check or schedule thread affinity. Do not use it from generation workers: the processor explicitly queues registration. It strips anchors even when world/context/NBT is absent, and only catches errors around the later registration call.
 
-Home grants are enforced by the shared [protection layer](/en/dev/protected-zones/): block use and breaking, placement, restricted tools, bucket placement and pickup, sign edits, trampling and direct entity interaction or attack. `HomeSystem` keeps the sleeping check. Creative operators level 2 bypass these guards. Dungeon restrictions, mining fatigue and the unbreakable tag can still reject an otherwise permitted action. Environmental damage from mobs, explosions, fire, fluids, pistons and dispensers is refused only inside protected zones, so a home outside every zone has player rules only. Integrations should call `allows` with the action-specific permission; do not substitute `hasSpaceAccess`.
+Home grants are enforced by the shared [protection layer](/en/dev/protected-zones/): block use and breaking, placement, restricted tools, bucket placement and pickup, sign edits, trampling and direct entity interaction or attack. Sleeping is guarded by the same layer through `ProtectedAction.SLEEP`. Creative operators level 2 bypass these guards. Dungeon restrictions, mining fatigue and the unbreakable tag can still reject an otherwise permitted action. Environmental damage from mobs, explosions, fire, fluids, pistons and dispensers is refused only inside protected zones, so a home outside every zone has player rules only. Integrations should call `allows` with the action-specific permission; do not substitute `hasSpaceAccess`.
 
 ## Extending it
 
@@ -205,10 +248,16 @@ Author furniture through the [data format](/en/wiki/structure-space-data/) rathe
 - Bind an L-shaped union and confirm the gap remains outside; reject overlap with a different home and capacity below current residents.
 - Renew a full property's active rental, convert it to ownership, and force payment failure to check membership restoration.
 - Compare owner, renter, explicit-zero guest, inherited teammate and outsider permissions; remove the final owner and check grants are cleared.
-- Expire a rental between sweeps and attempt bed respawn. Confirm a forced spawn point is left alone.
+- Set an altar spawn in another dimension, select a rental bed, save/reload and expire the rental between sweeps. Confirm the original altar, facing and forced flag are restored; repeat after death and while offline.
+- Move between beds and rentals, expire both, revoke guest SLEEP, remove a binding or move its geometry. Confirm inaccessible points are skipped and the original fallback survives.
+- Select a newer altar or command point, then another home bed. Confirm expiry returns to the newer point. In a must-complete dungeon, confirm the temporary destination leaves the fallback history intact.
+- In game, check persisted history, deadline cancellation, exact expiry, permission, ownership, team dependencies, deduplication and the history limit. Confirm renewal replaces its deadline, purchase and logout cancel it, and a paid failure leaves the original subscription intact.
 - Furnish overlapping regions, unload a required chunk and reload rules during a survey. Pending or stale results must not award Hearthbound.
 - Test an expired/wrong-dimension offer, changed server price, unknown guest and oversized packet lists. Check cross-dimension ledger permissions remain owner-only.
 - Save/reload a valid v2 world, then exercise all template rotations/mirrors and repeated generation without replacing a bound property.
+- Toggle two household seals quickly and confirm the second waits for the first; rent with insufficient funds and confirm the registry shows the refusal in place without reopening.
+- Look at a home while standing in it, travel beyond its chunks and reopen the ledger; the seen blocks must remain and never-loaded floor must stay blueprint.
+- Put a block whose renderer throws inside a home; the map must show a plain cube for it and draw everything else.
 
 These are regression procedures; no in-game execution is asserted by this reference.
 

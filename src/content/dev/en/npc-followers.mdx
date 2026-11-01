@@ -3,7 +3,7 @@ title: "NPC followers"
 description: "Session-bound squads, formation, commands, ladder queues, parkour and safe follower transfers."
 category: systems
 order: 62
-updated: 2026-10-14
+updated: 2026-10-29
 ---
 
 Followers belong to a connected player's current session, with at most `4` members. Persistent entity references and scoreboard lists support loading within that session; they do not keep a follower assignment active across disconnect and reconnect.
@@ -12,9 +12,9 @@ Followers belong to a connected player's current session, with at most `4` membe
 
 The internal `NpcFollowerSquadComponent` stores membership on the scoreboard. `NpcFollowerSquadLogic` resolves formation targets, `NpcFollowerCommandController` owns commands, and `NpcFollowerTraversalController` coordinates ladders and parkour. `NpcFollowerSync` manages player sessions and transfers. These are internal implementation entry points, not public API facades.
 
-The travel and command half of this stack is written against `CompanionMobEntity`, the base class that both `BaseNpcEntity` and the summoned `SimpleCloneEntity` extend. A player's companion summons therefore take formation slots, climb, parkour, swim and obey move orders through the same code as squad members; only squad membership, sessions and transfers below are NPC-specific. Summon lifecycle is covered in [Summons](/en/dev/summons/).
+The travel and command half of this stack is written against `CompanionMobEntity`, the base class that both `BaseNpcEntity` and the summoned `SimpleCloneEntity` extend. A player's companion summons therefore take formation slots, climb, parkour, swim and obey move orders through the same code as squad members; only squad membership, sessions and transfers below are NPC-specific. For the summon spell entry, see [Spell catalog](/en/wiki/spell-catalog/).
 
-Use `BaseNpcEntity.beginFollowing(ServerPlayerEntity)` to start an assignment and `releaseFollowerOwnership()` to release it and restore the captured non-follower mode. The low-level start method checks server/session/capacity, but does not itself enforce favour, trust, marriage or interaction permissions. A player-facing integration must apply its own admission rules first.
+Use `BaseNpcEntity.beginFollowing(ServerPlayerEntity)` for admission. It checks a living NPC in the same world, `NpcAccessPolicy.trusted`, the connected player session and capacity, returning `ACCEPTED`, `DENIED`, `UNAVAILABLE` or `SQUAD_FULL`. Only `SQUAD_FULL` produces the capacity reply. `releaseFollowerOwnership()` releases the assignment; unique residents then resolve their duty or home destination. Player-facing mode changes also check management permission.
 
 ## Runtime model
 
@@ -24,9 +24,17 @@ Joining opens a new positive session epoch and clears that player's old membersh
 
 Membership is keyed by entity UUID, not stable NPC identity. The component keeps both owner-to-followers and follower-to-owner indexes. Capacity checks can prune known loaded dead/removed/invalid followers; unknown unloaded UUIDs still occupy membership until explicitly removed. Tactical ordering covers the owner's whole escort in their world: loaded, alive, active squad members plus the owner's companion summons. It sorts by role, then squad slot, then UUID; a summon has no squad slot and lines up after every possible one, in calling order.
 
-`beginFollowing` captures the previous non-follow mode, sets `FOLLOW`, stores owner/session, then admits membership. If final admission fails, it restores the previous state. Directly setting a mode or editing the tracked owner is not equivalent to this transaction.
+`beginFollowing` captures the previous non-follow mode only for a new assignment, sets `FOLLOW`, stores owner/session, then admits membership. Resuming a waiting member keeps its captured return mode and existing slot, including at capacity. If final admission fails, it restores the previous state. Directly setting a mode or editing the tracked owner is not equivalent to this transaction.
 
 Death clears squad ownership after death handling without waiting for the corpse's removal. Permanent `KILLED`/`DISCARDED` removal repeats cleanup; unload and dimension transfer do not. UUID cleanup works with an offline owner and repairs a missing reverse index by scanning player lists. Revival creates a fresh entity UUID and clears the saved assignment; see [NPC revival API](/en/dev/npc-revival-api/).
+
+### Waiting and returning home
+
+Stay changes an assigned member to `STAY` at its current position and retains its owner, session and squad slot. Follow resumes that assignment. Waiting members do not follow dimension transfers or seek beds. Wander dismisses. A bound unique NPC returns to its saved duty position and exact deployment mode, even with no home or bed. If its home differs from the home recorded at deployment, the current home takes precedence and the old duty and idle gaze are not restored. An unbound resident with a home resumes stationary or radius-limited local behaviour there.
+
+Dismissal clears the previous fight. Homecoming waits for dialogue, new combat targets and emotes to finish. It acquires one asynchronous home-chunk ticket, searches for a safe standing position within 3 blocks of home, and releases the ticket on completion, timeout or removal. A failed attempt retries without an unchecked teleport. `ReturningHome` is a boolean on the unique entity, defaults to `false`, persists the pending intent and is cancelled by following again. The binding persists duty independently of home; see [unique NPC deployment](/en/dev/unique-npc-deployment/) for its current NBT fields.
+
+Exercise gift admission, Stay then Follow at full capacity, Wander from another dimension, disconnect while waiting, and an obstructed or unloaded home.
 
 ### Cohesion and formation
 
@@ -210,9 +218,9 @@ Nifty Carts resolution prefers the owner's pulled cart, then a ridden cart or a 
 | `SessionEpoch` | `long` | `0` | Scoreboard component counter, clamped nonnegative on load. Next session increments, wrapping Long.MAX_VALUE to `1`. |
 | `Players` | `compound` | Empty | Scoreboard map keyed by owner UUID strings. Invalid owner strings are skipped. |
 | `Players.<owner UUID>` | `list<int[]>` | Empty | Ordered follower UUID arrays, loaded up to `4` distinct admitted members. A UUID already owned by an earlier processed player is skipped. |
-| `NpcBehavior.Mode` | `int` | Default non-follow mode | Entity mode ordinal. Saved FOLLOW requires the owner/session fields to restore a provisional assignment. |
+| `NpcBehavior.Mode` | `int` | Default non-follow mode | Entity mode ordinal. Saved FOLLOW or owned STAY requires the owner/session fields to restore a provisional assignment. |
 | `NpcBehavior.FollowReturnMode` | `int` | Default mode | Non-follow mode restored on release. |
-| `NpcBehavior.FollowOwner` | `UUID int[]` | Absent | Entity owner UUID; written only for FOLLOW with a positive session. |
+| `NpcBehavior.FollowOwner` | `UUID int[]` | Absent | Entity owner UUID; written for FOLLOW or owned STAY with a positive session. |
 | `NpcBehavior.FollowSession` | `long` | Absent | Session token validated against the transient connected-player session. |
 
 The scoreboard reader clears all transient sessions, headings and cohesion latches before loading. It skips invalid owner strings and duplicate followers, but UUID-array conversion is not wrapped in a per-entry catch: malformed array length can fail the read. Duplicate ownership resolution follows NBT key iteration, not a documented lexical priority.

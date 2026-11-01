@@ -3,7 +3,7 @@ title: "Blueprint research"
 description: "Discover a plan, transcribe evidence and carry its research into forging."
 category: crafting
 order: 20
-updated: 2026-09-19
+updated: 2026-11-01
 ---
 
 A blueprint stores its own discovery and research. Give the paper to another player, put it in a chest or save and reload: its recorded progress travels with the item.
@@ -18,6 +18,8 @@ A blueprint stores its own discovery and research. Give the paper to another pla
 
 A revealed plan does not grant a permanent player unlock. Keep the blueprint for [forgery](/en/wiki/forgery/) or [commissioning](/en/wiki/blacksmith-commissions/).
 
+Creative inventory provides the blank sheet and every visible blueprint as a named, already revealed plan. Server catalogue synchronisation refreshes these variants after joining or reloading.
+
 ## Discover and transcribe
 
 1. Hold an empty `isekaiexpansion:blueprint` in one hand and a supported reference item in the other. Use the blueprint.
@@ -30,14 +32,14 @@ Evidence sources have an authored priority: the first source with a sufficient s
 
 **Creative mode** still requires matching reference items and evidence counts, but does not consume them. **A completed domain** consumes no further evidence. **A final transcription** still consumes the full source count even when only part of its insight is needed.
 
-### Bundled diamond-sword example
+### KTM2 diamond-sword example
 
 | Requirement | Insight | Example evidence |
 | --- | --- | --- |
 | `isekaiexpansion:metallurgy` | 24 | Iron ingot: 4 per item. |
 | `isekaiexpansion:weaponcraft` | 12 | Flint: 2 per item; iron sword: 12 per item. |
 
-Discover this plan with a diamond sword. Evidence alternatives follow their configured priority, so an iron sword is not selected ahead of available flint. These are bundled values; a server data pack can change them.
+Discover this plan with a diamond sword. Evidence alternatives follow their configured priority, so an iron sword is not selected ahead of available flint. These are KTM2 pack values; a server data pack can change them.
 
 ## Using the plan at an anvil
 
@@ -47,7 +49,7 @@ Sneak-use the anvil with an empty hand to retrieve a bound blueprint before any 
 
 ## Changes to research data
 
-Opening a bound plan refreshes its metadata and checks its saved progress against current requirements. A data pack can add requirements and make a previously revealed plan incomplete again. If its definition disappears, the bound sheet cannot be rediscovered as another plan automatically.
+Opening a bound plan refreshes its metadata and checks its saved progress against current requirements. Revealed plans remain revealed when requirements change; unfinished plans retain their progress up to the new limits. If its definition disappears, the bound sheet cannot be rediscovered as another plan automatically.
 
 Legacy items containing only `BlueprintRecipeId` are not migrated into revealed research plans by the current implementation.
 

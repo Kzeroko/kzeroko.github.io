@@ -3,7 +3,7 @@ title: "持久化状态存储"
 description: "版本化存档路径、世界作用域、键验证与共享持久化工具。"
 category: systems
 order: 130
-updated: 2026-09-24
+updated: 2026-10-25
 ---
 
 项目的大多数世界存档记录通过内部工具 `IsekaiPersistData` 保存到 `data/isekaiexpansion/` 下的版本化文件。作用域由所选持久化状态管理器决定；文件名带版本号并不意味着旧数据会自动迁移。
@@ -32,7 +32,7 @@ updated: 2026-09-24
 | 服务器 | `isekaiexpansion/quest/meta_v2.dat` | 任务存储元数据 |
 | 服务器 | `isekaiexpansion/quest/world_flags_v2.dat` | 任务世界标志 |
 | 服务器 | `isekaiexpansion/quest/shards/state_00_v2.dat` 至 `state_3f_v2.dat` | 64 个任务档案分片 |
-| 服务器 | `isekaiexpansion/scene/trigger_memory_v2.dat` | 持久化演出触发重播记忆 |
+| 服务器 | `isekaiexpansion/scene/trigger_memory_v3.dat` | 持久化演出触发重播记忆 |
 | 服务器 | `isekaiexpansion/taming/companions_v1.dat` | 全服驯养名额与离线主人待收取的死亡通知 |
 | 所选世界 | `isekaiexpansion/city/cities_v1.dat` | 城市及子结构 |
 | 所选世界 | `isekaiexpansion/structure/limited_structures_v1.dat` | 结构生成限制 |

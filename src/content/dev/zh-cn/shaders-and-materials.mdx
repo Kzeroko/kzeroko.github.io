@@ -3,7 +3,7 @@ title: "着色器与材质"
 description: "传送门材质生成，以及由状态效果驱动的实体光环渲染。"
 category: client
 order: 50
-updated: 2026-10-15
+updated: 2026-10-22
 ---
 
 传送门把生成的纹理绘制到实体上；状态光环则捕获实体轮廓，再合成到场景中。两者都使用Satin管理的效果，但各自维护时钟、渲染目标和生命周期。`ShaderFXAPI`是光环渲染钩子的客户端门面，传送门辅助类仍属于内部渲染实现。
@@ -37,7 +37,7 @@ updated: 2026-10-15
 | `Height` | `number` | `2` | 独立门面高度，单位为格。 |
 | `Ambient` | `boolean` | `false` | 启用现有传送门环境音。 |
 
-`DungeonGatewayDistortionController`在客户端刻检查与入口的重叠，离开后用4刻（0.20秒）淡出。旁观者不会积累强度。它先初始化着色器再设置uniform，只把`swap`的颜色复制到主目标，保留场景深度。暂停时使用传送门时钟；这个视觉检查不决定能否传送。
+站在地下城入口上会为传送汇聚蓄力，采样同样使用传送门时钟。这项探测和其他传送着色器见[传送画面表现](/zh-cn/dev/teleport-presentation/)。
 
 `SwordProjectileModel`选择按纹理缓存的`IsekaiRenderLayers.projectileEmissive`材质，保留普通半透明自发光程序与源Alpha混合，使用`LEQUAL`、颜色及深度写入、关闭背面剔除和`ITEM_ENTITY_TARGET`。前方地形与水面保持正常深度顺序。该材质不改变弹射物移动或附着位置。
 
@@ -110,7 +110,7 @@ final class ExampleAuraEffect extends StatusEffect implements IShaderFXEffect {
 ## 验证
 
 
-在原版/Fabulous及目标Sodium/Iris环境中检查传送门颜色、重叠、出现与消失、暂停、维度切换、资源重载和窗口缩放。在明亮天空、后方水面、前方水面及水线处观察传送门能量和剑弹射物。确认前景几何体遮挡传送门主体，离开入口后扭曲消退且场景深度保留。具体光影包的兼容性需要在游戏中验证。
+在原版/Fabulous及目标Sodium/Iris环境中检查传送门颜色、重叠、出现与消失、暂停、维度切换、资源重载和窗口缩放。在明亮天空、后方水面、前方水面及水线处观察传送门能量和剑弹射物。确认前景几何体遮挡传送门主体。具体光影包的兼容性需要在游戏中验证。
 
 添加并清除`isekaiexpansion:spirit_mantle`，对比不同效果等级、刷新、退场中重新添加和晚进入追踪范围的观察者。检查普通实体、变身、护甲、持有物和第一人称手部。用隐形实体、预览和密集场景验证排除条件与容量限制。确认效果移除后属性修饰符立即消失，视觉退场仍可继续。
 

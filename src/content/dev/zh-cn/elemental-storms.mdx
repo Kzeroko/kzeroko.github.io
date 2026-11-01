@@ -1,0 +1,70 @@
+---
+title: "元素风暴与蓄力释放"
+description: "共享风暴投递、双元素注入与原生材质契约。"
+category: systems
+order: 105
+updated: 2026-10-20
+tags: []
+---
+
+风暴系列共用一个服务端实体和一个由材质驱动的原生特效。暴风召来保留移动涡旋的几何与时序，其余三个法术选择各自的元素载荷、颜色和稀疏粒子贴图。
+
+## 它做什么
+
+`ElementalStormSpell` 通过 `IStormSpell` 接入内部法术流程，`StormElement` 提供四个法术 ID 和载荷。玩家使用现有 Spell Engine 适配器，NPC 可使用同一 `IEntitySpell` 施法接口。
+
+| 法术 ID | 学派 | RGB24 | 贴图序号 |
+| --- | --- | --- | --- |
+| `isekaiexpansion:tempest` | 风 | `0x7DFF7A` | `0` |
+| `isekaiexpansion:ignis_maelstrom` | 火 | `0xFF7434` | `1` |
+| `isekaiexpansion:nereid_vortex` | 水 | `0x42BDEB` | `2` |
+| `isekaiexpansion:gaia_cyclone` | 土 | `0xDDAA58` | `3` |
+
+## 运行时模型
+
+每个风暴为阶级 5，施法 2 秒，冷却 14 秒，目标搜索范围 24 格。基础持续时间为 120 ticks（6 秒），伤害半径 1.8 格，牵引半径 3.6 格。服务端每 10 ticks（0.5 秒）应用一次载荷，在防御及调谐前为 `1 + 0.3P`。每个法术的配置能量消耗为 28。
+
+`STORM` 形态允许注入一种不同风暴，总计两个元素。现有术式校验限制内容数量并要求同形态；伙伴的权重、能量和负荷占比为 `0.45`。注入在原脉冲节奏内交替使用两种学派，不创建第二个实体，也不增加命中频率。实体同步并保存主副元素索引。
+
+四种风暴均采用按住蓄力、松开释放。持有比例达到 `0.2` 后可释放，输出缩放为 `0.8`。默认线性曲线下，输出为 `0.2 + 0.8 × ratio`；伤害使用该输出，尺寸使用其平方根。最低释放输出为 `0.36`，尺寸为 `0.6`；满蓄力为 `1`。直接 NPC 施法使用完整输出，`castCharged` 可接收显式比例。
+
+法术说明先经过翻译格式化，再替换自定义占位符。语言源文件中的百分比须写为 `20%%`，提示中才会正确显示 `20%`。
+
+## 调用约定
+
+原生 ID 为 `isekaiexpansion:studio/elemental-storm/elemental-storm`。`EntityEffekAPI` 管理实体绑定句柄和实时输入。原暴风图保留全部 12 个节点及模拟字段；已有 ribbon/track 层承载双色，宽旋流保持平滑遮罩。稀疏精灵选择风中碎屑、火焰、气泡或岩石纹理。不同颜色的副轨道使用 `0.55` 不透明度，以保留主色层次。
+
+| 动态输入 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `0` | float containing integer | `0x7DFF7A` | 主 RGB24，`0–16777215`。 |
+| `1` | positive float | `1` | 实时整体尺寸，与实体 magnitude 对齐。 |
+| `2` | float containing integer | `0x7DFF7A` | 副 RGB24；单元素时使用主色。 |
+| `3` | float containing integer | `0` | 主贴图 + `8 ×` 副贴图；各自序号为 `0–3`。 |
+
+触发器 `0` 停止生成，创作侧消散预算为 180 帧。句柄生命周期应绑定实体；独立的一次性生成无法实现取消。打包选择值必须先经 floor(value + 0.5) 取整再取模，否则略小于整数的插值会选不到纹理，产生噪点。
+
+仅原始风配色与风纹理组合保留原始顶点色相。其他配色均取顶点 RGB 通道的最大值作为亮度，再应用所选 RGB24 颜色。这样可去除非风气流继承的绿色，包括红色通道为零的轨迹顶点。两条气流分别选择此规则，注入时各自保留所属元素的颜色。回归测试覆盖全部16种主副元素组合，以及复用风纹理的红、蓝、品红和白色自定义配色。
+
+## 扩展
+
+自定义实体法术共用蓄力支持：
+
+```java
+var spell = IsekaiSpellDefinitionBuilder.custom(school)
+        .tier(5).charge(2, .2F, .8F)
+        .cursorTarget().release().cooldown(14).build();
+```
+
+显式非玩家释放可调用 `IEntitySpell.castCharged(caster, target, tuning, ratio)`。适配器使用 Spell Engine 提供的权威蓄力比例，`SpellCharging` 将其曲线一次性写入 `SpellTuning`；载荷实现须使用调谐威力和尺寸。蓄力标量不改变速度或寿命。这属于内部法术创作接口，不是面向其他模组的公共门面。
+
+## 验证
+
+运行蓄力和术式测试并编译 Java。在原生工作室内以相同种子、帧、相机和尺寸比较原暴风与组合风暴。检查整数选择边界、单元素变体、日光、长时间持续、释放和取消。工作室回归测试会将所有模拟字段与原始源文件比较。
+
+在 Minecraft 内验证玩家及 NPC 施法、最早和满蓄力释放、移动目标、地形遮挡、双色伤害交替、重载重连和观察者同步。原生编译与浏览器评审不能证明游戏内渲染一致。
+
+## 相关内容
+
+- [法术目录](/zh-cn/wiki/spell-catalog/)
+- [术式运行时](/zh-cn/dev/spell-formula-runtime/)
+- [共享施法器模型](/zh-cn/dev/focus-models/)

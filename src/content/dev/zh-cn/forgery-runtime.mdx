@@ -1,137 +1,65 @@
 ---
 title: "锻造运行时"
-description: "锻造砧状态、配方匹配、强化结果、持久化与锻造成品事件。"
+description: "随身金属工件、服务端接触、动画工作站与公开完成事件。"
 category: systems
 order: 182
-updated: 2026-09-26
+updated: 2026-11-01
 ---
 
-锻造实现维护砧的库存、绑定图纸、批次进度与锻造者归属。本文描述 `ForgeryAnvilBlockEntity` 和 `internal.itemlevel.SmithingStoneUpgrade` 周围的内部约定，不将它们视作公共 API 门面。
+锻造运行时将随身金属工件、工作站操作和最终装备组装分开处理。公开入口为 `api.forgery.ForgeryAPI` 与 `api.artisan.ArtisanAPI`；`internal` 下的实现类型仍属于内部细节。
 
 ## 它做什么
 
-服务端刻更新完成配方步骤或装备强化，客户端渲染同步后的状态。操作见[装备锻造](/zh-cn/wiki/forgery/)，包括校验缺口在内的编写规则见[配方数据](/zh-cn/wiki/forgery-recipes/)。
+`MetalWorkpiece` 保存温度、占用像素、旋转、缺陷和精加工状态。`ArtisanStationBlockEntity` 保存一个工件及未消耗材料。`ForgeryAnvilBlockEntity` 先处理像素锻打，再处理现有组装、拆解和锻造石模式。玩法见[锻造](/zh-cn/wiki/forgery/)。
 
 ## 运行时模型
 
-`ForgeryAnvilBlock.getTicker` 安装 `onCommonTick`。客户端执行目前为空的客户端刻方法后返回。服务端先运行 `tickSmithingStoneUpgrade`；识别出强化组合，或清理已经失效的强化流程时，该刻不再处理普通配方。
+金属物品通过 `ise_metalwork` 保存状态。锻造钳在 `ise_jaws` 内保存单个物品堆，不会在玩家物品栏镜像另一个结果。温度使用绝对世界时间戳，转移和卸载不能重置冷却。工作站 NBT 与原版方块实体包同步工件、材料和工序复合标签。淬火槽和锻炉每 10 刻处理一次；运转中的磨轮每刻只检查当前操作者。实体使用有 4 刻间隔。
 
-| 状态 | 转换 |
-| --- | --- |
-| `PENDING` | 绑定配方匹配或强化组合有效时，进入 `FORGING`。 |
-| `FORGING` | 强度足够且材料精确匹配时消耗库存，再推进步骤或产生成品。配方不再匹配时返回 `PENDING`，但不清除普通锻造进度。 |
-| `COMPLETE` | 成品留在槽 0。取空该槽会重置本批，保留图纸。 |
-
-方块保存配方 ID，而非配方对象。每次查找都会查询当前配方表。移除配方会停止匹配；缩短步骤列表或保存了无效索引时，可能在 `matches` 有机会拒绝前就抛出异常。
-
-### 保存与同步字段
-
-下表默认值指读取时缺失字段的结果；新批次默认值另行标注。库存与物品堆叠内部载荷由现有编码器处理，不属于额外的自定义锻造字段。
-
-| 字段 | 类型 | 默认值 | 作用 |
-| --- | --- | --- | --- |
-| `Inventory` | `compound` | Core 库存编码 | 9 槽库存委托 IsekaiCore 的 `ItemStackInventory`，在该复合标签下写入 Minecraft 库存 NBT。 |
-| `Status` | `string` | 读取时必需 | `PENDING`、`FORGING`、`COMPLETE`；构造时为 `PENDING`。缺失或无效文本经 `valueOf` 抛出异常。 |
-| `ForgeryStep` | `int` | 0 | 从零开始的步骤索引，加载时不限制范围。 |
-| `ForgeryProg` | `int` | 0 | 配方强度或强化敲击次数，加载时不限制范围。 |
-| `ForgeryOriginality` | `int` | 读取：0；新批次：10 | 修改时限制为 0–10；`isOriginal()` 检查至少 5。 |
-| `LockedRecipe` | `string` | 缺省：null | 使用 `Identifier.tryParse`，无效文本变为 null。 |
-| `Blueprint` | `compound` | 缺省：空 | 保存的物品堆叠，含图纸研究状态。 |
-| `ForgingPlayer` | `UUID int array` | 缺省：null | 记录首位锻造者；存在但格式错误的 UUID 不在本地修复。 |
-| `ForgerySmithingUpgrade` | `boolean` | false | 是否处于强化流程；刻更新时按库存重新检查。 |
-| `RenderIngredients` | `boolean` | 读取：false；新批次：true | 渲染提示。首步骤仍会渲染材料，不受此值影响。 |
-| `DisplayItem` | `compound` | 缺省：空 | 加工中显示的堆叠，首步骤不显示；完成时改为显示槽 0。 |
-| `ise_smithupgrade_success` | `int` | 0 | 保存在装备堆叠而非方块实体上。读取下限 0，写入上限 1000000。 |
-| `ise_smithupgrade_failure` | `int` | 0 | 保存在装备上；读取下限 0，递增上限 11。9 次警示，超过 10 次损毁。 |
-
-
-`writeNbt` 同时供区块初始数据与方块实体更新包使用。修改调用 `updateListeners`，客户端没有独立的锻造状态机。首步骤始终显示材料，后续步骤才遵循渲染标志。加工中显示物品仅在步骤 0 之后出现，完成后的成品始终取自槽 0。
-
-### 显示层间距
-
-中央步骤物品或成品在`BASE_Y = 1.015`处渲染一次。材料缩放保持`0.25`，生成物品的厚度为`0.25 / 16`格。首个槽位在基准之上抬高这一厚度。叠放副本间距为`0.25 / 16 + 1 / 1024`，后续每个槽位再增加该间距的九分之一。平面物品最多显示16份副本，立体模型显示一份。
-
-这些值由`ForgeryDisplayLayers`管理。槽位错层可分开生成物品的表面平面；资源包的自定义几何体仍可能相交，需要在游戏内检查。
+组装在消耗各阶段材料前，记录按部件数量加权的品质与材料总数；这些累计值会存档。最终产物获得 `ise_craft` 品质与制作者记录。完成回调在结果对外可取之前执行一次；锻造石强化和拆解不触发该回调。
 
 ## 约定
 
-### 交互、匹配与归属
+Better Combat 提供攻击手、挥击间隔与 3.5 格服务端射线。砧面接触点映射到旋转后的网格，`ForgeryShapingWork.footprint` 取离散圆与剩余余料的交集，客户端也据此绘制提示。仅服务端更新已去除的像素。
 
-主手交互优先级依次为：空手取成品；绑定图纸；潜行空手取图纸或查看已存计划；空手或持锤取材料；溶解重置；除 `TimedInventoryItem` 外的普通材料插入。
+`SmithingMaterials` 在加入世界和成功重载时同步材料表。配方包携带轮廓与材料 ID。工件保存温度、目标值、时间戳、持续刻数和冷却速率。炉、砧与钳的渲染均按部分刻采样同一温度曲线。网格按行合并连续表面，仅为外露边缘绘制侧壁。`ArtisanAPI.temperatures` 向集成方提供可锻温度及淬火区间。
 
-绑定时向存储复制恰好 1 张图纸，非创造模式还会扣除手中数量。取回要求库存为空、无进度、步骤为 0 且未完成。查看要求步骤已推进、库存为空且未完成。重置保留已存图纸与当前库存。
+`ForgeryAPI.registerCompletion` 委托给有序监听器列表，应在公共初始化期间注册。上下文包含服务端世界、不可变工作站位置、配方 ID、可能为空的原锻造者、可变产物、原创性、0–1 的有限品质及不可变材料数量表。监听器可更改产物 NBT，但不得转移物品或改变产物身份与数量。重复注册会分别回调，没有取消或回滚机制。
 
-初步配方匹配按顺序比较非空堆叠，并要求精确数量。完成检查另行比较从索引 0 开始的连续槽位；自动化不可制造空洞。成功步骤清空整个库存，不会调用尚未使用的 `consumeIngredients` 辅助方法。
+`ArtisanAPI.describe` 返回不可变本地化检查文本供 Jade 使用。应在世界线程上对已加载方块实体调用；无世界时返回空列表，不会打开锻造砧叠加界面。
 
-锻造状态下记录的首位敲击者拥有本批归属。其他 UUID 每次敲击使原创度减少 1，但不替换归属者。原创度初始为 10，修改范围为 0–10，至少 5 时视为原创。这些访问方法本身不负责抽取成品品质。
+GeckoLib 模型通过 `workpiece` 锚点骨骼绘制代码驱动内容。待机及 work/transfer/fault 触发片段控制已建模枢轴；网格反映实际去除像素，裁切的自发光纹理反映温度。锻造钳使用独立握合控制器。渲染器仅存在于客户端，所有玩法结果均由公共状态决定。
 
-最终配方完成时，`PlayerForgeryEvents.ON_FORGED_ITEM` 接收砧、从该世界查找的可空玩家及可变输出堆叠。回调按注册顺序执行，早于成品写入槽位。随后任务制作触发器为解析到的服务端玩家计入 1 次配方完成。锻造石强化绕过此事件与配方触发器。
+`ArtisanSelection` 打开炉中当前图样。ModernUI 炉前图谱在游戏线程获取配方轮廓和材料参数，详情区使用与玩法一致的服务端轮廓和热色表。窄屏将图样架与详图分开显示，选用时服务端重新验证工作站、装料、距离和配方。
 
-### 敲击数据包边界
+确认消息回传本次图谱的编号。装料、移入或取走工件、确认图样都会使这一批的旧图谱失效。在原位重放的坩埚也属于新批次。蓝图组装只计入对当前部件仍有效的锤击。
 
-正常的 Better Combat 客户端回调进行 1.5 格射线检测，要求顶面且相对命中高度至少为 0.9，然后发送 `isekaiexpansion:hand_forgery`。
+`QuenchBath` 在入水时扣取一次用水量，保存入水判定和浸淬时长。夹取或破坏方块前也会结算已完成的浸淬。原始精灵图上缘为尖端，槽内使该边朝下入水，并用槽底约束未去除的余料。其他工位及锻造钳仍显示砧上保存的朝向。`HoningDrive` 同步转动起点与停驻相位，存档记录停驻相位和本圈是否已磨砺，交接或重载不会让同一圈重复计次。成件需要 2 道准确磨砺，完成事件读取与成品提示一致的已写入品质。
 
-| 数据包字段 | 线类型 | 含义 |
-| --- | --- | --- |
-| `blockPos` | `BlockPos` | 处理器捕获的玩家世界中的砧位置。 |
-| `attackSpeed` | `double` | 客户端报告的攻击速度，用于延迟执行。 |
-| `hammerStrength` | `int` | 客户端报告的强度；百炼千锤生效时乘以 1.5 后截断。 |
+金属网格按生成物品模型的厚度比例绘制正面、背面与外露轮廓边。砧上蓝图继承砧头动画。逐骨骼内容在 GeckoLib 已应用骨骼变换后，只平移至枢轴。自定义图层在 GeckoLib 继续绘制子骨骼前恢复原顶点缓冲图层。工作站物品纹理显式加入方块图集。`ArtisanLiquidRenderer` 在淬火槽矩形或鞣革桶八边形内采样流体动画纹理及色调。
 
-延迟为 `int(int(1 / attackSpeed * 20) * 0.55)` 刻。调度任务重新检查方块与访问接口，再调用 `forge`。该处理器**不会**独立验证距离、手持锤、攻击频率或速度是否有限且为正。这是现有校验缺口，不能视作服务端可信保证。修改砧的调用应位于其服务端世界任务路径上。
-
-### 强化选择与结果
-
-`SmithingStoneUpgrade.find` 接受恰好 1 组数量为 1 的合格装备及总经验为正的锻造石；其他非空物品会使组合无效。装备被复制到会话中，全部锻造石堆叠共同累计经验与单位数。装备类别及镶孔、属性回退条件位于 `ItemLevelingBridge.canReceiveExperience`。
-
-每次强化敲击增加 1 点进度，不采用锤的强度。完成要求为 10 次；记录的在场锻造者拥有百炼千锤时为 5 次。找不到锻造者时，没有技艺或幸运加成。品质优先读取当前主手锤，再读取副手；均无锤时使用 IsekaiCore 的普通品质。状态中不保存最初敲击用的锤。
-
-结果概率使用下式。`hammerRarityLevel` 由 IsekaiCore 的品质枚举提供。
-
-```text
-u = sum(max(1, floor(stoneExperience / 150)) * stoneCount)
-m = clamp(1 - exp(-max(0, u) / 32), 0, 1)
-r = max(0, hammerRarityLevel)
-l = clamp(playerLuck, -10, 20)
-b = 1 when Hundredfold Hammering is active, otherwise 0
-
-great = clamp(0.240 + 0.110*m + 0.045*r
-              + 0.015*max(0,l) + 0.100*b, 0.001, 0.700)
-luckReduction = l * (0.003 when l >= 0, otherwise 0.004)
-failureFloor = 0.012 when m >= 0.85, otherwise 0.035
-failure = clamp(0.135 - 0.105*m - 0.006*r
-                - luckReduction - 0.015*b, failureFloor, 0.160)
-```
-
-一次随机数先落入大成功区间，再判断紧随其后的失败区间，其余为普通成功。因此，大成功和失败不是两次独立抽取。
-
-成功通过 IsekaiCore 的物品等级器加入全部锻造石经验；百炼千锤乘以 1.15 后四舍五入，正经验奖励至少为 1。大成功额外计算 `max(1, u)^0.62`：向下取整且至少为 1，再按小数部分的概率进位，最终限制为 1–256。累计保存的大成功层数上限为 1000000。
-
-失败增加永久失败次数，不提供经验；次数大于 10 时销毁装备，达到 9 时开始警示。成功不重置失败次数。每次完成的尝试都清空输入库存，消耗全部锻造石。装备存活时进入 `COMPLETE`，损毁则回到 `PENDING`。移除有效组合会清除强化进度及锻造者归属。装备属性加成由 `ItemLevelAttributeApplier` 另行应用。
+`internal.fluid.VesselPour` 在炼金与工匠工作站之间共用桶和储液桶的消耗逻辑，先检查容量，再消耗来源。每个液体源只提供一桶；拒绝混液及堆叠的已装液储液桶。工匠容器每桶对应 3 次用量，容量为 9 次，并为鞣革桶内正在浸泡的皮张预留其用水量。
 
 ## 扩展方式
 
-普通内容通过配方与图纸定义添加。若需在内部修改最终产物，可在公共初始化期间注册：
+通过[金属加工 JSON](/zh-cn/wiki/metalworking-recipes/)添加材料加工，通过[组装 JSON](/zh-cn/wiki/forgery-recipes/)添加最终组装。使用公开入口注册产物元数据：
 
 ```java
-PlayerForgeryEvents.ON_FORGED_ITEM.register((anvil, player, output) -> {
-    if (player != null && anvil.isOriginal()) {
-        output.getOrCreateNbt().putBoolean("example_original", true);
+ForgeryAPI.registerCompletion(context -> {
+    if (context.original() && context.smith() != null) {
+        context.output().getOrCreateNbt().putFloat("example_quality", context.quality());
     }
 });
 ```
 
-此内部回调修改实际输出堆叠；不要从客户端渲染器修改世界。添加新制作模式时，应保留刻更新优先级、成品取回与图纸保留约定，并明确该模式是否触发配方事件。
-
 ## 验证
 
-- 在生存与创造模式下绑定并取回图纸；确认取成品优先，批次结束仍保留计划。
-- 测试顶面与侧面插入、堆叠合并、精确数量及颠倒材料顺序。通过开发工具制造空槽，检查两次匹配的差异。
-- 保存并重载各状态，核对全部字段；确认缺失或无效 `Status` 会被拒绝，而非静默重置。
-- 完成多步配方，再分别测试首位锻造者离场与其他玩家敲击，检查回调顺序及任务归属。
-- 用受控随机数覆盖强化成功、大成功、失败、9 次警示与第 11 次失败损毁；确认石料始终消耗，成功保留旧失败次数。
-- 强化途中更换锻造石组合或移除材料，确认进度重置。检查图纸在强化与重置后保留。
-- 加固数据包前，在受控开发服务器上测试无效位置、速度、强度与手持物品；当前处理器不提供权威校验。
+运行 `gradlew.bat -I tools/artisan/gametest.gradle runArtisanTest`，检查已加载世界中的材料扣除、方块实体与锻钳存档、掉落守恒及完整制革工序。还覆盖四个绷皮架朝向的实际使用回调、容器精确转移及一个液体源对应一桶的守恒。不模拟鼠标输入，也不代表画面验收通过。
+
+运行 `gradlew.bat -I tools/forgery/verify.gradle checkForgeryLogic checkArtisanLogic`，再运行 `gradlew.bat -I tools/artisan/verify-runtime.gradle checkArtisanRuntime`。后者启动独立服务端注册表与 mixin，加载词缀并检查配方和数据包往返；与现有导出流程相同，会排除可选模组 Saint's Dragons 的服务端 mixin 冲突。
+
+在游戏中检查所有朝向和旋转、冷锻、过热、淬火区间、回火、磨砺、方块移除和卸载冷却。共同检查锤击与手臂动画、两种视角下的锻造钳、物品转移、Jade 提示和 REI 阶段翻页。编译及资产渲染不能代替视角和动画验收。
 
 ## 相关页面
 
-[图纸运行时](/zh-cn/dev/blueprint-research/)负责纸张内的研究状态。[锻造配方数据](/zh-cn/wiki/forgery-recipes/)负责 JSON 约定，[等级与经验](/zh-cn/wiki/leveling/)说明强化推动的装备成长。
+[宝石运行时](/zh-cn/dev/gem-system/)负责原生词缀抽取；[鞣革运行时](/zh-cn/dev/tanning-runtime/)共用工作站基础设施；[蓝图运行时](/zh-cn/dev/blueprint-research/)负责已研究图纸。

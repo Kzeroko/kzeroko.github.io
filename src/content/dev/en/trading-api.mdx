@@ -3,7 +3,7 @@ title: "Trading API"
 description: "Open authoritative merchant catalogues and query personal trade rapport inside an active dialogue."
 category: api
 order: 145
-updated: 2026-10-14
+updated: 2026-10-28
 ---
 
 `TradingAPI` opens a merchant catalogue in an active Blabber conversation and exposes personal rapport ranks. Villagers and NPCs share catalogue generation, payment, stock ledgers and courtesies. Player rules are in [Trading](/en/wiki/trading/).
@@ -39,21 +39,36 @@ int rank = TradingAPI.rapportRank(player, merchant);
 
 `merchant` is a `MobEntity`. The result belongs to this player–merchant pair. The villager dialogue handler uses rank 3 for familiar scenes, resolving profession paths from `Registries.VILLAGER_PROFESSION`.
 
+### Modify the delivered stack
+
+Register an output modifier during common initialisation:
+
+```java
+TradingAPI.registerOutputModifier((player, merchant, output) -> {
+    output.getOrCreateNbt().putBoolean("Commissioned", true);
+});
+```
+
+The server passes a detached output for each unit of a purchase after initial admission and before final capacity validation or payment. Callbacks run in registration order. Change NBT only; changing item identity or count throws before payment. Never mutate player, merchant or offer state, because a prepared output can still fail capacity validation. The displayed quote remains the catalogue snapshot; purchase-time quality is finalised on delivery.
+
+`TradeTransaction` checks capacity again using every modified stack before paying. The quest purchase trigger receives the actual delivered result. This hook covers the dialogue trade system for both villagers and NPCs; it does not open a vanilla trade screen.
+
 ## Reference
 
 | Entry point | Side and contract |
 | --- | --- |
 | `TradingAPI.open(player, merchant)` | Server thread and active entity-bound dialogue. Returns admission success and opens the blocking catalogue. |
 | `TradingAPI.rapportRank(player, merchant)` | Server thread; returns rank 1–5, creating a zero-progress record on first lookup. |
+| `TradingAPI.registerOutputModifier(modifier)` | Register during common initialisation; callback runs synchronously on the server thread before payment, including when final capacity validation rejects delivery. |
 | `DialogueAPI.registerTradePanel(opener)` | Blabber setup hook; the host handles villagers and NPCs through the same service. |
 
 `TradeOverrideManager` generates every tier 1–5 immediately, with deterministic merchant UUID, profession, tier, offer-ID and rotation seeds. `VillagerTradeAuthorityMixin` disables vanilla level advancement; unowned professions invoke their vanilla/mod factories once for each tier. Owned lists are frozen at the construction and getter boundaries. Rebuilding preserves compatible offer state and the profession/offer-ID use ledger. The cache depends on definition, revision and rotation, never rapport.
 
-`TradeTransaction` prices canonical currency costs using `TradePricing` before bargaining, validates both inputs, currency and output capacity, then pays using Isekai Core `NumismaticCompat`. The displayed exchange uses that same quote. Currency change can occupy space during payment; remaining output uses `offerOrDrop`. Villager `Merchant.trade` runs with a customer scoped to its synchronous callback and cleared in `finally`. Villager experience no longer advances catalogue access. NPCs use their shared authoritative list directly.
+`TradeTransaction` prices canonical currency costs using `TradePricing` before bargaining. Each catalogue entry carries one unit's quote with its stock and the player's limit: the fewest units allowed by remaining stock, barter goods carried, the purse (Isekai Core `NumismaticCompat.getTotal`) and the pack space left after paying, at most 999. A purchase takes the requested quantity at once: it plans barter removal and every unit's output against a copy of the inventory, then pays the total through `NumismaticCompat` and delivers with `offerOrDrop`; a sale delivers one combined currency stack. Currency change can occupy space during payment. Villager `Merchant.trade` runs once per unit with a customer scoped to its synchronous callback and cleared in `finally`. Villager experience no longer advances catalogue access. NPCs use their shared authoritative list directly.
 
-After payment, the service records stock use and personal rapport. `MerchantCourtesies` revalidates the definition, session, rank, charge and item before giving or repairing anything. Maintenance compares the selected main-hand snapshot again and changes damage only. Gift capacity is checked before charge consumption.
+After payment, the service records stock use and completes personal rapport once per unit, so repeated-offer limits apply as for single trades. The NPC trade hook runs once per purchase. `MerchantCourtesies` revalidates the definition, session, rank, charge and item before giving or repairing anything. Maintenance compares the selected main-hand snapshot again and changes damage only. Gift capacity is checked before charge consumption.
 
-After a completed currency purchase, `DialogueTrading` calls `QuestTradePurchaseTrigger.completed` once with the delivered stack and paid amount. The quest bridge admits owned catalogues only and uses the active `TRADE_PURCHASE` index. Failed or cancelled quotes and player sales emit nothing. Gold exchange and guild crystal recycling share `InventorySale`: its plan validates the quoted slot and full stack snapshot, then checks all payment capacity before applying inventory changes.
+After a completed currency purchase, `DialogueTrading` calls `QuestTradePurchaseTrigger.completed` once per delivered unit with that unit's stack and price. The quest bridge admits owned catalogues only and uses the active `TRADE_PURCHASE` index. Failed or cancelled quotes and player sales emit nothing. Gold exchange and guild crystal recycling share `InventorySale`: its plan validates the quoted slot and full stack snapshot, then checks all payment capacity before applying inventory changes.
 
 ### Register a courtesy action
 
@@ -63,9 +78,9 @@ After a completed currency purchase, `DialogueTrading` calls `QuestTradePurchase
 
 ### Reputation quotes and information
 
-`TradePricing.resolve` reads identity and location factions and current villager gossip. Gossip is normalized by 4 and clamped to −1000…1000; the worst negative source wins, otherwise the best positive source wins. Hero of the Village supplies a positive floor of 100 per amplifier step, capped at 500, only when standing is nonnegative. This avoids adding the faction-to-gossip bridge twice. Purchase modifiers span −15%…+40%; payout modifiers span −20%…+5%. Whole percentage points are applied with overflow-safe integer arithmetic, then purchase-only bargaining. Currency is read from original stacks; noncurrency inputs retain vanilla adjustments. Each catalogue resolves one pricing context, and confirmation resolves again before comparing the complete quote.
+`TradePricing.resolve` reads identity and location factions and current villager gossip. Gossip is normalized by 4 and clamped to −1000…1000; the worst negative source wins, otherwise the best positive source wins. Hero of the Village supplies a positive floor of 100 per amplifier step, capped at 500, only when standing is nonnegative. This avoids adding the faction-to-gossip bridge twice. Purchase modifiers span −15%…+40%; payout modifiers span −20%…+5%. Whole percentage points are applied with overflow-safe integer arithmetic, then purchase-only bargaining. Currency is read from original stacks; noncurrency inputs retain vanilla adjustments. Each catalogue resolves one pricing context, and a purchase resolves again before comparing the complete quote.
 
-`MerchantDialogueMetadata` sends rank, score, next threshold, courtesy count/capacity and purchase/payout modifiers. `MerchantDialogueHud` uses `DialogueInfoBar`, the same compact strip as the NPC status HUD. Both reserve their own top row through Blabber; narrow text is shortened with an ellipsis. Blabber object updates refresh metadata. `DialogueAPI.lastSpeech(player)` retains the last authored line across an empty ending action; the shop preserves unique speech rather than adding a generic greeting.
+`MerchantDialogueMetadata` sends rank, score, next threshold, courtesy count/capacity and purchase/payout modifiers. The dialogue screen shows them in the merchant standing card beside the NPC relationship card, and the trade panel repeats the rank and modifiers beside its title; see [Dialogue objects and UI](/en/dev/dialogue-ui/). Blabber object updates refresh metadata. `DialogueAPI.lastSpeech(player)` retains the last authored line across an empty ending action; the shop preserves unique speech rather than adding a generic greeting.
 
 ### Persistent entity fields
 
@@ -93,11 +108,43 @@ After a completed currency purchase, `DialogueTrading` calls `QuestTradePurchase
 
 Call gameplay methods on the server thread; opening off-thread throws. Each merchant admits one trading player at a time. Admission checks life, world, 4-block range, combat, panic, current merchant customer and the NPC catalogue policy. Sessions capture dialogue UUID, entity, offer list, rotation, day, profession and catalogue revision. A changed profession, revision or NPC day invalidates a displayed action. Reload, disconnect and server stop clear active sessions.
 
-Confirmation checks the live offer object and current quote before payment. Blabber consumes its reply token before dispatch. Lifecycle dismissals do not reopen panels. Villager restock and forward NPC day transitions clear bargaining and stock uses; refresh only rotates selection. Rapport persists through both. The day bucket uses overworld elapsed time divided by 24000 ticks (1200 seconds at 20 ticks per second).
+A purchase checks the live offer object and the quote shown in the catalogue, then the live limit, before payment; a shortfall returns to the counter with the reason. Blabber consumes its reply token before dispatch. Lifecycle dismissals do not reopen panels. Villager restock and forward NPC day transitions clear bargaining and stock uses; refresh only rotates selection. Rapport persists through both. The day bucket uses overworld elapsed time divided by 24000 ticks (1200 seconds at 20 ticks per second).
 
 ## Verifying
 
 Run `./gradlew.bat compileJava processResources`. Check catalogue, dialogue and bilingual-text resources together when changing a profession.
+
+### Evelina's curated catalogue
+
+`tools/trading/build_evelina_catalog.py` owns only `npc/unique/mahoutsukai_evelina.json`. It reads the custom spell and tier tags plus `equipment/catalog.json` and its collections. `SCROLL_PRICES` sets a price for every spell tier from 1–13; tiers 6, 8, 10, 12 and 13 currently have no spells. The reserved price for tier 6 is 12000 bronze and tier 13 is 360000. Current player prices are listed under [Trading](/en/wiki/trading/).
+
+`shop_vessel` excludes unique books and books with a flat power bonus of at least 20. `peak_flat_power` compares individual school bonuses, including healing and Aether Power; it does not sum different schools or count haste and shield capacity as school damage. Percentage power modifiers require explicit review and raise `ValueError`. The eligible item IDs must exactly match `BOOK_PRICES`.
+
+`POWER_PRICE_FLOORS` enforces a minimum before capacity and secondary-stat premiums. Use the highest threshold reached:
+
+| Flat power bonus | Minimum price (bronze) |
+| --- | --- |
+| 10 | 15000 |
+| 12 | 22000 |
+| 14 | 32000 |
+| 16 | 42000 |
+| 18 | 50000 |
+
+A changed item definition cannot silently re-enter the shop or retain a lower-band price after a large power increase. These are build-time checks; runtime trades use the generated JSON.
+
+`processResources` depends on `buildExtraData`, which runs `generateEvelinaCatalog` before resource copying. Normal builds refresh the catalogue when the generator, spell tags, equipment collections or scroll models change. Missing school assignments fail the build instead of shipping stale stock. Python must be available as `python`; use `-PpythonExecutable=<path>` to select another executable.
+
+Regenerate and verify this catalogue with:
+
+```bash
+./gradlew.bat buildExtraData
+python tools/trading/build_evelina_catalog.py --check
+python -m unittest discover -s tools/trading -v
+python .agents/skills/isekai-expansion-trade-authoring/scripts/validate_trade_overrides.py
+./gradlew.bat processResources compileJava
+```
+
+The Python checks exercise the supply boundary, distinct school bonuses, percentage modifiers, unique exclusions, equipment-definition drift and all four elemental storm scrolls. The generator verifies exact spell-tag coverage and tier assignment. These checks do not establish live shopping behaviour.
 
 In game, check a fresh level 1 villager, two players with different rapport, all 5 catalogue tiers, repeated trades, restart, restock and rotation. Test full-inventory gifts, changed held-item repair, changed NPC profession and a reload while a quote is open. Open a fresh cartographer's service menu with and without goods. REI shows bundled catalogue tiers and first-visit availability. These interactive checks require a running pack.
 

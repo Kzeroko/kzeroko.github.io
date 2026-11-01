@@ -3,7 +3,7 @@ title: "Origin icon assets"
 description: "Race sprite discovery, class and profession item icons, and portrait rendering."
 category: assets
 order: 150
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 Race icons and class/profession icons use separate asset paths. Choose the path from the origin layer before adding art: a race sprite is discovered on resource reload, while an item icon needs a registered item and an item model for item-rendering surfaces.
@@ -52,9 +52,26 @@ A race sprite needs no icon field in its origin definition for the custom sprite
 | `OriginIconView` | Flat image, aspect-preserving fit. Uses linear sampling if either source dimension exceeds the view; otherwise nearest. Re-resolves an image when its cached image becomes closed. |
 | Origins chooser | Sprite descriptors use `OriginIconView`; item descriptors use a live `OriginItemStackView`, including arbitrary third-party display items and the random entry. |
 | `TriggerSkillPortraitView` | Fits an image with an inset and chooses sampling from source/view size. |
-| `ProgressionNodePortraitView` and player HUD portrait | Use `ModernUiRoundImage`: centred crop filling a circle, with linear sampling when the crop scale is below 1 and nearest otherwise. |
+| Progression stage and dossier medallion, player HUD portrait | Use `ModernUiRoundImage`: centred crop filling a circle, with linear sampling when the crop scale is below 1 and nearest otherwise. Progression art whose outermost pixels are at least 92% transparent is a cut-out instead, drawn whole at 1.46× the portrait radius. |
 
-The round-image helper retains an image shader until the image or draw rectangle changes. Call `release()` when its owning view detaches and when its image resources are invalidated. The HUD releases it on resource-generation changes and detach. The progression node releases it on detach; its image is constructor-captured, so recreate the node after resources change. A missing or closed progression image draws the node's local placeholder.
+The round-image helper retains an image shader until the image or draw rectangle changes. Call `release()` when its owning view detaches and when its image resources are invalidated. The HUD releases it on resource-generation changes and detach. The progression stage, dossier medallion and tracker rows release it on detach and reload a closed image. `ProgressionPortraits` resolves each node texture's existence and framing once per client resource reload, so missing progression art never reaches the image cache; it shows the arcane seal inside the node frame instead.
+
+### Triggerable follow-up icons
+
+The live skill HUD uses `api.client.TriggerSkillIconAPI.texture(player, skillId)`. For execution ID `isekaiexpansion:demon_active_energy_overload`, the base path is `assets/isekaiexpansion/textures/tskills/demon_active_energy_overload.png`; its optional follow-up is `assets/isekaiexpansion/textures/tskills/demon_active_energy_overload_rt.png`. The suffix is an asset convention, not another execution ID or power.
+
+The client resolves resource-pack availability once per skill, including absent variants, and clears the cache on resource reload. A missing `_rt` texture falls back to the original. Skill catalogue entries continue to use the base identity artwork.
+
+| Handler phase | Follow-up art |
+| --- | --- |
+| Demon Overload is open | Reclaim: violet energy converges inward. |
+| Feline stealth state is active | Execution: the shadow feline cuts forward. |
+| Kitsune foxfires remain attached | Launch: the flames fly as a volley. |
+| Dwarf Stone Form is active | Release: the stone shell opens. |
+| Slime clone is alive | Reabsorb: gel converges into one core. |
+| Morph belongs to this skill; a morph action is cancellable | Automatic `_rt` lookup with base fallback. |
+
+To support another phase, implement `RetriggerableSkill.isRetrigger(context)` against authoritative handler state. An optional `retriggerNameKey()` changes the live HUD label. This does not grant cooldown bypass: only `CooldownBypassSkill.canTriggerOnCooldown(context)` does that. The transient `SkillPhaseAPI` view synchronises those decisions to the owner; expiry, lost summons, death and power loss clear the derived presentation.
 
 ## Checklist
 

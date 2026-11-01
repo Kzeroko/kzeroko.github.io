@@ -3,7 +3,7 @@ title: "NPC combat"
 description: "Target intent, action selection, timed attacks, weapon melee, damage guards and combat state."
 category: systems
 order: 63
-updated: 2026-10-10
+updated: 2026-10-29
 ---
 
 The NPC combat stack uses `entity.CombatNpcEntity` and the internal `internal.ai.action` implementation. These are project extension types, not a public combat facade. This page covers autonomous NPCs; a player-controlled morph continues to use the player's combat input.
@@ -45,7 +45,9 @@ Protection considers visible friendly players and faction allies inside `protect
 
 `FAVOR_HIT` requires a followed or trusted player's last attack timestamp to be valid and no more than `100` ticks (5 seconds) old. It uses that player's attacked entity, the same locality bounds, and score `priority × 1000000 + 9000 - targetToPlayerSquared - npcToTargetSquared × 0.25`.
 
-Current targets must be alive, in the same world, targetable and allowed by intent; Creative and spectator players are excluded. A visible valid target survives the ordinary aggro-distance test. An unseen revenge target survives while its aggressor entry remains unexpired; another unseen target must remain within `aggroRange`. Last-known position updates when a target changes or is visible. Hidden-target approach uses that stored block position in the current dimension, and holds position if it has none.
+Current targets must be alive, in the same world, targetable and allowed by intent; Creative and spectator players are excluded. New sensor acquisitions require visibility and respect failed-target suppression. Internal `NpcPursuitMemory` ends pursuit after 120 ticks (6 seconds) without sight or 100 ticks (5 seconds) without closing the best distance by more than 0.5 blocks. Visible engagement in attack range refreshes progress. The hard leash is twice the largest of `followRange`, `aggroRange` and `protectRange`. Failure cancels actions and movement, clears target memories and suppresses reacquisition for 200 ticks (10 seconds), retaining at most 8 rejected UUIDs. A fresh attack command or incoming hit permits another attempt. Visible targets refresh their last-known block position; hidden-target navigation searches to within 1 block of that position, refreshing its path every 10 controller ticks (0.5 seconds), independently of weapon range.
+
+Offensive `ATTACK` and `DEBUFF` actions require visibility at selection and throughout casting/execution; loss of sight ends the action. Escape and footwork start only against visible threats; losing sight stops ground repositioning. Hidden enemies are handled by bounded pursuit.
 
 ### Action selection and timing
 
@@ -63,7 +65,7 @@ An idle controller with no global cooldown evaluates each non-cooling action: me
 
 `NpcActionTiming.instant()` is `(0, 1, 0)`. Starting an action calls `onStart` immediately; execution begins on a later controller tick. The final casting tick changes phase and returns, so it does not trigger execution in the same tick. During execution, `onTrigger` runs once at the selected tick; ATTACK also reports an attack to the emotion manager. The per-action cooldown starts after that trigger. The global cooldown starts when the action finishes or is stopped. A stop before the trigger also starts its per-action cooldown, preventing repeated cancelled casts from retrying every tick.
 
-The controller captures a target UUID and live reference. While active it checks life, removal and world, tracks the target with bounded 15-degree body, head and pitch turning per tick, and runs the timeline. It does **not** re-run the active action’s `selectTarget`, `canStart`, range, visibility or score each execution tick. Without ranged tactics, if `interruptible()` is true and the global cooldown is clear, an eligible action with strictly higher priority may replace it at its permitted melee boundary. Equal priority never pre-empts. Blocking, explicit interruption and target loss stop even non-interruptible actions.
+The controller captures a target UUID and live reference. While active it checks life, removal and world, tracks the target with bounded 15-degree body, head and pitch turning per tick, and runs the timeline. It does **not** re-run the active action’s `selectTarget`, `canStart`, range or score each execution tick. Without ranged tactics, if `interruptible()` is true and the global cooldown is clear, an eligible action with strictly higher priority may replace it at its permitted melee boundary. Equal priority never pre-empts. Blocking, explicit interruption and target loss stop even non-interruptible actions.
 
 Navigation locking applies at start and during casting/execution. Movement locking zeroes forward/sideways inputs during execution; it is not a velocity reset. Stop reasons are `FINISHED`, `TARGET_LOST`, `INTERRUPTED` and `BLOCKED`. `onStop` receives the captured target, which may be null, then tracked combat state is cleared. For profiles without ranged tactics, a stop before triggering consumes the authored action cooldown; an already-applied cooldown is retained. These authored timers never delay baseline weapon attacks.
 
@@ -190,15 +192,21 @@ A positive quota deliberately requires melee; do not apply it to a ranged-only s
 
 Player hostility is counted before successful health damage: the ordinary damage path rejects invulnerability, non-positive amounts and friendly fire, then records the attempt before invincibility-frame and dodge checks. Avoided projectile pass-through records an attempt only when avoidance succeeds.
 
-For `CombatNpcEntity`, attempts from a living non-Creative/non-spectator, targetable player refresh a `600`-tick (30-second) memory. The current incoming amount selects the threshold applied to the cumulative attempt count:
+For `CombatNpcEntity`, attempts from a living non-Creative/non-spectator, targetable player refresh a `600`-tick (30-second) memory. The internal `PlayerRevengeMemory` adds pressure by potential damage:
 
-| Current potential damage | Required attempts |
+| Current potential damage | Added pressure |
 | --- | --- |
-| At most 2 | 5 |
-| Above 2 through 7 | 2 |
-| Above 7 | 1 |
+| At most 2 | 2 |
+| Above 2 through 7 | 5 |
+| Above 7 | 10 |
 
-Once unlocked, revenge stays unlocked until that player's memory expires. This is not a separate counter for each damage tier. The hostility map is transient. Trusted players are hidden by the NPC's normal target/attacker getters.
+The threshold is `10 + 2 × (favourLevel - minimumFavourLevel)`. The level is clamped to IsekaiCore's favour bounds, currently 0–11. Thus levels 0, 4, 8 and 10 require 10, 18, 26 and 30 pressure respectively. Maximum favour alone does not grant spouse immunity. See [favour and romance](/en/wiki/leveling/) for the player rules.
+
+Mixed damage accumulates pressure, capped at the maximum favour threshold. Repeated callbacks from one player in the same tick contribute only that tick's highest severity and keep the favour threshold captured by its first valid attempt. A later attempt uses the latest favour level, including any loss from previous health damage. Non-finite or non-positive amounts neither add pressure nor refresh expiry. The transient memory holds at most `6` players and evicts the least recently refreshed entry.
+
+Crossing the threshold immediately records the aggressor and requests a `REVENGE` target through the shared damage-aggressor path. Eligibility then remains latched until that player's memory expires; changing favour alone does not start or stop a fight. The NPC can retaliate against trusted unmarried players only after this threshold has been met. Ownership and team/follower protections still apply.
+
+The spouse UUID resolved by `NpcRelationships.isMarriedTo` is explicitly untargetable, regardless of favour. Being married to someone else does not protect an attacker. Target and attacker lookups suppress the spouse; the revenge record/query paths discard protected players' aggression memory. Offensive `ATTACK` and `DEBUFF` actions check targetability both during selection and each active tick, so a new marriage cancels an existing hostile cast. Support actions remain available. The threat sensor clears a hidden target's old brain memories on its next fast scan and clears the underlying entity target unconditionally.
 
 Outgoing player damage is restricted to the captured combat target, or a player on that target player's side. Without a captured target, the ordinary target must be a player and the same rule applies. Creative, spectator, dead and otherwise untargetable players fail. `NpcTargetDamageGuard` checks responsible NPC ownership from both attacker and direct source; this is additional to team friendly-fire protection.
 
@@ -298,7 +306,7 @@ Run `./gradlew.bat compileJava`. In game, verify saved attribute loading, persis
 3. Kill or remove the captured target, start item use, sleep, emote and apply goal-effect control during a windup. Check each stop path and absence of a stale dependency upswing.
 4. Move a custom action's target out of range or behind a wall after admission; verify its trigger implements the intended impact policy.
 5. Test assist/defend/passive modes, trusted players, faction allies and bystanders inside a melee arc. An attack against a monster must not damage an unrelated player.
-6. Test low-, medium- and high-damage player attempts, including dodged hits and expiry. Confirm no friendly-fire attempt increments hostility.
+6. Test damage bands at favour 0, 4, 8 and 10, including dodges, mixed hits, same-tick callbacks and expiry. Verify spouses never provoke revenge, including at low favour, while unrelated attackers still can. Marry during a hostile windup and check cancellation, queued melee/projectiles and subsequent support casts.
 7. Save during a cooldown, reorder actions without changing IDs, reload and confirm remaining cooldowns map correctly. Confirm no in-flight action resumes.
 8. Observe melee from a second client with base and alternate outfits. Check arm, item and body transforms without duplicate Gecko attack clips; separately verify a player morph keeps player-owned input.
 

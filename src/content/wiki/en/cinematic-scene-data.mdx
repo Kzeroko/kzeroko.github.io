@@ -3,7 +3,7 @@ title: "Cinematic Scene Data"
 description: "Define camera tracks, actor cues, world events and subtitles with the complete cinematic-scene JSON format."
 category: data
 order: 86
-updated: 2026-09-26
+updated: 2026-10-26
 ---
 
 A cinematic scene is a server-loaded timeline that combines camera motion, actor cues, world events and subtitles. Positions are relative to a supplied pivot, so the same scene can play at different locations without rewriting its coordinates.
@@ -34,6 +34,10 @@ This short fixed shot uses the same camera-node fields as the bundled `isekaiexp
 
 An empty object also parses, but supplies no camera pose. It still has default playback settings, so a successfully loaded file is not necessarily a useful shot.
 
+Once-only triggers consume their saved viewing after the scene finishes or the current audience accepts a skip. A disconnect, replacement or failed playback remains retryable. A successful start alone does not complete a quest; progression needs a corresponding story integration.
+
+After an already-started scene fails or is interrupted, leave the trigger volume before retrying; staying inside does not repeatedly restart it. This temporary restriction belongs only to the triggering player and is not a saved completion.
+
 ## Fields
 
 ### Root and playback
@@ -58,7 +62,7 @@ An empty object also parses, but supplies no camera pose. It still has default p
 | `lock_input` | `boolean` | true | Lock cinematic input and close other client screens while playing. |
 | `lock_movement` | `boolean` | true | Hold viewer movement except scripted local-player locomotion. |
 | `allow_esc_skip` | `boolean` | false | Permit viewer skip votes; all current viewers must vote. |
-| `fade_in_ticks` | `integer` | 10 | Entry fade duration in ticks; positive values delay local playback and advance its starting age. |
+| `fade_in_ticks` | `integer` | 10 | Reveal from preparation black after terrain is ready, in ticks (50 ms each), with a 200 ms minimum; playback begins at age zero. |
 | `fade_out_ticks` | `integer` | 10 | Exit fade duration in ticks. |
 | `blend_in_ticks` | `integer` | fade_in_ticks | Within a playback object, defaults to its entry fade. Without that object the blend default is 8. |
 | `blend_out_ticks` | `integer` | fade_out_ticks | Within a playback object, defaults to its exit fade. Without that object the blend default is 8. |
@@ -74,7 +78,7 @@ The supplied transform uses +X right, +Y up and −Z forward in the scene's refe
 | Field | Type | Default | Meaning and limits |
 | --- | --- | --- | --- |
 | `<actor-key>` | `object` | No custom actors | Trimmed, limited to 64 characters; letters, digits, underscore, hyphen, dot and colon survive. Other characters become collapsed underscores; empty becomes player. |
-| `selector` | `string` | triggering_player for player; nearest otherwise | triggering_player, nearest or nearest_type. Unknown value falls back to nearest. |
+| `selector` | `string` | triggering_player for player; nearest otherwise | triggering_player, nearest, nearest_type or personal_type. Unknown value falls back to nearest. |
 | `entity_type` | `string` | Absent | Optional entity type ID; applies to nearest searches. |
 | `radius` | `number` | 16 | Search-box half extent in blocks, at least 1 at resolution. The injected default player actor uses 0 and bypasses the search. |
 | `name` | `string` | Absent | Exact displayed-name match for nearest searches. |
@@ -82,7 +86,7 @@ The supplied transform uses +X right, +Y up and −Z forward in the scene's refe
 
 For `triggering_player`, the player wins before UUID and other filters. Otherwise a UUID-resolved living entity wins; if it cannot be found, nearest resolution continues. Both nearest selectors use the same axis-aligned search box and optional type/name filters, then choose the closest living, present candidate to the pivot. The box is not a spherical radius test. An explicit type filter excludes the triggering player from that search.
 
-Actor keys that normalise to the same text overwrite earlier keys. A supplied `player` definition is retained; only an absent key gets the default triggering-player definition. Unresolved custom actors are omitted at playback start.
+Actor keys that normalise to the same text overwrite earlier keys. A supplied `player` definition is retained; only an absent key gets the default triggering-player definition. Unresolved required actors reject playback startup. `personal_type` searches only entities owned by the triggering player, then applies the type and name filters. Other selectors also exclude entities private to another player, including an explicit UUID lookup.
 
 ### Camera tracks and nodes
 
@@ -107,7 +111,9 @@ The first table describes `camera` and its `track`; the second describes each `t
 | `look_at` | `target` | Absent | Resolved target overrides pitch/yaw. An unresolved target leaves authored rotation. |
 | `ease` | `string` | linear | Segment ending at this node uses this easing. |
 
-Native tracks interpolate position with the selected interpolation, pitch linearly, and yaw/roll by wrapped-angle interpolation. The destination node supplies easing. A destination look target takes precedence over the previous node's target; the target is not blended between actors.
+Native tracks interpolate position with the selected interpolation, pitch linearly, and yaw/roll by wrapped-angle interpolation. The destination node supplies easing. When either endpoint has a look target, both endpoint rotations are evaluated from the current camera position and interpolated with that easing. An unresolved target uses its endpoint’s authored rotation.
+
+Actor look targets use interpolated render positions. Before the first node and after the last node, the camera holds that endpoint. A `step` node makes a cut and separates neighbouring Catmull–Rom control points. The chapter scenes use two-node linear moves with a fixed field of view within each shot.
 
 Scene transport rebuilds the camera JSON. When a node has `look_at`, it writes that target and omits `rot`; the client therefore reparses the default rotation. Do not rely on authored roll or an authored fallback rotation surviving a targeted node through normal server playback. Untargeted nodes retain their rotation.
 
@@ -139,7 +145,7 @@ Object priority is walk target, then actor, then position. Actor targets use fee
 | `damping` | `number` | 2.2 | Shake decay exponent, clamped to 0.1–8; unused by distortion. |
 | `speed` | `number` | 1 | Distortion shader time multiplier; unused by shake. |
 
-Shake instances combine up to their strength cap; a new distortion replaces the current distortion. These are client screen effects, not changes to actor position. A late viewer starts only the remaining portion of an already-started effect, rather than replaying its full duration.
+Shake instances combine up to their strength cap; a new distortion replaces the current distortion. These are client screen effects, not changes to actor position. Viewers join only during terrain preparation; all admitted viewers start the timeline at age zero.
 
 ### Actor tracks
 
@@ -147,7 +153,7 @@ Shake instances combine up to their strength cap; a new distortion replaces the 
 | --- | --- | --- | --- |
 | `<actor-key>` | `array<object>` | No track | Normalised like actor keys. A missing resolved actor skips the track. |
 | `t / time` | `integer` | 0 | Shared non-negative tick position and alias rules. |
-| `type` | `string` | pose | pose, move_path, teleport, emoji, npc_body_emote or animation; unknown becomes pose. |
+| `type` | `string` | pose | pose, face, move_path, teleport, emoji, npc_body_emote or animation; unknown becomes pose. |
 | `duration` | `integer` | 0 | At least 0 ticks. Movement needs a positive duration; meaning for other cue types is listed below. |
 | `mode` | `string` | walk when absent | grounded, walk, sprint, teleport_interpolated or navigation. Unknown/blank becomes grounded, not walk. |
 | `pos` | `array<number>` | Absent | Exactly 3 local coordinates; pose without it keeps current position. |
@@ -161,15 +167,16 @@ Shake instances combine up to their strength cap; a new distortion replaces the 
 
 | Cue or mode | Playback behaviour |
 | --- | --- |
+| `face` | Turn smoothly toward `face` for `duration` ticks without changing position; use a positive duration. Player controls and model turn together. An active movement cue owns facing while travelling. |
 | `pose` / `teleport` | Discrete server position/yaw change. The default walk mode, and explicit grounded/sprint modes, fit the pose to nearby ground. |
-| `move_path` with `walk` / `sprint` | Collision-aware locomotion. Non-player actors move on the server; each player actor moves through its own client's movement input. |
-| `move_path` with `navigation` | Path-aware actors request navigation to the endpoint; other actors use interpolated placement. |
+| `move_path` with `walk` / `sprint` | NPCs use normal navigation through the ordered waypoints and their own walk/run animations. Other non-player actors use a server follower; each player uses its own client movement input. |
+| `move_path` with `navigation` | NPCs visit ordered waypoints; other path-aware actors request navigation to the endpoint, and remaining actors use interpolated placement. |
 | `move_path` with `grounded` / `teleport_interpolated` | Server interpolation along the authored path; grounded does not add collision-aware ground fitting to each interpolated step. |
 | `emoji` | Play the named sticker for the authored positive duration, otherwise the emoji system's default. |
-| `npc_body_emote` | Force the named body emote on a supported NPC; not a general player animation. |
+| `npc_body_emote` | Force a registered NPC body emote. The animation ID must use the isekaiexpansion namespace; its path selects the emote. An unavailable emote on a supported NPC fails playback. |
 | `animation` | NPC busy animation on the server; registered player animation on clients. For players, duration controls entry blend, clamped to 0–10 ticks, not clip length. |
 
-Walk/sprint needs a path with non-zero length. A single point, or `pos` alone, does not form a walk from the actor's current position. Movement does not snap an off-path actor to its first point; use an explicit pose when that cut is intended.
+Player and non-NPC walk/sprint followers need a path with non-zero length. NPC navigation also accepts a single point or `pos` as its destination. Movement does not snap an off-path actor to its first point; use an explicit pose when that cut is intended.
 
 | Gait rule | Value |
 | --- | --- |
@@ -178,17 +185,17 @@ Walk/sprint needs a path with non-zero length. A single point, or `pos` alone, d
 | Authored speed multiplier | 0.25–4 |
 | Accepted timing speed | 0.80–1.25 × the scaled nominal speed |
 
-Path length divided by duration determines the requested speed; outside that band it is clamped and the loader reports a timing warning. **The correction does not extend the cue window or scene length.** A blocked actor, off-path start or too-short duration can still leave the actor short of its destination.
+The player and non-NPC followers derive requested speed from path length divided by duration, clamp it to that band and report a timing warning when needed. NPC navigation multiplies the NPC’s configured walk/run navigation speed by the cue speed, using the same sprint compensation and arrival distance of 1.6 blocks as follower commands. It does not convert player blocks-per-tick into NPC speed. NPC scene paths require an exact navigation endpoint. A stalled mandatory route retries a bounded number of times, then teleports to the final authored destination only after checking safe footing and body clearance. The cue deadline uses the same recovery before later gestures. An unsafe destination fails the scene instead of granting arrival or story progress. **Neither route extends the cue window or scene length.** A blocked actor, off-path start or too-short duration can still leave the actor short of its destination.
 
-Movement cues run from their start through start plus duration, inclusive, when duration is positive. Overlapping cues are not rejected or merged; avoid giving the same actor competing movement instructions. Missing actors and missing animation IDs skip their action rather than rejecting the scene.
+Movement cues run from their start through start plus duration, inclusive, when duration is positive. Overlapping cues are not rejected or merged; avoid giving the same actor competing movement instructions. Required actors must resolve at startup. A missing general animation ID skips that action; an unavailable NPC body emote fails playback.
 
 ### World events
 
 | Field | Type | Default | Meaning and limits |
 | --- | --- | --- | --- |
 | `t / time` | `integer` | 0 | Shared non-negative tick position and alias rules. |
-| `type` | `string` | sound | sound, effek, particle, weather or time; unknown becomes sound. |
-| `id` | `string` | Absent | Sound/Effek/particle resource ID; those event types do nothing without it. |
+| `type` | `string` | sound | sound, effek, particle, weather, time or signal; unknown becomes sound. |
+| `id` | `string` | Absent | Sound/Effek/particle resource ID or signal identifier. Sound, Effek and particle do nothing without it; signal requires an ID. |
 | `pos` | `array<number>` | Pivot | Exactly 3 local coordinates for positioned events. |
 | `volume` | `number` | 1 | Sound volume, passed through. |
 | `pitch` | `number` | 1 | Sound pitch, passed through. |
@@ -204,6 +211,8 @@ Movement cues run from their start through start plus duration, inclusive, when 
 
 Events are server-side and fire once when due. Sounds and particles use world broadcasting, and weather/time alter the world rather than just viewers' presentation. Particle events support simple registered particle types without extra payload data; block/item-style particle parameters are not part of this format.
 
+`signal` invokes a registered server listener, without a world broadcast. Listener failure stops playback; an unregistered signal has no effect. Its ID does not grant quest progress by itself.
+
 ### Subtitles and easing
 
 | Field | Type | Default | Meaning and limits |
@@ -215,7 +224,7 @@ Events are server-side and fire once when due. Sounds and particles use world br
 | `chars_per_second` | `number` | 48 | Text reveal speed; non-positive shows the full line immediately. |
 | `color` | `integer / string` | 0 (inherit theme) | Integer ARGB or hexadecimal string with optional #. At most 6 hex digits gets opaque alpha; longer values cast to a 32-bit integer. |
 
-Only one subtitle is active at a time; a new cue replaces it. Text and speaker strings are resolved as translation keys, with literal strings remaining usable. The subtitle overlay can render while the ordinary HUD is hidden. A late viewer resumes an unexpired cue partway through its reveal.
+Only one subtitle is active at a time; a new cue replaces it. Text and speaker strings are resolved as translation keys, with literal strings remaining usable. The subtitle overlay can render while the ordinary HUD is hidden. No viewer joins after the prepared timeline has started.
 
 Easing names are `linear`, `step`, `ease_in_quad`, `ease_out_quad`, `ease_in_out_quad`, `ease_in_sine`, `ease_out_sine`, `ease_in_out_sine`, `ease_in_cubic`, `ease_out_cubic`, `ease_in_out_cubic`, `ease_in_back` and `ease_out_back`. Input is case-insensitive, trims whitespace and accepts hyphens/spaces as underscores; compact names such as `easeInOutQuad` are also recognised. Unknown names fall back to `linear`.
 

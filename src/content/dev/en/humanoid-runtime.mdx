@@ -3,7 +3,7 @@ title: "Humanoid saves, editor and paint runtime"
 description: "Creation scopes, profile persistence, compact packets, paint storage and diagnostic commands."
 category: systems
 order: 101
-updated: 2026-10-14
+updated: 2026-10-18
 ---
 
 Character creation, saved appearances and painting share server-authoritative appearance state. This reference covers their internal persistence, editor permissions and network contracts.
@@ -20,7 +20,7 @@ The player component holds a live profile, creation stage, revision and at most 
 
 Creation normally advances `BASE → TRAIT → COMPLETE`. The base step commits first; trait creation waits until origin selection is no longer pending. Full `CREATION` completes both steps. Explicit reset returns to `BASE`. Committing a noncreation scope does not advance the stage.
 
-Opening an editor replaces the player's grant with a fixed 15-minute expiry measured by the monotonic clock. Submission neither renews nor consumes it. Disconnect closes it. A grant permits its own scope; only `CREATION` permits every scope. Invalid scope ordinals decode as `WARDROBE`.
+Opening an editor replaces the player's grant with a 15-minute expiry measured by the monotonic clock. An expired grant for the exact mandatory creation step still owed is renewed on submission; other expired grants are rejected. Submission does not consume a grant. Disconnect closes it. A grant permits its own scope; only `CREATION` permits every scope. Invalid scope ordinals decode as `WARDROBE`.
 
 Every grant also carries a `HumanoidAccess`. Every path grants `PLAYER` except `/ise humanoid design`, which grants `DESIGNER`. Designer access is held per player in memory beyond the edit grant: it lasts until disconnect or until a `PLAYER` grant replaces it, and that replacement revalidates the stored profile before the editor opens. `sanitizeForPlayer` applies the held access to every validation, including login, data-pack reload, resync, saved-slot saves and submissions.
 
@@ -42,7 +42,7 @@ The client never chooses its access. The open packet carries it to shape the scr
 
 Within the slot kinds a scope owns, the merged references are replaced outright, so a slot that is empty in the source profile becomes empty. Slots of other kinds are never read from the submission. The cleared reference `isekaiexpansion:cleared`, which outfit overlays use to empty a slot, is not a catalogue part, so a submission carrying it is treated like any unknown reference. Sanitisation then refills origin traits and makes every [part chain](/en/dev/humanoid-parts/) whole or absent. Chapter visibility does not alter these server merge rules: wardrobe colour edits, for example, do not copy the palette.
 
-**Current access limitation:** `RequestHumanoidScreenPacket` routes a `CREATION` request through the owed-creation flow, but directly grants other requested scopes under `PLAYER` access without a permission or stage check; such a grant also ends designer access. Scopes constrain a submitted merge; they are not an access-control boundary for privileged editing. An invalid or expired submit only revalidates the existing profile; an unchanged profile need not produce a corrective sync.
+`RequestHumanoidScreenPacket` routes `CREATION`, `CREATION_BASE` and `CREATION_TRAIT` through `CharacterIntroduction.requestResume`: the client cannot request a later creation stage directly. Other requested scopes still receive `PLAYER` access directly, ending designer access. An invalid grant returns `EXPIRED`; an unavailable new name returns `NAME_UNAVAILABLE`. Both leave the draft open. An expired editor permits Escape so first-time creation can resume after the player exports the draft. Accepted submissions return `ACCEPTED`.
 
 The service resolves the actual origin, sanitises catalogue compatibility, removes unavailable parts and unknown paint references, and fills first-creation defaults. An empty catalogue preserves part references. Catalogue fallback may refill a mandatory slot after unavailable parts were removed; do not interpret the intermediate removal pass as a guarantee that every fallback meets an unlock condition. Direct internal assignment bypasses this pipeline.
 
@@ -50,13 +50,27 @@ The service resolves the actual origin, sanitises catalogue compatibility, remov
 
 Slots use indices 0–7. Saving pads gaps with the default profile; clearing replaces a slot with the default rather than removing its index. Save and clear requests do not require an editing grant. Applying a saved slot requires a full `CREATION` grant and commits through that scope, completing creation.
 
-The client retains the latest pending editor grant. It waits for 3 screen-free ticks before opening it. Held screens are keyed by `AFTER_CHARACTER_BASE` or `AFTER_CHARACTER_COMPLETE`; a ready held screen takes precedence over a pending grant. A held screen is released after 600 eligible polling ticks even if its gate remains unmet. An active screen pauses those polls, so this is not a wall-clock timeout. A 60-tick idle watchdog requests owed creation when appropriate; Fate UI resumption also waits for 60 quiet ticks.
+The client retains the latest pending editor grant and waits for 3 screen-free ticks before opening it. Held screens use `AFTER_CHARACTER_BASE` or `AFTER_CHARACTER_COMPLETE`; ready held screens take precedence. Gates never time out into a later step. Fate also waits for all required origin layers. Stale first-time grants are discarded. After 60 idle ticks (3 seconds), the watchdog checks whether setup is incomplete and requests server recovery; it also works after appearance reaches `COMPLETE` and after a dismissed fate editor. Origins' blank waiting screen is recovered after 100 ticks (5 seconds) without a reply. A screen the player is using pauses recovery.
 
-The ModernUI editor does not pause the world. First-time creation blocks normal closing. Its detached editing session has 48 undo states. Gender changes apply compatible defaults; changing a part resets its style and paint unless the part ID stays the same, while changing only style preserves paint. Choosing a chained part equips its whole chain, and replacing or removing a member removes the others. Confirm uploads locally available referenced paintings, sends the profile and closes immediately; it does not wait for server acknowledgement.
+The ModernUI editor does not pause the world. First-time creation with a valid grant blocks normal closing. Its detached editing session has 48 undo states. Gender changes apply compatible defaults; changing a part resets its style and paint unless the part ID stays the same, while changing only style preserves paint. Choosing a chained part equips its whole chain, and replacing or removing a member removes the others. Confirm uploads locally available referenced paintings and sends the profile with a request ID. The editor blocks input until the matching acknowledgement, then closes only on acceptance. Rejection or a 10-second response timeout retains the draft; late replies cannot close another submission or screen.
 
 The name browser selects translated full-name IDs and checks new choices against the server catalogue on submission. It creates at most 8 result controls. Compact reset controls restore numeric defaults, compatible parts, active colour channels or the blank account-name default, with undo/redo support. See [Naming API](/en/dev/naming/) for selection and persistence contracts.
 
 Preset gallery cards do not enforce preset unlock metadata. Part cards list only parts the session's access offers and use gender lock/origin, assets, requirements and, under `PLAYER` access, unlock checks; list parts styled for the character's gender or unisex first and preview a chained part with its whole chain; the client-side advancement check cannot establish a server advancement award. Server validation remains authoritative.
+
+### Recovery and protection
+
+`IntroductionStep.resolve` orders base appearance, missing origin layers, traits and fate. A completed appearance or fate never hides a missing layer. Protection reads this same unfinished-state decision; stale pending-selection bookkeeping does not protect an otherwise complete character. `OriginSelectionLifecycle.reconcile` clears records for removed, disabled or empty layers and settles a chosen layer whose completion callback was missed. Recovery preserves valid choices and uses Origins' chooser for the remaining enabled layers. The selection mixin no longer clears a chosen origin to bypass Origins' own selection checks.
+
+Recovery requests are limited to one per 1000 milliseconds per player and synchronise appearance, origin and fate state even when the server is already complete. Disconnect removes the throttle entry. Normal grants still handle transitions; recovery only fills interrupted handovers.
+
+### Local preset files
+
+`HumanoidPresetFiles` reads and writes only the current ZIP bundle format. `HumanoidPresetManifest` owns the versioned metadata and slot-to-paint bindings; `HumanoidPresetJson` validates bounded, strict UTF-8 JSON before the shared `HumanoidProfileJson` decoder. Archive entries are allowlisted, size/count bounded and CRC checked without extracting them. Paint blobs are decoded and content-ID verified before any cache installation. The complete schema and limits are in [preset data](/en/wiki/humanoid-presets/).
+
+`LocalHumanoidPresets` runs the native chooser and file work on the I/O executor. The chooser receives a directory string with a trailing separator and a separate `*.zip` filter; wildcards never pass through Windows `Path.resolve`. Validated imported blobs enter `ClientHumanoidPaintCache.putImported`, sharing network-arrival invalidation and disk caching. The preview then performs one scoped, undoable edit; confirmation uses the existing paint upload path. Export resolves every referenced paint first, fails explicitly when any is unavailable or too large, writes a temporary archive, then moves it to a unique final filename without replacing existing files. Windows reveals that file through Explorer. Chooser failures, invalid bundles and unavailable export paint have separate dossier messages. There is no raw-JSON player import fallback.
+
+`CharacterCreationSession.importProfile` retains the current origin, uses the same `Scope.merge` as server submissions and sanitises catalogue compatibility before recording one undo entry. Imported profiles cannot grant progression, select identity layers or bypass server part validation. Status export snapshots the player's actual appearance component on the Minecraft thread; editor export snapshots the working preview on the UI thread.
 
 ## Contracts
 
@@ -94,6 +108,8 @@ The shared codec starts with a version VarInt and a section byte. Section bits 1
 
 Component sync appends revision VarInt, creation-stage byte and an owner boolean after the profile. Only the owner receives the saved count and profiles. NPC profile tracking reuses the compact profile codec.
 
+The `submit_humanoid_profile` packet is request ID VarInt, scope byte and profile. `humanoid_profile_commit_result` returns request ID VarInt and result enum VarInt (`ACCEPTED`, `EXPIRED`, `NAME_UNAVAILABLE`). `open_introduction_fate` has no payload and queues server-approved fate recovery. Both peers must use this current protocol; there is no legacy decoder.
+
 ### Paint editor and blob format
 
 Paint is a transparent overlay on a part texture, composed after tint. It cannot add visible pixels outside the source art's alpha coverage. The editor copies existing paint or creates a canvas from the source texture, clamping each dimension to 256; unavailable dimensions use 64 × 64. Empty paint clears the reference. Nonempty paint is cached locally and referenced by content ID before upload.
@@ -108,7 +124,7 @@ Tools are brush, eraser, line, rectangle, ellipse, fill and picker. Canvas histo
 | Pixel payload | compressed bytes | none | Deflated big-endian ARGB ints; maximum accepted encoded blob size is 96 KiB. |
 | Content ID | string | none | First 32 hex characters of SHA-256 over raw pixel bytes only. Dimensions are not part of the hash. |
 
-The encoder itself does not enforce the encoded-size ceiling; wrapping/decoding does. Decode requires the expected decompressed byte count, but does not require inflater completion or reject every possible trailing byte. Equal flattened pixels with different dimensions can share an ID; the store keeps the first encoded blob for an existing ID.
+The encoder itself does not enforce the encoded-size ceiling; wrapping/decoding does. Decode requires the exact decompressed byte count, a completed deflate stream and no trailing compressed bytes. Equal flattened pixels with different dimensions can share an ID; the store keeps the first encoded blob for an existing ID.
 
 ### Paint transport and storage
 

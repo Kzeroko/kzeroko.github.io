@@ -3,10 +3,12 @@ title: "地下城运行时"
 description: "原生会话生命周期、结构放置、重启恢复、聚合 NBT 与内部扩展约定。"
 category: systems
 order: 174
-updated: 2026-10-04
+updated: 2026-11-01
 ---
 
 原生地下城运行时在服务端管理会话成员、实例放置、遭遇进度与临时强化。持久数据集中在一个聚合状态中，玩家组件和客户端界面只是它的运行时投影。
+
+地下城与行囊共用 `PerkSelectionUI` 的卡片、聚焦与选定动画。地下城适配器传入当前等级、稀有度颜色、倒计时与原有选择回调。
 
 ## 它做什么
 
@@ -44,9 +46,11 @@ updated: 2026-10-04
 
 离线参与者重连时不会补发完成记录。重连至已结束会话会清空临时组件并尝试返回、离开；重连至活动会话则恢复经过规范化的等级、HUD 与待选强化。断开连接会保存组件等级并清空镜像，但不会解除成员关系，也不会暂停截止时间。
 
+`DungeonMobDifficulty` 按属性 ID 合并定义默认值与条目覆盖。`configureHazardEntity` 在编写的 NBT 之后应用规则，使用从零开始的波次索引及登记参与者人数。缩放只修改一次基础值，保留生命比例。不可变的合并规则映射随遭遇快照保存。
+
 ### 死亡与虚空恢复
 
-`PlayerManagerDungeonRespawnMixin` 包装原版玩家重建过程。`DungeonRespawnController.prepare` 在死亡实体移除前保存原出生设置。对于 `MUST_COMPLETE`，它验证或恢复布局，并通过临时原版出生点提供会话内保存的坐标。包装器在 `finally` 中恢复旧玩家的原出生点；完成阶段也会恢复新玩家的设置。
+`PlayerManagerDungeonRespawnMixin` 包装原版玩家重建过程。`DungeonRespawnController.prepare` 在死亡实体移除前保存原出生设置。对于 `MUST_COMPLETE`，它验证或恢复布局，并通过临时原版出生点提供会话内保存的坐标。包装器在 `finally` 中恢复旧玩家的原出生点；完成阶段也会恢复新玩家的设置。副本准备之前先验证家园重生权限。完成之后，`StructureSpaceAPI.onRespawnPointChanged`刷新新玩家的家园到期与访问订阅；临时副本位置不会覆盖保存的重生历史。
 
 原版注册新玩家后，控制器强制校正到精确目标。同世界偏差的平方距离大于 `1.0E-6` 时，通过网络传送校正；维度错误时使用 Fabric 传送。随后清空速度与下落距离，并恢复会话组件、HUD 与待选强化。准备或执行目标失败时，会话失败，刚重生的玩家保留在原版重生结果处。
 
@@ -62,13 +66,13 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 
 ### 聚合 NBT
 
-主世界文件为 `data/isekaiexpansion/dungeon/runtime_v2.dat`，通过 `IsekaiPersistData` 打开。不会读取或迁移以前的拆分存储文件。下表描述该状态内部的载荷；方块实体与物品 NBT 另见编写页面。
+主世界文件为 `data/isekaiexpansion/dungeon/runtime_v3.dat`，通过 `IsekaiPersistData` 打开。不会读取或迁移以前的拆分存储文件。下表描述该状态内部的载荷；方块实体与物品 NBT 另见编写页面。
 
 ### 聚合状态与分配
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `Version` | `int` | 2 | 必须等于 2；缺失或其他值会记录警告并丢弃整个聚合状态。 |
+| `Version` | `int` | 3 | 必须等于 3；缺失或其他值会记录警告并丢弃整个聚合状态。 |
 | `Allocations` | `list<compound>` | [] | 实体入口到固定槽位的映射；无效条目记录错误后跳过。 |
 | `Allocations[].Dimension` | `string` | 必填 | 入口世界标识符；无效时跳过该分配。 |
 | `Allocations[].Pos` | `long` | 0 | 压缩的入口方块坐标。 |
@@ -113,6 +117,8 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 | `Participants[].Powerups[].Id` | `string` | 正等级时必填 | 有效强化标识符；未注册的身份仍保留，恢复组件时再过滤。 |
 | `Participants[].Powerups[].Level` | `int` | 0 | 忽略非正数；组件恢复时钳制到注册的最高等级。 |
 | `Participants[].Offer` | `list<string>` | [] | 有效标识符；按顺序去重，最多 3 项。无效标识符会拒绝会话。 |
+| `Participants[].ProcReadyAt` | `compound<long>` | {} | 强化 ID 到触发冷却结束时的主世界绝对游戏刻。 |
+| `Participants[].ProcCounters` | `compound<int>` | {} | 强化 ID 到命中计数；加载的负值钳制到 0。 |
 | `Hazards[].Id` | `UUID int array` | 必填 | 危险遭遇 UUID。 |
 | `Hazards[].Dimension` | `string` | 必填 | 危险遭遇世界标识符。 |
 | `Hazards[].X, Hazards[].Y, Hazards[].Z` | `double` | 0 | 传送门锚点；此读取器没有显式有限数值检查。 |
@@ -128,6 +134,7 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 | `Hazards[].Waves[].Entries[].Delay` | `int` | 0 | 钳制到 0–12000 刻。 |
 | `Hazards[].Waves[].Entries[].X, Hazards[].Waves[].Entries[].Y, Hazards[].Waves[].Entries[].Z` | `double` | 0 | 相对危险遭遇锚点的生成偏移。 |
 | `Hazards[].Waves[].Entries[].EntityNbt` | `compound` | {} | 容器类型错误或缺失时为空；非空复合标签会被复制。 |
+| `Hazards[].Waves[].Entries[].MobDifficulty` | `compound` | {} | 属性 ID 到合并规则复合标签。可选 `Base` 缺失时使用实体基础值；`Add`、`PerWave`、`PerExtraPlayer` 默认 0，`Multiply` 显式写入。规则数值均为 double，有限且位于 ±1000000 内。 |
 
 参与者到会话的索引与下一个槽位计数在加载时重建，不参与序列化。加载器验证分配与会话的对应关系，拒绝重复会话 ID；同一参与者出现在多个会话时，优先保留 `StartedAt` 最新的成员关系，删除旧关系并标记修复后的状态为脏。开始时间相同时遵循底层稳定迭代顺序。
 
@@ -158,9 +165,9 @@ HUD 处理与强化界面打开调度到客户端线程；ModernUI 视图修改�
 
 定义引用代码注册的 `DungeonRoguePowerup` 实现。在公共初始化阶段通过 `DungeonRoguePowerupRegistry.register` 注册；空值、展示 ID 不匹配和重复 ID 均被拒绝。`DungeonPowerupProgression.unique()` 只有一级，`stackable(maxLevel)` 至少要求 `2` 级。恢复时，已知 ID 的等级钳制到注册范围，未知 ID 不进入临时组件。
 
-实现 `onGranted`、`onEvent` 与 `onRemoved` 时，应遵守其生命周期。授予先持久保存提升后的等级，再调用 `onGranted`；只有成功返回后才清空待选项。因此，钩子抛出异常可能留下部分生效的状态。重连和重生恢复等级时不重放 `onGranted`；断开连接清空镜像时不调用 `onRemoved`。不要将这些钩子当作保证对称执行的资源获取与释放配对。
+实现 `onGranted`、`onRestored`、`onEvent` 与 `onRemoved` 时区分各自生命周期。授予先持久保存提升后的等级，再执行 `onGranted`；恢复调用 `onRestored`，不重放一次性奖励。澄明心境使用固定 UUID 的临时修饰符，授予／恢复时替换，离开时移除。断开连接清空组件镜像时不调用 `onRemoved`。这些钩子不是事务回滚边界。
 
-事件包括实际承受或造成伤害、归功于玩家的敌人击败，以及 IsekaiCore 秒间隔事件。派发要求成员关系活动且玩家位于正确维度。内置效果与池字段见[地下城数据](/zh-cn/wiki/dungeon-data/)。
+`DungeonDamageMixin` 同时观察 `LivingEntity.applyDamage` 及覆盖它的 `PlayerEntity.applyDamage`，只派发正数生命／吸收损失；格挡或无敌命中不触发。旧 Core 事件订阅已移除，因为该钩子未覆盖玩家实现。组件内的 `try/finally` 派发保护阻止伤害递归触发。击败敌人和每秒事件保持独立。全部事件要求玩家仍为活动成员且位于会话维度；冷却与计数归持久参与者状态所有。10 项强化见[地下城数据](/zh-cn/wiki/dungeon-data/)。
 
 脚本动作词汇由枚举和 switch 定义，不是可注册的解析器表。新增动作必须同时修改解析器、记录与运行时，并更新两种语言的参考文档。新增危险遭遇副作用还需处理保存与重启；单个活动实体 UUID 不能单独充当持久遭遇的权威状态。
 
@@ -197,3 +204,5 @@ HUD 处理与强化界面打开调度到客户端线程；ModernUI 视图修改�
 - [任务运行时](/zh-cn/dev/quest-system/)——完成记录派发。
 - [NPC 随从](/zh-cn/dev/npc-followers/)——队伍转移与到达点放置。
 
+
+入口按传送门着色，返回使用金色；画面实现见[传送画面表现](/zh-cn/dev/teleport-presentation/)。

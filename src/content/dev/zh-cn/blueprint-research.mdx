@@ -3,7 +3,7 @@ title: "蓝图研究与铁匠委托"
 description: "物品研究状态、服务端誊录校验、托管存档与村民实际劳动。"
 category: systems
 order: 50
-updated: 2026-09-19
+updated: 2026-10-31
 ---
 
 研究进度使用物品 NBT，铁匠委托使用全服托管账本。`item.blueprint` 下的研究代码与 `internal.blacksmith` 下的委托代码属于实现层；公开的村民集成门面是 `api.blacksmith.BlacksmithAPI`。
@@ -40,9 +40,11 @@ updated: 2026-09-19
 
 `revealedRecipe` 使用保存的 Revealed 标志与 Recipe 缓存，不单独查询当前定义。打开研究界面和委托报价前会规范化；锻造台的配方访问方法本身不会执行这一步。
 
+绑定要求砧尚未完成、处于`BLUEPRINT`模式，且没有保存的图纸或锁定配方。正在强化或拆解的批次不接受绑定。
+
 ### 快照与客户端界面
 
-`ResearchSystem.init()` 只注册一次重载监听。数据包内容同步与成功重载会发送 `BlueprintCatalogPacket`；服务端停止时清空知识和蓝图注册表。目录包含创造模式变体所需的显示数据，不包含可变研究进度。
+`ResearchSystem.init()` 只注册一次重载监听。数据包内容同步与成功重载会发送 `BlueprintCatalogPacket`；服务端停止时清空知识和蓝图注册表。目录包含创造模式变体所需的显示数据，不包含可变研究进度。接收器会刷新创造物品组。`createCreative` 生成名称各异的已揭示蓝图；规范化时，已揭示蓝图会补齐已完成要求。
 
 `BlueprintScreenPacket` 提供要求、当前证据、配方步骤及产物快照。未揭示图纸同样收到配方信息，因此界面的揭示状态不能作为保密边界。上限为 2048 个目录条目、32 项要求、32 个步骤及每步 64 项材料；翻译键限 256 字符，学科限 64 字符。JSON 加载器不执行这些解码上限。
 

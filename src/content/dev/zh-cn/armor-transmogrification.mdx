@@ -1,0 +1,50 @@
+---
+title: "护甲外观渲染"
+description: "基于Trinkets的幻化存储、限定绘制范围的装备读取和共用护甲侧栏。"
+category: client
+order: 186
+updated: 2026-10-22
+---
+
+护甲外观属于内部客户端渲染系统，物品保存在Trinkets背包中。玩家操作与隐藏外观的合成配方见[护甲幻化](/zh-cn/wiki/armor-transmogrification/)。
+
+## 它做什么
+
+`ArmorTransmog`注册`isekaiexpansion:armor_appearance`判定。普通`ArmorItem`只能放入对应部位；`isekaiexpansion:veilglass_seal`可以放入任意幻化槽。仅接受索引0。
+
+| 分组 | 槽名 | 最大堆叠 |
+| --- | --- | --- |
+| `head` | `transmog` | 1 |
+| `chest` | `transmog` | 1 |
+| `legs` | `transmog` | 1 |
+| `feet` | `transmog` | 1 |
+
+## 运行时模型
+
+Trinkets负责背包、存档格式、死亡规则与同步。系统没有额外的外观组件或自定义数据包。槽位定义禁止快速移动插入，并采用默认掉落规则。
+
+`ArmorAppearance`在每次玩家绘制开始时解析四件幻化物品，并用线程局部帧限定装备读取的替换范围。嵌套绘制在`finally`中恢复上一帧。`PlayerAppearanceMixin`只在这个范围内替换`getEquippedStack`与`getArmorItems`的结果。空幻化槽保留真实装备，封印返回空的渲染物品；实际背包从未被替换。
+
+范围覆盖`LivingEntityRenderer.render`和Punchy第一人称绘制入口。原版护甲层及Fabric自定义渲染器沿正常流程取得幻化物品。GeckoLib 4.8.4的护甲渲染器接收该物品和选定装备部位。直接读取原始背包、或在这些范围外绘制的渲染器，需要单独接入限定范围的适配。
+
+## 约定
+
+幻化槽不得提供功能效果。`CosmeticComponentMixin`将它们排除在`getEquipped`与`isEquipped`之外。Trinkets逐槽遍历时，限定范围的无效果饰品会屏蔽物品自定义tick、穿戴及脱下回调；属性桥为这些槽返回空修饰表。保存、同步和背包遍历仍保留幻化物品。
+
+`TransmogPanel`同时展开四行，幻化槽排在功能饰品之前，边界延伸到最长一行。是否继续展开由实际槽位的悬停判定决定。创造模式背包从当前悬停的护甲列旁展开。Trinkets当前分组仍为`head`、`chest`、`legs`和`feet`，沿用IsekaiTweaks的`REI_BLACKLISTED_TRINKET_SLOTS`联动。
+
+槽框采样`minecraft:textures/gui/container/inventory.png`，占位图标使用原版护甲图标，因此以资源包贴图为准。侧栏不会新增装备属性或独立的渲染模型。
+
+## 扩展
+
+物品准入集中在`ArmorTransmog`，绘制替换集中在`ArmorAppearance`。两者都是内部类型，不是公共接口。新增非护甲穿戴物时，应明确它的渲染约定，不要直接允许所有饰品进入幻化槽。
+
+## 验证
+
+运行`./gradlew.bat compileJava processResources`。在生存与创造模式背包中，分别从每个护甲入口展开侧栏，经过全部四个幻化行和最长饰品行，再从空白处移出。检查配方书位置、REI隐藏、拖动物品和替换原版槽框的资源包。
+
+检查皮革染色、纹饰、附魔光效、GeckoLib胸甲和Punchy袖口。比较放入前后的属性，重新登录、切换维度，并分别测试开启和关闭死亡不掉落。绘制抛出异常后也必须恢复读取范围。绕过标准装备读取的第三方渲染器需要单独进行游戏内兼容性检查。
+
+## 相关文档
+
+[护甲幻化](/zh-cn/wiki/armor-transmogrification/) · [装备目录](/zh-cn/dev/equipment-catalog/)

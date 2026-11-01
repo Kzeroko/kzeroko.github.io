@@ -3,7 +3,7 @@ title: "Blueprint research and commissions"
 description: "Item-owned research, authoritative transcription, escrow persistence and attended villager labour."
 category: systems
 order: 50
-updated: 2026-09-19
+updated: 2026-10-31
 ---
 
 Research uses item NBT; blacksmith commissions use a server-wide escrow ledger. The research implementation under `item.blueprint` and the commission implementation under `internal.blacksmith` are implementation surfaces. The public villager integration facade is `api.blacksmith.BlacksmithAPI`.
@@ -40,9 +40,11 @@ Binding replaces the whole research compound. Normalisation rebinds a mismatched
 
 `revealedRecipe` trusts the stored Revealed flag and cached Recipe. It does not independently resolve the current definition. Research opening and commission quoting normalise first; the anvil's recipe accessor alone does not perform that refresh.
 
+Binding requires an unfinished anvil in `BLUEPRINT` mode, with neither a stored blueprint nor a locked recipe. Active smithing and scrap batches reject binding.
+
 ### Snapshots and client UI
 
-`ResearchSystem.init()` registers the reload listener once. Data-pack content sync and successful reload send `BlueprintCatalogPacket`; server stop clears knowledge and blueprint registries. The catalogue contains display data for creative variants, not mutable research progress.
+`ResearchSystem.init()` registers the reload listener once. Data-pack content sync and successful reload send `BlueprintCatalogPacket`; server stop clears knowledge and blueprint registries. The catalogue contains display data for creative variants, not mutable research progress. The receive handler refreshes the creative group. `createCreative` creates revealed plans with distinct names; normalisation fills completed requirements for an already revealed plan.
 
 `BlueprintScreenPacket` carries a view of requirements, selected evidence, recipe steps and output. Recipe information is included even for unrevealed plans, so the UI's reveal state is not a secrecy boundary. Limits are 2048 catalogue entries, 32 requirements, 32 steps and 64 ingredients per step; keys use 256 characters and disciplines 64. Decode limits are not enforced by the JSON loader.
 

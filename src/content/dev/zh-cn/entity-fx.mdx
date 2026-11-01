@@ -3,7 +3,7 @@ title: "实体特效"
 description: "死亡、传送与重生如何用 particlize 播放替代原版表现：解析顺序、时序，以及怎么注册自己的策略。"
 category: client
 order: 20
-updated: 2026-09-18
+updated: 2026-10-22
 tagline: "实体死掉、离开、回来时，到底播什么。"
 tags: ['特效', 'particlize', '死亡', '传送']
 ---
@@ -55,7 +55,7 @@ tags: ['特效', 'particlize', '死亡', '传送']
 
 ### 传送的时序
 
-`TeleportFxSequence.beginTransfer` 同时启动三样东西：源点一个静态 Effekseer 发射器、目标点一个，以及挂在实体上的一次分解。如果是玩家，还会额外发一次传送畸变。
+`TeleportFxSequence.beginTransfer` 同时启动三样东西：源点一个静态 Effekseer 发射器、目标点一个，以及挂在实体上的一次分解。如果是玩家，`TeleportUtil` 还会用 `TeleportScreenAPI.gather` 通知仪式开始，用 `TeleportScreenAPI.cross` 通知移动本身，见[传送画面表现](/zh-cn/dev/teleport-presentation/)。
 
 起手的长度不是拍脑袋定的。Effekseer 资源在第 65 帧交接实体，`FxSyncUtil.effekFrameToTicks` 按 60 FPS 的资源和 20 TPS 的服务端换算并向上取整，得到 22 刻。`transferDelayTicks()` 把这个值暴露出去，让真正执行转移的调用方等得和美术做的一样长。
 

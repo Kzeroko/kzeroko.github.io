@@ -1,0 +1,30 @@
+---
+title: "Party Payments"
+description: "Use personal currency first and party savings to cover a shortfall."
+category: world
+order: 146
+updated: 2026-10-28
+---
+
+IsekaiTweaks connects your party treasury to IsekaiExpansion’s Numismatic payments when Open Parties and Claims is installed. Payments use your inventory coins, then your wallet and finally your current party’s savings for any shortfall.
+
+## Spending shared savings
+
+| Situation | Result |
+| --- | --- |
+| Personal funds cover the cost | The treasury stays untouched. |
+| Personal funds fall short and savings cover the rest | Your personal funds are spent first; savings pay only the shortfall. |
+| Combined funds fall short | Payment fails before either balance changes. |
+| No party | Payment uses personal funds only. |
+
+Any current party member can use this payment path. After a successful treasury debit, other online members receive a message naming the spender, the amount taken from savings and the remaining treasury balance. The spender does not receive that party notice. Offline members receive no queued notice.
+
+## Donations and balances
+
+Donations require enough personal currency for the full amount. Party savings cannot fund a donation back into the treasury. Your personal purse and personal balance displays remain separate from party savings.
+
+The bridge covers payments made through the shared Isekai payment service, including merchant purchases, blacksmith commissions and structure-space acquisition. A service’s access and ownership rules still apply. Unrelated third-party payment paths are outside this bridge.
+
+## Related
+
+See [Trading](/en/wiki/trading/), [Blacksmith commissions](/en/wiki/blacksmith-commissions/), [My home](/en/wiki/my-home/) and the [payment integration contract](/en/dev/party-payments/).

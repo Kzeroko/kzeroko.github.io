@@ -3,7 +3,7 @@ title: "Progression graph data"
 description: "Identity graph fields, prerequisites, costs, validation and reload behaviour."
 category: data
 order: 135
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 A progression graph maps identities in one Origins layer to stable nodes and directed prerequisites. It controls which changes a player can unlock and return to; node position and rank are presentation fields.
@@ -15,6 +15,20 @@ Use `data/<namespace>/progression_graphs/<path>.json`; the resource ID is `<name
 Across different graph IDs, the same target may occur only once per layer. Graphs are processed by lexicographically sorted ID; the later conflicting graph is rejected in full. The same target in different layers does not collide.
 
 The bundled files are `isekaiexpansion:origin`, `isekaiexpansion:class` and `isekaiexpansion:profession`. To modify a bundled branch, replace its graph file. Adding another file containing the same layer/target creates an ownership conflict.
+
+### Bundled dragon evolutions
+
+All seven evolved dragon nodes in `isekaiexpansion:origin` require player level 100 and consume the following materials on first acquisition. Returning to an already acquired node does not repeat these costs. The mod defines no acquisition source for these materials.
+
+| Target | Material | Count |
+| --- | --- | --- |
+| `isekaiorigins:stegonaut` | Worldspine Scute · `isekaiexpansion:worldspine_scute` | 1 |
+| `isekaiorigins:cindervane` | Caldera Wingheart · `isekaiexpansion:caldera_wingheart` | 1 |
+| `isekaiorigins:varasuchus` | Riftfold Marrow · `isekaiexpansion:riftfold_marrow` | 1 |
+| `isekaiorigins:volitans` | Venomcrown Gland · `isekaiexpansion:venomcrown_gland` | 1 |
+| `isekaiorigins:atroxiia` | Abyssal Lance Fang · `isekaiexpansion:abyssal_lance_fang` | 2 |
+| `isekaiorigins:ignivorus` | Inferno Sovereign Heart · `isekaiexpansion:inferno_sovereign_heart` | 3 |
+| `isekaiorigins:raevyx` | Tempest Sovereign Crown · `isekaiexpansion:tempest_sovereign_crown` | 3 |
 
 ## Minimal example
 
@@ -57,7 +71,7 @@ This is the bundled race graph's base dragon node reduced to required fields. It
 | `nodes[].rank` | `string` | `"base"` | Presentation label; blank also becomes `base`. Keep within 64 characters. Uses `screen.isekaiexpansion.progression.rank.<lowercase rank>` when translated, otherwise readable text. |
 | `nodes[].position` | `array<number>` | required | Exactly 2 finite coordinates `[x, y]`, each −4–4. Positive x is right, positive y is down. Independent of prerequisites. |
 | `nodes[].hold_ticks` | `integer` | `30` | Client confirmation hold: 10–200 ticks (0.5–10 seconds); default 30 ticks (1.5 seconds). Rejected outside range, not clamped. |
-| `nodes[].icon` | `identifier` | `null` | Texture resource; absence draws the portrait fallback. Syntax checked at load, texture existence is not. Use the full `textures/...png` path. |
+| `nodes[].icon` | `identifier` | `null` | Texture resource. Art that reaches its square's edge is cropped by the round frame; art whose outermost pixels are at least 92% transparent is drawn whole and smaller. Absent or missing art shows an arcane seal in the frame. Syntax checked at load, texture existence is not. Use the full `textures/...png` path. |
 | `nodes[].name` | `string` | `""` | Translation key overriding the Origin name; blank uses its name, or target ID if unresolved. Network limit 256 characters. |
 | `nodes[].description` | `string` | `""` | Translation key overriding the Origin description; blank uses that description or the missing-description text. Network limit 256 characters. |
 | `nodes[].requirements` | `array<object>` | `[]` | All conditions must pass on first unlock. Empty has no extra conditions; at most 16 for network compatibility. |

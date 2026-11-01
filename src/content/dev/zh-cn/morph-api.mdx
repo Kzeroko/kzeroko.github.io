@@ -3,10 +3,10 @@ title: "变身服务与扩展接口"
 description: "启动形态，注册能力、形态技能、tick、移动、乘坐处理器和变体。"
 category: api
 order: 115
-updated: 2026-09-30
+updated: 2026-10-25
 ---
 
-变身包在 `net.kzeroko.isekaiexpansion.api.morph` 下公开服务端服务及注册接口。现有入口名为 `MorphService`，并非仓库标准的 `MorphAPI` 门面，部分公开上下文还暴露内部类型。应将这些耦合视为当前实现约定，不代表所有内部辅助类型都稳定。
+变身包在 `net.kzeroko.isekaiexpansion.api.morph` 下提供服务端服务及注册接口。`MorphAPI`负责直接进入初始形态及按来源清理；普通授予仍使用 `MorphService` 和 `MorphFormRequest`。部分现有上下文暴露内部类型，仍属于实现约定。
 
 ## 入口
 
@@ -68,6 +68,10 @@ void registerFormSkill(EntityType<? extends LivingEntity> formType) {
 ```
 
 这只创建形态与动作处理器，不注册能力执行。模组触发注册表还需用 `MorphFormTriggerableSkill(actionId)` 桥接执行 ID；该实现类型位于 `origins.skill.handles.origin`。为玩家持有的普通能力配置对应形态的 `morph_able` 规则。技能栏动作独立于鼠标主副槽位。
+
+### 初始形态
+
+`MorphAPI.startInitial(player, form, source)`在服务端线程直接进入活动形态，不播放进入过渡。形态不可用或已有另一变身时拒绝；重复相同形态及来源会成功，不会替换它。`MorphAPI.endInitial(player, source)`只结束该来源的变身。两者均拒绝跨线程调用。[开场章节](/zh-cn/dev/opening-chapter/)用它显示肉体构筑前的灵魂光球。
 
 ## 方法一览
 

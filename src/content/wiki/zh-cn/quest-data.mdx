@@ -3,7 +3,7 @@ title: "任务数据"
 description: "配置任务标识、前置任务、领取条件与结算冷却。"
 category: data
 order: 90
-updated: 2026-09-24
+updated: 2026-10-25
 ---
 
 任务定义将目标、奖励和玩家或队伍的领取规则组合在一起。任务目录整体校验后才会替换：定义或前置关系图出错时，系统保留上一版目录。
@@ -20,6 +20,7 @@ updated: 2026-09-24
 
 ```json
 {
+  "scope": "personal",
   "tier": "misc",
   "prerequisites": [],
   "objectives": [
@@ -41,38 +42,43 @@ updated: 2026-09-24
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
 | `id` | `identifier` | 文件资源 ID | 改写任务标识；标识语法错误时拒绝定义。 |
+| `scope` | `string` | 必填 | personal 或 team，去除首尾空白并忽略大小写。缺失、空白或未知值拒绝；bounty 必须为 team。 |
 | `tier` | `string` | 必填 | 选择下表中的任务层级；空白或未知值被拒绝。 |
-| `chapter` | `identifier` | misc 与 bounty 为 isekaiexpansion:side_stories；其余为 isekaiexpansion:prologue | 分组标识，去除首尾空白；空值被拒绝。省略命名空间时使用 isekaiexpansion，不检查独立章节注册。 |
+| `chapter` | `identifier` | misc、bounty 与 side_story 为 isekaiexpansion:side_stories；其余为 isekaiexpansion:prologue | 分组标识，去除首尾空白；空值被拒绝。省略命名空间时使用 isekaiexpansion，不检查独立章节注册。 |
 | `prerequisites` | `array<object>` | 必填 | 所列完成要求必须全部满足；空数组表示没有前置任务。 |
 | `conditions` | `object` | 无额外领取限制 | 容纳 pick；容器类型错误时拒绝。 |
 | `conditions.pick` | `object / array<object>` | 恒真 | 领取时计算的通用条件树；数组表示所有子条件同时满足。 |
 | `complete_cooldown` | `array<object>` | [] | 下文的结算冷却规则；空数组不施加这两类限制。 |
 | `objectives` | `array<object>` | 必填 | 非空目标列表，必须完成全部目标。 |
 | `rewards` | `array<object>` | 必填 | 按顺序执行的奖励列表；空数组不发奖，允许重复条目。 |
-| `client_visible` | `boolean` | misc 与 bounty 为 true；其余为 false | 常规客户端同步包含该定义及其档案状态；不阻止服务端激活任务。 |
+| `client_visible` | `boolean` | misc、bounty 与 side_story 为 true；其余为 false | 常规客户端同步包含该定义及其档案状态；不阻止服务端激活任务。 |
 | `misc_picker_weight` | `integer` | 1 | 正整数相对抽取权重。非 misc 层级只要出现此字段就被拒绝，即使值为 1。 |
 | `misc_pools` | `array<string>` | misc 为 [default]；其余为 [] | 仅限 misc 的任务池。空数组或全空白条目变为 default；重复项合并，未知名称被拒绝。 |
 | `bounty` | `object` | bounty 必填；其余不填写 | 实体委托元数据，见[悬赏数据](/zh-cn/wiki/bounty-data/)；其他层级填写会被拒绝。 |
-| `mainstory_progress` | `object` | 不限制整数范围 | 仅限主线层级；非主线层级出现此字段即被拒绝。 |
-| `mainstory_progress.min` | `integer` | -2147483648 | 领取者剧情进度的下界，包含边界。 |
-| `mainstory_progress.max` | `integer` | 2147483647 | 包含边界的上界；小于 min 时拒绝。 |
+| `story_order` | `integer` | `0` | 主线按此值升序，再按任务 ID 排序；其他层级使用此字段会被拒绝。它不代表玩家保存的剧情进度。 |
+| `story_requirements` | `object` | `{}` | 检查领取者的具名剧情里程碑，所有层级均可使用。出现未知子字段会拒绝本次重载。 |
+| `story_requirements.requires` | `array<identifier>` | `[]` | 必须全部已记录。最多 64 个不重复的显式命名空间 ID，每个至多 256 字符；格式错误或重复会拒绝重载。 |
+| `story_requirements.excludes` | `array<identifier>` | `[]` | 必须全部尚未记录。限制同上，与 requires 重叠时拒绝。 |
 
 | 层级常量 | 可用 JSON 名称 | 选择规则 |
 | --- | --- | --- |
 | `MAINSTORY` | mainstory, main_story | 一次性任务：有过完成或失败记录后均不可重新领取。 |
 | `IMPORTANT_MAINSTORY` | important_mainstory, important_main_story | 同样使用一次性规则和剧情进度过滤。 |
+| `SIDE_STORY` | side_story | 一次性剧情支线；由剧情对话接受，不进入自动主线或随机杂项任务池。 |
 | `MISC` | misc, misc_quest, misc_quests | 按任务池加权抽取；成功完成会解锁重复领取。 |
 | `BOUNTY` | bounty | 告示板加权张贴；经接待员确认的有效契约授权推进，签发方接待员办理结算；纸质副本可缺失。 |
 
 层级与任务池名称去除首尾空白、忽略大小写，并将空格和连字符转为下划线。任务池常量为 `DEFAULT`、`TOWN`、`COMBAT`、`DEBUG`、`ADVANCEMENT`、`CRAFTING`、`FORGERY`、`ALCHEMY`；对应 JSON 名称为 `default`、`town`、`combat`、`debug`、`advancement`、`crafting`、`forgery`、`alchemy`。
 
-常规领取路径只允许未组队玩家或队长操作。已激活任务和未满足的前置要求会阻止领取，之后还要检查冷却和领取条件。主线按剧情进度下界、任务 ID 排序，选择首个符合条件的定义。杂项任务在指定池及可选章节的合格候选中按相对权重抽取；权重不能绕过资格检查。已完成的 misc 任务还必须保持重复领取解锁状态。
+已移除的 `mainstory_progress` 字段会被拒绝，不提供别名或转换。里程碑始终属于个人，即使任务使用团队档案，也检查实际领取者的里程碑。
+
+个人任务只属于一名玩家，组队期间也可独立领取。团队任务使用当前队伍档案，仍要求未组队或担任队长才能领取。加入、退出或切换团队不会把个人进度复制到共享档案。已激活任务和未满足的前置要求会阻止领取，之后还要检查冷却和领取条件。主线按 `story_order`、任务 ID 排序，选择首个符合条件的定义。杂项任务在指定池及可选章节的合格候选中按相对权重抽取；权重不能绕过资格检查。已完成的 misc 任务还必须保持重复领取解锁状态。
 
 ### 前置任务、目标与奖励
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `prerequisites[].quest` | `identifier` | 必填 | 同一成功加载目录中的其他任务。自引用、重复引用、目标缺失或环路均拒绝重载。 |
+| `prerequisites[].quest` | `identifier` | 必填 | 同一成功加载目录中的其他任务。自引用、重复引用、目标缺失、环路或归属不同均拒绝重载。 |
 | `prerequisites[].minimum_completions` | `integer` | 1 | 所需成功完成次数，至少为 1；失败次数不计入。 |
 | `objectives[].id` | `string` | 必填 | 非空白，在任务内唯一；也用于生成翻译键。 |
 | `objectives[].progress_type` | `string` | 必填 | numeric 累积数值，boolean 使用标志完成。忽略大小写、去除首尾空白并规范化连字符。 |
@@ -116,7 +122,7 @@ updated: 2026-09-24
 | `isekaiexpansion:objective_progress` | 当前目标进度位于 min–max；领取上下文没有当前目标，因此此叶子在领取时恒假。 |
 | `isekaiexpansion:sequence` | 有状态的内容触发条件；在 conditions.pick 任意深度出现都被拒绝，详见任务目标。 |
 
-在线成员检查不统计离线队友，也不要求同维度。若找不到匹配的在线成员，但存在操作玩家，则使用该玩家作为后备成员。
+在线成员检查使用任务的归属档案，不统计离线玩家，也不要求同维度。个人档案只包含在线的所有者，其 `has_team` 为 false，即使该玩家已经组队。不会回退到所选档案以外的操作玩家。
 
 `objective_progress` 将 boolean 的 false/true 映射为 0/1。数值型 `crossed_only` 要求旧进度低于 min、新进度处于包含边界的范围内；直接跳过 max 不满足条件。布尔跨越要求 false → true，同时仍须满足范围检查。普通领取条件应使用玩家或队伍叶子，不应依赖目标进度。
 
@@ -151,14 +157,14 @@ updated: 2026-09-24
 
 | 输入 | 结果 |
 | --- | --- |
-| 缺少 tier、prerequisites、objectives 或 rewards | 拒绝定义并保留上一版任务目录 |
+| 缺少 scope、tier、prerequisites、objectives 或 rewards | 拒绝定义并保留上一版任务目录 |
 | 空根对象或空 objectives | 拒绝 |
 | 空 prerequisites 或 rewards | 接受 |
 | 未知根字段 | 忽略，不添加行为 |
 | 未知目标、奖励或条件类型 | 拒绝 |
 | 标识语法错误或字段类型不兼容 | 解析时拒绝 |
 | 未注册的 chapter | 接受为分组标识；翻译另行提供 |
-| 前置目标缺失、自引用、重复前置或环路 | 拒绝 |
+| 前置目标缺失、自引用、重复前置、环路或归属不同 | 拒绝 |
 | 不同有效资源声明重复任务 ID | 拒绝 |
 | 同一任务内目标 ID 重复 | 拒绝 |
 | 字段范围错误、层级专用字段误用、冷却类型重复或领取条件含 sequence | 拒绝 |
@@ -170,7 +176,11 @@ JSON 文本损坏时，底层资源读取阶段可能在任务校验前就丢弃
 
 服务端数据重载会重建任务目录，只有定义与前置关系图均通过校验才增加版本号。成功加载的空目录也会替换旧目录。保存的任务档案独立于定义；修改 ID 不等于迁移存档。
 
-完整客户端同步发送可见定义及对应的过滤后档案，翻译资源仍需在客户端提供。[任务运行时](/zh-cn/dev/quest-system/)说明同步时机、活动状态协调和诊断方式。
+完整客户端同步为接收玩家合并可见的个人任务与当前团队任务进度。每个任务保留各自归属，团队关系变化只刷新视图，不改变个人进度。翻译资源仍需在客户端提供，详见[任务运行时](/zh-cn/dev/quest-system/)。
+
+### 对话接受
+
+`side_story` 定义一次性的剧情支线，不进入自动主线选择或随机杂项任务池。剧情对话经过通常的资格检查后接受任务，日志把它显示在支线中。个人剧情里程碑目标使用 `scope: personal`，需要显示时设置 `client_visible: true`；`story_order` 仍只供主线使用。
 
 ## 相关页面
 

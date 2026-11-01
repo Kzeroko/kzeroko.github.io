@@ -1,9 +1,9 @@
 ---
 title: "宝石运行时"
-description: "数据快照、物品状态、插槽操作、触发路由与公开装备限制查询。"
+description: "数据快照、物品状态、宝石工坊会话、触发路由与公开装备限制查询。"
 category: systems
 order: 40
-updated: 2026-09-18
+updated: 2026-10-31
 ---
 
 宝石定义是共享快照，随机词条、插槽和诅咒则属于物品状态。多数实现位于 `internal.gem`；公开查询入口为 `api.gem.GemRequirementAPI`。名称相近的 `internal.gem.api` 仅包含内部枚举，不是公开门面。
@@ -13,6 +13,8 @@ updated: 2026-09-18
 系统负责定义加载与同步、随机／固定属性应用、镶嵌与取出、元素／技能触发及诅咒效果。[宝石数据](/zh-cn/wiki/gem-data/)提供完整数据包格式，[宝石与插槽](/zh-cn/wiki/gems-and-sockets/)提供玩家操作说明。
 
 `GemDefinitions` 先按物品查找固定、元素和技能定义，再将 `FusibleGemItem` 识别为随机宝石。加载校验禁止固定／元素／技能类别之间共用同一物品。
+
+自带目录在 `IsekaiMiscItems` 注册 8 种固定宝石和 6 种元素宝石；效果与数值由数据定义。32×32 物品纹理以不同切面和轮廓区分。随包不再提供紫水晶或回响碎片的演示定义。自带插槽配置与幻变灵泥只选择已有内容的类别；`SKILL` 仍是受支持的数据包格式。注册物品并不代表它已有合成获取途径；获取方式须另行核对当前生效的配方数据。
 
 ## 运行时模型
 
@@ -57,9 +59,13 @@ updated: 2026-09-18
 
 ### 服务端交互
 
-`GemFusion` 与 `GemConsumableExecutor` 处理服务端左键操作。`GemInteractOpener` 收集可用索引，只要至少有一个就打开选择界面。它保留整个光标来源物品堆、清空光标，并发送展示副本。打开失败时返还来源物品。
+`internal.gem.atelier.GemAtelierOpener.onItemClicked` 处理宝石工坊的左键操作，由 `GemAtelierOpener.route` 根据同步数据判定：耗材在有插槽的装备上打开工坊，目标为 `GEM` 或 `ANY` 的耗材也会在宝石上打开；宝石与嵌石小刀只在有插槽的装备上打开。服务端打开界面，客户端对同样的点击返回 true 但不执行任何操作。否则原版会预测一次普通交换；由于菜单在这次点击中途更换，原版的纠正会落到新菜单上，客户端便会在被点击的格子里继续显示光标物品。`GemConsumableExecutor` 只在判定拒绝的物品上直接应用 `ANY` 耗材，且需要插槽或提供保留选择的耗材不会直接生效。
 
-`GemInteractServerSession` 保留目标 Slot 与来源物品。执行时读取当前目标并重新校验。有效但失败的镶嵌会结束会话，不扣除宝石；成功则存入数量为 1 的副本，并扣除来源中的 1 个，创造模式也如此。关闭时只返还一次剩余来源物品。小刀耐久与耗材消耗分别豁免创造模式。
+打开器把整个光标物品堆保留为会话的携带物品，为携带物品、主物品栏、副手以及宝石模式下的目标中尚无词条列表的随机宝石生成词条，用 `syncState` 重新发送整个玩家物品栏后打开 `GemAtelierScreenHandler`。打开失败时恢复光标。
+
+`GemAtelierSession` 保留被点击的 Slot 及其中那一个 ItemStack 实例。格子换成其他物品堆，或外部容器拒绝玩家时，处理器的 `canUse` 失败，菜单随之关闭。`GemAtelierActionPacket` 携带操作、插槽、来源（携带物品，或主物品栏／副手索引）以及界面显示的物品。会话找到真实物品堆，要求它与显示副本满足 `ItemStack.canCombine`，并拒绝以目标自身为来源，再用 `GemAttribute.insertVerdict`、`GemAttribute.extractVerdict` 或 `GemConsumableActions.verdict` 重新校验。每次操作都以 `GemAtelierStatePacket` 回应：修订号、目标与携带物品的副本、待定重铸及结果。发送前先同步玩家物品栏；菜单打开期间每刻也会同步。取出的宝石与携带物品通过 `PlayerInventory.offerOrDrop` 返还，并经由同一条同步路径到达客户端，不另发单独的格子数据包。
+
+有效但失败的镶嵌保留宝石；成功则存入数量为 1 的副本，并扣除来源中的 1 个，创造模式也如此。`GemFusion.extractGem` 用小刀取出宝石并扣除其耐久。`keep_choice` 耗材在目标副本上执行动作，并保存包含重铸前后宝石的 `GemReforgeProposal`；存在期间其他操作都会被拒绝。`KEEP` 先确认对象仍与 `before` 一致，再把 `after` 写入插槽，宝石模式下写入宝石本身。`DISCARD` 与关闭会丢弃它。关闭时只返还一次携带物品。原版在玩家断开连接时直接保存数据，不会先关闭打开的菜单，因此 `GemAtelierOpener.init` 在 Fabric 的断开连接事件中关闭工坊，该事件早于保存执行。小刀耐久与耗材消耗豁免创造模式。
 
 ### 属性、触发与诅咒
 
@@ -71,6 +77,14 @@ updated: 2026-09-18
 
 主动选择顺序为 `MAINHAND → OFFHAND → HEAD → CHEST → LEGS → FEET`，每件装备内按插槽索引升序。先选第一个兼容的 `TRIGGERABLE` 宝石，再检查冷却与能量；不可用时不会继续尝试后面的宝石。主动触发应用冷却缩放，但不判定概率。
 
+### 原生装备词缀
+
+`AffixCatalog` 纳入 `GemDataManager.LoadedData` 和 `GemDataSync`。定义与抽取配置通过校验后，才发布完整宝石快照。`EquipmentAffixes` 解析单个 `ise_affix` ID，以稳定 UUID 应用对应装备槽修饰，调整原生耐久、挖掘速度及名称前缀。移除或不再匹配的定义会失效。名称使用无样式根节点，分别追加着色词缀节点和原名副本，避免前缀颜色继承到原名。
+
+`AffixSystem` 通过 `ForgeryAPI.registerCompletion` 和 `TradingAPI.registerOutputModifier` 订阅。原创锻造要求 `BLACKSMITH_CRAFTSMANSHIP`，完成品质影响稀有度权重。试剂抽取通过 `GemConsumableActions` 和现有工坊执行。整件装备重铸使用提案槽号 −1，复制完整目标，在保留前校验原始 NBT 未变，并只替换目标 NBT。放弃或关闭保留原件，试剂已经消耗。
+
+运行 `gradlew.bat -I tools/artisan/verify-runtime.gradle checkArtisanRuntime`，检查注册表、原生修饰、耐久损失比例及完整同步。[装备词缀数据](/zh-cn/wiki/equipment-affixes/)说明 JSON 接口。
+
 ## 约定
 
 - **执行侧与归属：** 通过交互路径在物品所属的游戏／服务端线程修改真实 ItemStack。帮助方法不锁定可变物品，也不保证任意异步调用安全。客户端可用同步目录查询及展示，但服务端仍是权威。
@@ -78,6 +92,7 @@ updated: 2026-09-18
 - **锁定与裂纹不同：** 两者都禁用镶嵌和激活；锁定还阻止取出，裂纹不会。修复要求达到装备等级，但允许修复已封印插槽。
 - **冷却属于插槽：** `proc_cd_until` 是绝对世界刻数。取出宝石会保留状态及冷却，不要把它当作剩余时长，也不要在复制新宝石入槽时清除。
 - **重载范围：** 此加载器内的宝石校验是原子的。改变定义可在不改 NBT 的情况下改变装备行为；缩减插槽配置可能在规范化时丢失数据。
+- **判定共用：** 工坊的提示与服务端校验读取同一组 `GemVerdict` 检查，按从根本到具体的顺序：等级锁、封印、裂纹、占用、插槽类别、装备限制，最后是宝石自身的约束。
 - **动作扩展：** `GemConsumableActions.register` 覆盖相同 ID 的执行函数，但内置适用性分支仍拒绝未知动作路径。需同步添加校验、适用性及选择处理。顺序执行的动作分支不是可回滚事务。
 - **网络边界：** 包含公式及动作 NBT 的完整定义快照会被编码。修改时保持读写对应；公式名／表达式有 64/512 字符传输限制。
 
@@ -93,7 +108,7 @@ boolean canUseGem(ItemStack gem, ItemStack equipment) {
 }
 ```
 
-这里只检查装备限制，不检查插槽类别、锁定、占用或等级。本模组内部需要完整镶嵌判断时，使用 `GemAttribute.canInsertAt`。
+这里只检查装备限制，不检查插槽类别、锁定、占用或等级。本模组内部需要完整镶嵌判断时，使用 `GemAttribute.canInsertAt`；需要以 `GemVerdict` 表示的原因时，使用 `GemAttribute.insertVerdict`。
 
 | 方法 | 结果 |
 | --- | --- |

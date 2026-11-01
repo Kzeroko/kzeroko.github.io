@@ -3,7 +3,7 @@ title: "Quest Rewards"
 description: "Reward payloads, recipient fallbacks, runtime validation and partial-failure behaviour."
 category: data
 order: 92
-updated: 2026-09-24
+updated: 2026-10-25
 ---
 
 Quest rewards run in array order after the quest is recorded as complete. For [bounties](/en/wiki/bounty-quests/), this occurs when the original signer settles the writ with a receptionist serving its issuing pool. Each entry has its own result: a failed reward does not restore the quest or undo earlier grants, and later entries still run.
@@ -34,7 +34,7 @@ Insert this entry into a quest's rewards array. It uses the XP reward shape foun
 | `isekaiexpansion:item` | Grant a registered item with optional NBT |
 | `isekaiexpansion:loot_table` | Roll a loot table independently for each recipient |
 | `isekaiexpansion:recipe_unlock` | Unlock loaded recipes |
-| `isekaiexpansion:mainstory_progress` | Apply a signed story-progress delta |
+| `isekaiexpansion:story_milestone` | Record a personal story milestone |
 | `isekaiexpansion:world_flag` | Set a server-wide persistent boolean |
 | `isekaiexpansion:faction_reputation` | Apply a reputation change to the named factions |
 | `isekaiexpansion:adventurer_rank_promotion` | Attempt a qualified adventurer-rank promotion |
@@ -55,7 +55,7 @@ The prefixes in the field table identify a reward type, not an extra JSON wrappe
 | `loot_table.loot_table` | `identifier` | Required | Loot table resolved at reward execution. |
 | `loot_table.rolls` | `integer` | 1 | 1–64 rolls per recipient, each using that recipient's world, position and entity with a gift context. |
 | `recipe_unlock.recipes` | `array<identifier>` | Required | Non-empty recipe ID set; duplicates collapse. Every distinct recipe must be loaded before any recipient is granted this entry. |
-| `mainstory_progress.add` | `integer` | 0, rejected | Non-zero signed change to each recipient's Isekai Core story progress; negative values are allowed. |
+| `story_milestone.milestone` | `identifier` | Required | Explicit namespaced ID, at most 256 characters. Records the fact for each recipient; repeated delivery succeeds without advancing any other fact. Invalid IDs reject the reward definition. |
 | `world_flag.flag` | `string` | Empty, rejected | Trimmed nonblank flag key. Case is retained; no identifier syntax requirement. |
 | `world_flag.value` | `boolean` | true | Stored server-wide flag value; false stores false rather than deleting the key. |
 | `faction_reputation.factions` | `array<string>` | Required | Non-empty faction set. Values normalise as below; duplicate normalised entries collapse. |
@@ -65,6 +65,8 @@ The prefixes in the field table identify a reward type, not an extra JSON wrappe
 
 
 ### Recipients
+
+For `scope: personal`, all recipient distributions select only the online owner. Team members never receive that personal grant, and an offline owner is not replaced by the finisher. The following fallback table applies to `scope: team`. `world_flag` remains server-wide regardless of scope.
 
 | Distribution constant | JSON value | Resolution order |
 | --- | --- | --- |

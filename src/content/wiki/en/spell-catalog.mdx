@@ -3,16 +3,29 @@ title: "Spell catalog and combat roles"
 description: "Default spell costs, payloads, casting commitments and elemental roles."
 category: combat
 order: 24
-updated: 2026-10-15
+updated: 2026-11-01
 ---
 
-These are the 49 registered IsekaiExpansion spells and their default combat budgets. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
+The learnable pool contains 74 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
 
-Most baseline elemental shots cost 5 energy; Shooting Star costs 6 for its small impact area. Aqua Cutter, Flame Arrow and Thunder Lance share `2 + 1.2P`; Ice Needle trades some damage for frost control. Wind Blade has lower damage per hit and can pierce 3 targets. Shooting Star deals its astral damage once in a 1.75-block impact radius on entity or terrain contact, with no extra direct hit. Its volley and rain variants share that impact rule. Fireball, Fireball: Summon and Crimson Starfall also burst within 1.75 blocks on entity or terrain contact, applying fire damage and Ignite once with no extra direct-hit damage. Summoning is a Style on the same spell: the 7 summonable baseline shots take 1.26 seconds to cast, followed by circle reveal; Fireball keeps its 1.25-second cast in either Style.
+Most baseline elemental shots cost 5 energy; Magic Missile costs 4 and Shooting Star costs 6 for its small impact area. Flame Arrow and Thunder Lance share `2 + 1.2P`; Aqua Cutter carries more damage in its initial hit, while Ice Needle trades some damage for frost control. Wind Blade has lower damage per hit and can pierce 3 targets. Shooting Star deals its astral damage once in a 1.75-block impact radius on entity or terrain contact, with no extra direct hit. Its volley and rain variants share that impact rule. Fireball, Fireball: Summon and Crimson Starfall also burst within 1.75 blocks on entity or terrain contact, applying fire damage and Ignite once with no extra direct-hit damage. Summoning is a Style on the same spell: the 7 summonable baseline shots use a ×1.8 cast multiplier, giving Magic Missile a 1.08-second cast and the others 1.26 seconds, followed by circle reveal; Fireball keeps its 1.25-second cast in either Style.
 
 A bound magic scroll shows its spell tier and scroll grade directly below the item name, before the spell description and binding hint. The same tier and grade appear at the binding desk. Beams pass through grass, flowers and other blocks without collision; solid collision shapes still stop them.
 
 The tables give authored spell settings and named Styles. Summon and Trinity rows use the same registered ID as their base spell; the tier shown is the Style's rated tier, while its manuscript grade stays tied to the registered spell. [Spell formulas](/en/wiki/spell-formulas/) explains tuning and weaving. Search Magic, Summon Clone, Portal and Global Portal are sealed and always cast as listed.
+
+## Elemental storms
+
+The four travelling storms share tier 5, a 2-second cast, 14-second cooldown, 28 energy and a 6-second base lifetime. Core hits occur every 0.5 seconds for `1 + 0.3P` before defences. Their damage radius is 1.8 blocks, pull radius 3.6 blocks and target search 24 blocks.
+
+| Spell | ID | Element |
+| --- | --- | --- |
+| Tempest | `isekaiexpansion:tempest` | Wind |
+| Ignis Maelstrom | `isekaiexpansion:ignis_maelstrom` | Fire |
+| Nereid Vortex | `isekaiexpansion:nereid_vortex` | Water |
+| Gaia Cyclone | `isekaiexpansion:gaia_cyclone` | Earth |
+
+Infuse one different storm to alternate the two elements within the same hit cadence. The main colour remains dominant. All four storms require holding to charge and releasing after at least 20% charge; damage and radius rise with the hold ratio. The listed values are full-charge values.
 
 ## Baseline shots
 
@@ -21,12 +34,24 @@ The tables give authored spell settings and named Styles. Summon and Trinity row
 | Flame Arrow · `isekaiexpansion:flame_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.2P` |
 | Ice Needle · `isekaiexpansion:ice_needle` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.1P` |
 | Wind Blade · `isekaiexpansion:wind_blade` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 0.9P` |
-| Magic Missile · `isekaiexpansion:magic_missile` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.15P` |
+| Magic Missile · `isekaiexpansion:magic_missile` | 1 | 1 | 0.6 | 1.5 | 4 | `8 + 1.25P` |
 | Shooting Star · `isekaiexpansion:shooting_star` | 1 | 1 | 0.7 | 1.5 | 6 | `2 + 1.4P` |
 | Spirit Arrow · `isekaiexpansion:spirit_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.3P` |
 | Thunder Lance · `isekaiexpansion:thunder_lance` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.2P` |
-| Aqua Cutter · `isekaiexpansion:aqua_cutter` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.2P` |
+| Aqua Cutter · `isekaiexpansion:aqua_cutter` | 1 | 1 | 0.7 | 1.5 | 5 | `5 + 1.35P` |
 | Holy Ray · `isekaiexpansion:holy_ray` | 1 | 1 | 0.85 | 2 | 5 | `2 + 1.2P` |
+
+## Starter caster loadout
+
+The Magic Caster starter bag offers three wand-and-book pairs. Choose one pair when you open it. Equip the matching focus before comparing damage; school power comes from equipped gear, not the spell's presence in your inventory.
+
+| Spell | Starter focus | Focus power bonus | Role |
+| --- | --- | --- | --- |
+| Flame Arrow | Forgeember Wand · `isekaiexpansion:forgeember_wand` | +10 fire | Direct hit and Ignite |
+| Aqua Cutter | Calibration Standard Wand · `isekaiexpansion:calibration_standard_wand` | +6 all schools | Stronger initial hit and Wet |
+| Magic Missile | Weaver's Quill-Wand · `isekaiexpansion:weavers_quill_wand` | +8 arcane | Homing and lower energy cost |
+
+The Calibration Standard Wand grants `isekaiexpansion:aether_power`, so it also supports the other starter spells. These bonuses describe the focus alone; spellbooks, character attributes and other equipment add their own contributions. Ignite and Wet each last 120 ticks (6 seconds). Wet extinguishes fire, and Ignite cannot relight a Wet target, so alternating water and fire suppresses the burn while both marks remain.
 
 ## Circle summons
 
@@ -35,10 +60,10 @@ The tables give authored spell settings and named Styles. Summon and Trinity row
 | Flame Arrow: Summon · `isekaiexpansion:flame_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.2P` |
 | Ice Needle: Summon · `isekaiexpansion:ice_needle` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.1P` |
 | Wind Blade: Summon · `isekaiexpansion:wind_blade` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 0.9P` |
-| Magic Missile: Summon · `isekaiexpansion:magic_missile` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.15P` |
+| Magic Missile: Summon · `isekaiexpansion:magic_missile` | 1 | 1 | 1.08 | 1.5 | 4 | `8 + 1.25P` |
 | Spirit Arrow: Summon · `isekaiexpansion:spirit_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.3P` |
 | Thunder Lance: Summon · `isekaiexpansion:thunder_lance` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.2P` |
-| Aqua Cutter: Summon · `isekaiexpansion:aqua_cutter` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.2P` |
+| Aqua Cutter: Summon · `isekaiexpansion:aqua_cutter` | 1 | 1 | 1.26 | 1.5 | 5 | `5 + 1.35P` |
 
 ## Prepared ammunition
 
@@ -126,7 +151,7 @@ Elemental effects retain both their major and minor reactions, each capped at 3 
 
 ## Learning and manuscripts
 
-All 49 spells are learnable on the 1–13 tier scale. School affinity advances one rank per two tiers, with S+ required for tier 13.
+The 70 pooled spells are learnable on the 1–13 tier scale. School affinity advances one rank per two tiers, with S+ required for tier 13.
 
 | Spell tiers | Required affinity |
 | --- | --- |
@@ -146,7 +171,7 @@ All 49 spells are learnable on the 1–13 tier scale. School affinity advances o
 
 The art identifies both school and grade; unsupported schools use the neutral manuscript design.
 
-At a binding table, open the vessel and manuscript dropdowns to choose compatible items from your satchel, sorted by tier and name. Select a spell, read its effects, combat values and affinity requirement, then inscribe using the fixed action below the dossier. Binding consumes one manuscript and requires no experience levels. Talent, capacity and vessel-pool rules still apply. Miku accepts spells from any installed Spell Engine namespace, including Wizards, when supplied on a manuscript. Other vessels keep their own pools. Removing a bound spell does not refund its manuscript; unbinding follows the server setting. A woven manuscript inscribes its formula together with the spell; the [spell formulas](/en/wiki/spell-formulas/) page covers re-inscribing.
+At a binding table, open the vessel and manuscript dropdowns to choose compatible items from your satchel, sorted by tier and name. Select a spell, read its effects, combat values and affinity requirement, then inscribe using the fixed action below the dossier. Binding consumes one manuscript and requires no experience levels. Talent, capacity and vessel-pool rules still apply. Miku accepts spells from any installed Spell Engine namespace, when supplied on a manuscript. Other vessels keep their own pools. Removing a bound spell does not refund its manuscript; unbinding follows the server setting. A woven manuscript inscribes its formula together with the spell; the [spell formulas](/en/wiki/spell-formulas/) page covers re-inscribing.
 
 Manuscripts appear in the creative item group with registered learnable spells. Survival loot adds one chance per chest: dungeon 35% and mineshaft 25% for grade 1; stronghold library 100% and bastion treasure 50% for grade 2; End city treasure 35% for grade 3. These rolls choose an IsekaiExpansion spell in the grade. Native Spell Engine scroll loot also receives the school and grade artwork.
 

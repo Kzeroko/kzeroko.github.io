@@ -3,7 +3,7 @@ title: "起源图标资源"
 description: "种族精灵图发现、职业与专业物品图标，以及头像渲染。"
 category: assets
 order: 150
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 种族图标与职业、专业图标使用不同资源路径。添加图片前先确认起源层：种族精灵图在资源重载时发现，物品图标则需要注册物品，并为物品渲染界面提供模型。
@@ -52,9 +52,26 @@ updated: 2026-09-19
 | `OriginIconView` | 平面图片按比例适配。任一源尺寸大于视图时使用线性采样，否则使用最近邻。缓存图片关闭后重新解析。 |
 | Origins 选择器 | 精灵图描述符使用 `OriginIconView`；物品描述符使用实时 `OriginItemStackView`，包括第三方任意展示物品与随机选项。 |
 | `TriggerSkillPortraitView` | 带内边距适配图片，并按源尺寸与视图尺寸选择采样。 |
-| `ProgressionNodePortraitView` 与玩家 HUD 头像 | 使用 `ModernUiRoundImage`，居中裁剪并填满圆形；裁剪缩放比例低于 1 时使用线性采样，否则使用最近邻。 |
+| 进阶星图、详情徽章与玩家 HUD 头像 | 使用 `ModernUiRoundImage`，居中裁剪并填满圆形；裁剪缩放比例低于 1 时使用线性采样，否则使用最近邻。最外圈像素至少 92% 透明的进阶图像视为剪影，以头像半径的 1.46× 完整绘制。 |
 
-圆形图片辅助对象保留图片着色器，直到图片或绘制矩形发生变化。拥有它的视图脱离窗口或图片资源失效时应调用 `release()`。HUD 在资源代际变化与脱离窗口时释放；进化节点在脱离窗口时释放，但图片在构造时捕获，因此资源变化后应重建节点。进化图片缺失或已关闭时，绘制节点自身的占位图。
+圆形图片辅助对象保留图片着色器，直到图片或绘制矩形发生变化。拥有它的视图脱离窗口或图片资源失效时应调用 `release()`。HUD 在资源代际变化与脱离窗口时释放；进阶星图、详情徽章与条件条目在脱离窗口时释放，并在图片关闭后重新加载。`ProgressionPortraits` 在每次客户端资源重载后解析一次各节点贴图是否存在及其构图方式，因此缺失的进阶图像不会进入图片缓存，而是在节点外框中显示奥术法印。
+
+### 主动技能的后续阶段图标
+
+实时技能HUD使用`api.client.TriggerSkillIconAPI.texture(player, skillId)`。以执行ID`isekaiexpansion:demon_active_energy_overload`为例，基础路径为`assets/isekaiexpansion/textures/tskills/demon_active_energy_overload.png`，可选的后续图标为`assets/isekaiexpansion/textures/tskills/demon_active_energy_overload_rt.png`。后缀只是资源约定，不新增执行ID或能力。
+
+客户端按技能缓存资源包查询结果，包括变体缺失的结果，并在资源重载时清空缓存。没有`_rt`贴图时使用原图。技能目录条目继续使用代表技能身份的基础图。
+
+| 处理器阶段 | 后续图标 |
+| --- | --- |
+| 魔族过载已开启 | 回收：紫色能量向内汇聚。 |
+| 猫人隐匿状态仍有效 | 处决：暗影猫向前挥斩。 |
+| 狐火仍附着于狐人 | 发射：火焰结成齐射。 |
+| 矮人石化形态有效 | 解除：岩石外壳打开。 |
+| 史莱姆分身存活 | 重吸收：胶体汇成单一核心。 |
+| 变形由此技能持有；变形动作可以取消 | 自动查询`_rt`，缺失时使用原图。 |
+
+接入其他阶段时，实现`RetriggerableSkill.isRetrigger(context)`，读取处理器的权威状态。可选的`retriggerNameKey()`可更换实时HUD名称。这不会授予冷却绕过权限，只有`CooldownBypassSkill.canTriggerOnCooldown(context)`负责该权限。临时的`SkillPhaseAPI`视图将两项判定同步给持有者；状态到期、召唤物消失、死亡或失去能力后，显示随实时状态清除。
 
 ## 检查清单
 

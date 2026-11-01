@@ -3,7 +3,7 @@ title: "Magic circles"
 description: "Layered magic seals, cast sequences and independent rendering."
 category: client
 order: 55
-updated: 2026-10-15
+updated: 2026-10-29
 ---
 
 Magic circles compose independently selected seal layers, plain stroke rings, luminous lines and cylindrical casting auras from immutable sequences. `MagicCircleAPI` is the client facade; the animation graphs and server circle builders remain internal project machinery.
@@ -146,7 +146,22 @@ The example casts for 20 ticks (1 second), stays active for 60 ticks (3 seconds)
 
 `MagicCircleAPI.initClient` registers client lifecycle hooks before the first resource reload. `renderEntity`, `renderHand` and `applyFacePose` belong on the client render thread with the current matrix stack and provider. `renderHand` uses the supplied pose callback and requires a tracked cast. The `circleInFirstPerson` option controls local first-person drawing; when Punchy does not own the hands, face circles retain the third-person world pose.
 
+### First-person visibility
+
+Both options live in the **Spell circles** category of `config/isekaiexpansion.json`. They are client-local and read from `IsekaiExpansion.localConfig()` while rendering. Saving the options applies them to the next draw, including after server login; the server-merged config snapshot is not used for these visual preferences.
+
+| Option | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `circleInFirstPerson` | `boolean` | `true` | Enables the local camera entity's casting circles in first person, including Punchy hands. |
+| `firstPersonCircleOpacity` | `integer` | `35` | Opacity percentage, clamped to 0–100 at render time. 0 hides the geometry; 100 keeps the existing animated opacity. |
+
+`MagicCircleSystem` multiplies the cast state's opacity by the setting in the shared render path. Reveal, outro, budgets and Punchy ownership stay intact. It affects the camera entity only in first person; independent `MagicCircleEntity` rendering and other casters keep their original opacity. Test 0, 35 and 100 while casting, interrupting and changing perspective, with Punchy enabled and disabled.
+
+The visibility preference multiplies the cast outro, and each layer then multiplies its own intro and authored opacity. `CircleOpacity` encodes that composed envelope as vertex alpha and, under Iris, sRGB-scaled RGB. Eclipse and Bliss use additive eye rendering that ignores vertex alpha; RGB attenuation preserves the visible fade there. Changing the preference neither restarts the cast nor replaces its animation clock.
+
 ## Verifying
+
+Run `./gradlew.bat -I tools/shaderfx/circle-verify.gradle checkCircleOpacityGpu -PshaderRoots=<shaderpacks-directory>` for a hidden OpenGL check using installed Eclipse/Bliss emissive fragment sources, production circle coverage and production opacity encoding. It checks 0/10/35/70/100%, preference changes within one shader session, composed intro/outro envelopes and ordinary alpha blending. Images under `build/shader-verification/circle-opacity-*.png` are fixed-exposure GPU samples, not screenshots of the full Iris post-processing pipeline. In game, save the setting while connected and check Punchy, normal hands and perspective changes.
 
 Run `./gradlew.bat compileJava` after code changes. Inspect the edited effects in game with shaders disabled and with the intended Iris pack, including casting, interruption and resource reload.
 

@@ -3,7 +3,7 @@ title: "Bounty Data"
 description: "Author weighted guild commissions using native quest objectives, rewards and board policies."
 category: data
 order: 93
-updated: 2026-10-01
+updated: 2026-10-26
 ---
 
 A bounty is a quest with `tier: bounty` and a `bounty` metadata object. Its objectives, conditions, cooldowns and rewards use the [ordinary quest format](/en/wiki/quest-data/); a board supplies unsigned notices, and a guild receptionist confirms signatures and reports.
@@ -20,6 +20,7 @@ Save this as `data/example/quests/bread.json`, then provide its title, descripti
 
 ```json
 {
+  "scope": "team",
   "tier": "bounty",
   "prerequisites": [],
   "bounty": {"pool": "isekaiexpansion:guild", "kind": "supply", "grade": 1},
@@ -35,6 +36,7 @@ Save this as `data/example/quests/bread.json`, then provide its title, descripti
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
+| `scope` | `string` | required | Must be team; personal bounty contracts are rejected. |
 | `tier` | `string` | required | Use `bounty`; the quest is repeatable, read-only in the journal’s Bounties category and signed only at a receptionist. |
 | `prerequisites` | `array<object>` | required | Native quest prerequisites; `[]` imposes none. |
 | `bounty` | `object` | required | Required only for `bounty`; rejected on other tiers. |
@@ -43,7 +45,7 @@ Save this as `data/example/quests/bread.json`, then provide its title, descripti
 | `bounty.grade` | `integer` | required | `1–5`; minimum adventurer ranks are respectively `1`, `2`, `4`, `6`, `7`. |
 | `bounty.weight` | `integer` | `1` | Relative posting weight, `1–1000000`; never bypasses signing requirements. |
 | `bounty.duration_ticks` | `integer` | `48000` | Signing-to-settlement deadline: `1200–1680000` ticks (`60–84000` seconds). Default `2400` seconds. |
-| `bounty.reputation` | `integer` | `1` | Base adventurer standing, `0–100`. Each grade below the signer's eligible grade halves it, rounding down. |
+| `bounty.reputation` | `integer` | `1` | Base adventurer standing, `0–100`. Each grade below the signer's eligible grade halves it, rounding down. Signing fixes the amount; settlement grants that full amount to each online member of the original quest party. Offline members receive no deferred award. This is independent of each ordinary reward’s distribution. |
 | `objectives` | `array<object>` | required | Non-empty native objective list. |
 | `objectives[].id` | `string` | required | Unique nonblank objective ID. |
 | `objectives[].progress_type` | `string` | required | `bounty_delivery` requires `numeric`. |
@@ -56,7 +58,7 @@ Save this as `data/example/quests/bread.json`, then provide its title, descripti
 
 Icon categories are `hunt`, `cull`, `supply`, `expedition`, `gather`, `defense`, `track`, `scout` and `research`. They choose presentation only; objectives determine gameplay.
 
-For this tier, `client_visible` defaults to `true` and cannot be `false`. The default chapter is `isekaiexpansion:side_stories`. `misc_picker_weight`, `misc_pools` and `mainstory_progress` are rejected. Native prerequisites, pick conditions and completion cooldowns remain available. Delivery is authorized only inside a confirmed receptionist report. It consumes matching inventory supplies up to each remaining requirement; partial deliveries are retained. The paper need not be held or present. Objective entity conditions receive the receptionist as their target.
+For this tier, `client_visible` defaults to `true` and cannot be `false`. The default chapter is `isekaiexpansion:side_stories`. `misc_picker_weight`, `misc_pools` and `story_order` are rejected. Named `story_requirements`, native prerequisites, pick conditions and completion cooldowns remain available. Delivery is authorized only inside a confirmed receptionist report. It consumes matching inventory supplies up to each remaining requirement; partial deliveries are retained. The paper need not be held or present. Objective entity conditions receive the receptionist as their target.
 
 ### Board policy
 

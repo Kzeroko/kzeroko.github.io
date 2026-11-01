@@ -3,7 +3,7 @@ title: "Quest runtime"
 description: "Team profiles, objective dispatch, persistence, synchronisation and internal quest extension points."
 category: systems
 order: 170
-updated: 2026-10-10
+updated: 2026-10-28
 ---
 
 The quest runtime keeps authoritative progress in server profiles, dispatches gameplay events to active objectives and sends a filtered view to clients. This page covers the internal implementation and its failure boundaries; data-pack authors should start with [quest data](/en/wiki/quest-data/).
@@ -18,13 +18,21 @@ Definitions and progress have separate lifetimes. A successful `QuestLoader` rel
 
 ### Profile ownership and picking
 
-`QuestTeamKeyResolver` selects `team:<UUID>` for an IsekaiCore team, otherwise `player:<UUID>`. Online members share that profile across dimensions. Only a solo player or team owner passes `QuestPickAuthority`; changing membership changes the selected profile and sends full snapshots, without merging, copying or deleting the old profile.
+`QuestOwnership` resolves required quest `scope`: `personal` uses `personal:<UUID>` regardless of team membership; `team` uses `QuestTeamKeyResolver`, selecting `team:<UUID>` or the solo shared ledger `player:<UUID>`. Personal acceptance is available to every player. Shared acceptance still requires a solo player or team owner. Joining, leaving or switching teams changes only the shared ledger; neither ledger is copied or merged.
 
-`MainstoryQuestPicker` checks the actor's IsekaiCore story progress, prerequisites, prior resolution, cooldown and pick conditions. `MiscQuestPicker` additionally filters a random pick by pool and optional chapter, then draws from eligible positive weights. Direct selection still runs server eligibility checks. A packet requesting an ID is not permission to activate it.
+`MainstoryQuestPicker` checks the actor's personal IsekaiCore milestones through `StoryRequirements`, prerequisites, prior resolution, cooldown and pick conditions. `MiscQuestPicker` additionally filters a random pick by pool and optional chapter, then draws from eligible positive weights. Direct selection still runs server eligibility checks. A packet requesting an ID is not permission to activate it.
 
-Use player-aware picker overloads for gameplay. The lower-level `pickForProfile` overloads can omit the condition context or use `Long.MAX_VALUE` as the time, so they are not equivalent to a normal player request. `unlockRepeatableForTeam` mutates persistent state but does not send a delta itself.
+`QuestActivation` centralises player-aware eligibility and activation for both pickers. Profile-only picker overloads are removed. `unlockRepeatableForOwner` checks the quest scope against the owner key and mutates persistent state without sending a delta itself. Prerequisites must have the same scope; reload rejects cross-scope dependencies. Bounty contracts require `team`.
 
 Activation records the picker UUID and start time, dispatches `ON_QUEST_PICKED`, then synchronises the resulting profile entry. The registered listener runs each objective's `QUEST_PICKED` content against the live active progress when available. Exceptions are logged per objective; external event listeners do not have automatic exception isolation.
+
+### Story checkpoints and initial equipment
+
+The external IsekaiCore dependency is checked against local build `0.4.0-build68`. Its `StoryAPI` owns named per-player facts, retained across reconnects, dimension changes and respawn. `complete(player, milestone, required)` is server-thread-only and returns `RECORDED`, `ALREADY_RECORDED` or `REQUIREMENTS_UNMET`. Replays do not increment progress; callers must verify the gameplay outcome before recording it. No scalar progress adapter remains.
+
+`StoryRequirements` is an internal Expansion predicate shared by quest admission and scene rules. `requires` and `excludes` each allow 64 unique IDs of at most 256 characters; sets must be disjoint. IDs must explicitly include a namespace. JSON may omit either list; NBT and network data require both. The quest UI receives these requirements and refreshes eligibility on the personal story revision.
+
+The external Core `SpawnItemsAPI` owns starter registrations and pending flags. Registered gates can defer the entire grant without consuming it. `tryGrant` returns `GRANTED`, `ALREADY_CLAIMED`, `DEFERRED` or `INVENTORY_FULL`. Inventory capacity is planned for the full eligible batch before any slot changes. `initialGrantCompleted` verifies the first grant; it does not authorize a chapter transition by itself. Expansion registers its existing kit through this API; IsekaiTweaks invokes it from the Origins equipment bridge. `OpeningChapterAPI` adds the authored chapter gate: unavailable chapter resources leave ordinary creation and starter delivery available.
 
 ### Dispatch and resolution
 
@@ -43,9 +51,9 @@ Activation records the picker UUID and start time, dispatches `ON_QUEST_PICKED`,
 | NPC talk | Matching bound dialogue starts the event; finishing the conversation is not required. |
 | Photograph | Exposure bridge supplies frame and photographer metadata; the dependency owns exposure capture. |
 | Dungeon completion | Dungeon session completion emits the quest trigger. |
-| Manual content | Explicit `triggerManualForPlayer` or `triggerManualForTeam`; blank IDs are ignored and an absent profile is not created. |
+| Manual content | Explicit `triggerManualForPlayer` or `triggerManualForOwner`; blank IDs are ignored and an absent profile is not created. |
 
-A credited event selects the actor's profile. Without a responsible player, nearby profiles can be considered within `64` blocks, but normal objective progression requires a non-null context player. Nearby uncredited kills therefore do not automatically advance another team's defeat counter.
+Player-attributed events inspect that player’s personal and current shared ledgers, then reject quests whose scope or owner does not match the source. When no responsible player is known, the tracker can inspect nearby ledgers within `64` blocks, but ordinary progress still requires a non-null context player. Uncredited kills therefore do not increase nearby players’ kill counts.
 
 Failure rules run before objective progress and do not inherit the objective's event-condition filter. A matching failure removes the active quest, records failure and sends a delta without rewards. Otherwise matching numeric increments saturate at `2147483647`; a matching boolean objective becomes true. All objectives in the current definition must be complete before the quest resolves.
 
@@ -53,13 +61,15 @@ Completion removes active progress and records completion before rewards execute
 
 Manual dispatch executes matching content on unfinished objectives; it does not increment the objective merely because the trigger ID matched. Content actions report profile changes separately from world effects. For example, the spawn action can create entities while returning no profile change.
 
+Personal recipient-based rewards resolve only the owner, even when configured as `team_online`; offline owners receive no deferred grant. `world_flag` remains server-wide. Global completion cooldowns are evaluated inside the quest’s own ledger, including in the combined client view.
+
 `TradePurchaseObjectiveLogic` consumes an `item` stack snapshot and a `profession` catalogue ID from the completed transaction. It reuses `QuestItemPredicate` and lifecycle content triggers. `QuestTradePurchaseTrigger` checks the active trigger index before allocating NBT; only positive currency payments for noncurrency output from an owned catalogue emit. The buyer is the credited player and the merchant is the target. No tick listener, advancement proxy or historical inventory scan is installed.
 
 The receptionist’s `GuildCrystalDialogue` is a separate parent-menu branch. `GuildCrystalExchange` validates the captured `BountyReception.Session`, exact stack and current reputation quote before calling shared `InventorySale`. It creates no stock, rapport or standing entry. Dialogue strings live in the bilingual dialogue assembly category.
 
 ### Guild bounty lifecycle
 
-Block implementations live together under `net.kzeroko.isekaiexpansion.block.bounty`: `BountyBoardBlock`, `BountyBoardBlockEntity`, shared `BountyBoardLayout`, client-only `BountyBoardModel`, `GuildReceptionistAnchorBlock`, `GuildReceptionistAnchorBlockEntity` and its client-only `GuildReceptionistAnchorBlockEntityRenderer`. `BountySystem` retains registration ownership. Quest authority, quotas, connected-board discovery and ledger return processing remain under `internal.quest.bounty`; the block lifecycle calls `BountyAPI.restoreReturnedNotices(board)`, which delegates to internal `BountyBoardReturns`. The relocation changes no registry IDs or saved fields.
+Block implementations live together under `net.kzeroko.isekaiexpansion.block.bounty`: `BountyBoardBlock`, `BountyBoardBlockEntity`, shared `BountyBoardLayout`, client-only `BountyBoardModel`, `GuildReceptionistAnchorBlock`, `GuildReceptionistAnchorBlockEntity`. The shared block editor recognises the receptionist marker through `BlockEditorKind.GUILD_RECEPTIONIST`. `BountySystem` retains registration ownership. Quest authority, quotas, connected-board discovery and ledger return processing remain under `internal.quest.bounty`; the block lifecycle calls `BountyAPI.restoreReturnedNotices(board)`, which delegates to internal `BountyBoardReturns`. The relocation changes no registry IDs or saved fields.
 
 `QuestTier.BOUNTY` shares the objective tracker, team profile, conditions and reward executor. `BountySystem` registers the board, writ, policy loader, receptionist marker and expiry sweep. Inventory movement never grants authority. `BountyLedger` saves UUID-indexed `BountyNotice` reservations, live `BountyContract` records, return queues and separate player/team taking and signing quotas in `isekaiexpansion_bounties.dat`.
 
@@ -67,13 +77,15 @@ Block implementations live together under `net.kzeroko.isekaiexpansion.block.bou
 
 Every ordinary or manual progress event checks the `(team, quest)` contract index. Completed objectives remain active until a receptionist report. The `20`-tick sweep also expires offline contracts. Startup and successful reload reconcile orphaned bounty progress without constructing replacement authority. Removing a quest, pool or bounty metadata, or changing its pool, closes affected contracts.
 
-Reporting first validates the desk session, signer, issuing pool and original team. `BountyDeliveryObjectiveLogic` can consume supplies only inside the service's `ThreadLocal` submission scope, cleared in `finally`; arbitrary manual dispatch is inert. Its condition context targets the receptionist as `INTERACT_ENTITY`. Partial supply reports remain recorded. Settlement removes authority and records completion before applying Core standing and native rewards, retaining the reward executor's partial-failure semantics without a crash transaction across separate save files.
+Reporting first validates the desk session, signer, issuing pool and original team. `BountyDeliveryObjectiveLogic` can consume supplies only inside the service's `ThreadLocal` submission scope, cleared in `finally`; arbitrary manual dispatch is inert. Its condition context targets the receptionist as `INTERACT_ENTITY`. Partial supply reports remain recorded. Settlement removes authority and records completion before applying Core standing and native rewards, retaining the reward executor's partial-failure semantics without a crash transaction across separate save files. A shared `QuestRewardContext` feeds `QuestRewardRecipients.resolve` with `TEAM_ONLINE` for adventurer standing, then the ordinary reward executor. Each currently online member matching the contract’s original team key receives the contract’s fixed amount through `ICRankUtil.get(recipient).onCompleteBounty`; no distance filter, split or offline queue applies. Ordinary reward distribution remains authored per reward, including picker-only faction reputation.
 
 Reissue, unsigned return and signed withdrawal resolve a server ledger UUID, not a carried item. Returning an unsigned notice removes reservation authority and matching carried copies before queueing it. The origin board may place it in its own or a connected board’s vacancy with a fresh posting UUID; it never overwrites another paper. Full or unloaded boards leave the return queued, and elapsed guild days discard queued returns. Identity, source position, dimension and pool checks prevent a replacement board from receiving old returns. Expired unsigned reservations use the same path. Signed withdrawal closes the contract without reposting it, refunding quota or returning delivered goods. Reporting requires the original team and issuing pool but no paper copy.
 
 Each board checks the elapsed overworld clock every `20` ticks. Saved `nextRestock` selects a random delay from the pool bounds; ordinary restocks fill up to `2` vacancies or replace `1` full-board posting. A new `24000`-tick guild day clears all slots and rerolls the layout. Weighted draws prefer quests absent from the connected wall, then fall back to quests absent from the local board. Reload validates current offers without forcing a reroll. Neither replacement nor guild-day refresh changes reservations already in a player’s ledger.
 
 Board save data uses `Pool` (identifier), `Board` (UUID), `GuildDay` and `NextRestock` (longs), `Variant` (byte), `Position` (packed block position), `Dimension` (identifier) and `Offers` (compound list of `Slot`, `Posting` UUID and `Quest`). Only `Pool` is an authoring field. A changed source position or dimension renews board identity. Ledger `notices` and `returns` hold `id`, `reader`, `team`, `quest`, `pool`, `expires_at`, `dimension`, `source`, `board`, `slot` and `guild_day`; `contracts` retain signed records, and `quotas` / `take_quotas` hold per-key `day`, `count` and `last`. Return queues are indexed by board UUID and pruned at the day boundary. These are prototype save structures with no legacy migration.
+
+For bounty settlement, check a solo signer, an online teammate in another dimension, an offline teammate and a former teammate. Only the signer and current online teammate receive the fixed standing award, subject to Core rank limits. Repeat reporting must grant nothing.
 
 ### Receptionist API and dialogue
 
@@ -95,6 +107,8 @@ Confirmation resolves the record again, names the commission and distinguishes r
 Verify a lost writ by deleting the paper, reopening the ledger and testing reissue, report and withdrawal separately. Also test party changes, full inventory, a stale confirmation after `/reload`, duplicate report answers, partial supplies, server restart, marker unload/reload and a copied guild structure.
 
 `BountyHudOverlay` sends immutable localised presentations through a coalesced mailbox to ModernUI. `BountyAssets` owns atlas regions; `BountyTypeface` prepends MedievalSharp and LongCang to the fallback chain. The item-only tooltip component and vanilla draw hooks reuse this overlay. Body overflow pages every `10` seconds; all four sheets share bounded layout space. Acceptance can use the normal tracked quest HUD; using an active writ in the air toggles tracking.
+
+The sheet lazily creates an owned atlas image on the ModernUI thread. Resource reload and detach close it; the next draw recreates it. Clearing ModernUI's shared image cache cannot invalidate this owned image. A failed load retries at most 3 times per reload, spaced by 1 second, with a parchment-coloured fallback behind the text. Layout stays in a 300 × 450 design space fitted to the current viewport. `checkCinematicUi` renders all four sheets at seven viewport sizes from 1024 × 768 through 3840 × 2160, including portrait and ultrawide, and verifies resource lifecycle and pixel equality. This does not replace a game test on affected hardware.
 
 See [Bounty data](/en/wiki/bounty-data/) for authoring and [Guild bounties](/en/wiki/bounty-quests/) for the player flow.
 
@@ -157,9 +171,9 @@ All channels below use the `isekaiexpansion:` namespace. IsekaiCore's C2S wrappe
 | `sync_quest_full` | S2C | Compressed NBT with `definitions` and `profile`; replaces client definitions and profile. |
 | `sync_quest_delta` | S2C | Compressed NBT with an `entries` list; updates individual quest records. Empty deltas are not sent. |
 
-Full synchronisation includes only definitions marked client-visible and filters the profile to those IDs. It runs on connection and membership changes; debug reset-all also sends it to affected online players. The definition loader itself does not broadcast a full sync. After editing definitions, reconnect or explicitly invoke `QuestSyncService.sendFullSync` from server-side tooling before evaluating the client view.
+Full synchronisation projects client-visible quests from the receiving player’s personal and current shared ledgers into one presentation profile. Each definition selects its own source ledger; the wrapper retains the current shared key for team UI. Membership changes send a fresh projection. `sendDeltaToOwner` sends only to players whose current ownership key matches each quest entry. The definition loader does not broadcast a full sync; reconnect or invoke `QuestSyncService.sendFullSync` after editing definitions.
 
-The definition projection includes ID, chapter, tier, repeatability, pools, prerequisites, pick conditions, cooldowns, objectives and rewards. It does not carry the story selection ranges or random picker weights. Objective `clientData` is a presentation projection, with objective conditions added when present, not a copy of the executable content/failure configuration.
+The definition projection includes ID, chapter, tier, scope, repeatability, pools, prerequisites, pick conditions, cooldowns, objectives and rewards. It does not carry the story selection ranges or random picker weights. Objective `clientData` is a presentation projection, with objective conditions added when present, not a copy of the executable content/failure configuration.
 
 A progress delta carries `quest_id`, `has_active`, optional `active_progress`, completion/failure counts, repeatable unlock status and first/last resolution times. It contains no definition revision or team key. `ClientQuestManager` applies it to a copied profile and leaves definitions unchanged. Increased counts emit resolution events before tracking reconciliation; full snapshots do not replay historical resolution notifications.
 
@@ -182,6 +196,8 @@ Quest cards fit below the fixed follower stack and wrap to its right before reac
 `ClientQuestCache` stores `format 1` and the pinned quest in `isekaiexpansion-quests.txt` under the game directory. It is shared across worlds/servers, not part of the world save. Invalid format resets the file; malformed pinned identifiers are removed. Writes use a sibling temporary file and atomic replacement where supported, with a replacement fallback and logged I/O errors.
 
 The tracked HUD hides when a screen is open, the HUD is disabled or no world/player is available. A visible tracked quest holds its completion/failure presentation for `2.6` seconds. Separate resolution notifications play the corresponding sound and queue a ModernUI presentation. NPC indicators represent unfinished active talk/delivery objectives, not a catalogue of new quests, and render only within `48` blocks of the camera with normal HUD visibility checks.
+
+Resolution notifications use the ModernUI toast window layer above screen panels. Their background, runes and text remain one composition when dialogue, inventory or another screen opens. Decorative animation uses `AnimationUtils.currentAnimationTimeMillis()`, the UI animation clock, rather than a screen-relative elapsed timer that resets on screen changes. Disconnect clears the queue and active presentation. Run `gradlew.bat -I tools/story/cinematic-ui.gradle checkQuestResolutionUi` for a real ModernUI render/clock regression check, then confirm the full notification across screen transitions in game.
 
 ## Contracts
 
@@ -216,7 +232,7 @@ These commands require a player and permission level `2`. The root is `/isekaiex
 | `picklook <questId>` | Same debug checks as `pick`; uses a block raycast up to `64` blocks as content anchor, falling back to player position. |
 | `picklook force <questId>` | Force reset/activation with the look anchor. |
 | `reset <questId>` | Clears the current profile's active, completion, failure and repeatable unlock entries for this loaded quest; sends its delta. |
-| `resetAll` | Removes the current nonempty profile and sends full snapshots to matching online players. |
+| `resetAll` | Removes the caller’s nonempty personal and current shared profiles, then full-syncs affected online players. Other players’ personal profiles remain independent. |
 | `screen` | Opens the quest picker without refreshing definitions. |
 
 Debug reset does not revoke rewards already granted or remove spawned entities. Debug pick is not a substitute for testing ordinary picker eligibility.
@@ -230,6 +246,10 @@ Debug reset does not revoke rewards already granted or remove spawned entities. 
 - Save/restart with active, completed and failed records, sequence state and world flags. Round-trip malformed/missing NBT in an isolated test save, including an unsupported shard version.
 - Track a quest, disconnect, reconnect and resolve it; check pin reconciliation, absence of historical full-sync notifications and UI-thread delivery.
 - Compare ordinary picks with debug picks so bypassed conditions cannot produce a false-positive gameplay test.
+
+### Optional story quests
+
+`QuestTier.SIDE_STORY` is a one-time tier selected explicitly by `SideStoryQuestPicker`. It uses the same `QuestActivation` eligibility, personal/team ownership and objective engine, but is excluded from the automatic mainstory and random misc pools. The journal puts it under Side and directs acceptance through conversation. Direct mainstory and misc request packets cannot accept it.
 
 ## Related
 

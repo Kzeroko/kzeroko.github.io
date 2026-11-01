@@ -3,7 +3,7 @@ title: "NPC dialogue runtime and interaction menus"
 description: "Dialogue admission, route resolution, cached parent menus, gifts, relationship state and extension contracts."
 category: systems
 order: 120
-updated: 2026-09-26
+updated: 2026-10-29
 ---
 
 NPC conversations combine server-side admission and route selection with Blabber sessions. This reference covers the internal interaction hooks and transaction order; dialogue JSON and file lookup are documented separately.
@@ -12,7 +12,7 @@ NPC conversations combine server-side admission and route selection with Blabber
 
 `NpcInteractionManager` handles interaction menus and gifts; `NpcDialogueManager` hands a requested route to Blabber; `NpcDialogueHandler` selects an existing dialogue. These implementation types are not public API facades. The mod registers the handler for `BaseNpcEntity` and a separate handler for villagers.
 
-Main-hand interaction checks contract scrolls first, then sleeping and dialogue admission, quest delivery, gift items and finally the ordinary parent menu. Offhand interaction passes through. A failed parent-menu start falls back to ordinary dialogue; a consumed interaction need not mean a dialogue actually started.
+Offhand interaction passes through. On the main hand, the active personal opening or a matching active mainstory talk objective starts its narrative before contracts, delivery, gifts and the ordinary parent menu. Those starts still pass dialogue admission. Without a narrative claim, interaction continues through contract items, sleeping/admission checks, delivery, gifts and menus. A failed ordinary parent-menu start may fall back to ordinary dialogue.
 
 ## Runtime model
 
@@ -32,18 +32,18 @@ Pending routes are keyed by player UUID and include NPC UUID and an expiry after
 
 Selection tries, in order:
 
-1. Quest dialogue for the menu route.
-2. Owner allegiance dialogue by race, bond, route and phase.
-3. Encoded menu-route override candidates.
-4. NPC predicate overrides in registration order.
-5. Menu-route dialogue paths.
-6. Ordinary event dialogue paths.
+1. Active personal opening route, with no ordinary fallback while claimed.
+2. Matching active mainstory talk objective.
+3. Naming introduction when neither narrative route claims the interaction.
+4. Quest dialogue for the menu route.
+5. Owner allegiance dialogue by race, bond, route and phase.
+6. Encoded menu-route overrides, NPC predicate overrides, menu paths, then ordinary event paths.
 
-Each tier advances when it finds no existing registered dialogue. Predicate exceptions log and skip that override. The first matching predicate with an existing candidate wins; a true predicate with no file does not suppress later choices. An explicit override ID is tried before generated paths.
+Opening and mainstory claims do not fall through to ordinary content on failure. Task candidates retain ownership and objective conditions, then sort by mainstory first, `storyOrder`, quest ID and objective ID. The ordinary fallback chain continues when it finds no registered candidate. Predicate exceptions log and skip that override; a true predicate without a file does not suppress later ordinary choices.
 
 The static `startDialogue` overload checks the ordinary admission gate only when its original `menuRouteKey` argument is null. Supplying a nonnull route, including a blank string later normalised away, bypasses that gate. It still rejects dead/sleeping NPCs and proceeds through handler checks. Treat this as an internal trusted entry point; enforce the intended follower/custom admission before calling it.
 
-A selected dialogue records the start tick, scenario, dotted dialogue path, `total_talks`, event counter and met/relationship/layer/dialogue flags before returning Blabber's start result. Menu and predicate overrides also record their corresponding counters and flags. Selection is not a completion receipt, and failure after selection does not roll these values back.
+Ordinary selections still record social counters and flags before Blabber returns its start result; these records are not completion receipts. Quest-talk progress is dispatched only from the matching actual session-start event. The opening bypasses ordinary selection bookkeeping and advances only after exact terminal validation. A stale gift confirmation also checks narrative priority before consuming an item. See [opening chapter](/en/dev/opening-chapter/).
 
 ### Parent menus
 
@@ -73,25 +73,28 @@ Confirm re-reads the current main-hand stack. A missing/non-gift stack uses `gif
 
 The hooks run only when actual consumption is positive. Favor and emotion run for any accepted result. Exceptions from the acceptance/receipt hooks are not wrapped in a rollback; item consumption can already have happened.
 
-`NpcGiftItem` has code-defined profiles, not a JSON gift-rule loader.
+`NpcGiftItem` owns default gift terms. `NpcPreset.social()` selects an immutable `NpcSocialProfile` containing the character’s emotes, menu/route reactions and item-ID gift preferences. `EvelinaSocialProfile.PROFILE` is Evelina’s complete social sheet; there is no JSON gift loader.
 
 | Profile/result field | Default | Contract |
 | --- | --- | --- |
 | `favorPerItem` | constructor value, clamped to at least 0 | Multiplied by consumed count; positive overflow saturates at 2147483647. |
-| `consumeCountPerUse` | −1 | Any value at most 0 consumes the entire stack; positive values consume at most that count. |
 | `successMenuRoute` | `gift_confirm` | Normalised lowercase token. |
 | `invalidMenuRoute` | `gift_confirm_invalid` | Normalised lowercase token. |
-| `exclusiveDialogue` | false | Carried in profiles/results but not consulted by the interaction manager or dialogue resolver; does not disable fallback. |
-| Rule `key`, `priority`, `matcher`, `profile` | authored | Sort descending priority, then key; first matching rule wins. Matcher exceptions log and continue. |
 | Result `menuRouteKey`, `consumeCount`, `favorGain`, `accepted` | returned by resolver | Counts/gain clamp nonnegative; rejected results do not grant their favor value. |
 
-Builder helpers `overrideNpc` and `overrideNpcIdentity` use priorities 100 and 200 respectively, full-stack consumption and an exclusive flag. General `overrideWhen` accepts explicit priority, predicate, count and routes. Higher-priority custom rules can outrank either helper.
+A character gift entry supplies `GiftProfile` terms, an optional `NpcGiftPreference`, an optional emote and an optional emoji/options pair. A missing preference uses the item defaults. Exact route bindings precede the longest matching prefix; duplicate emote IDs, duplicate bindings and references to missing emotes throw during profile construction. The profile is shared; `NpcSocialRuntime` keeps pending reactions per entity.
 
-Outfit gifts require the target NPC type, an existing selectable outfit and a still-locked player entitlement. They consume 1, then revalidate and commit the unlock in `onGiftAccepted`. The response route is `outfit_unlock_<outfitId>`. They do not equip the outfit automatically.
+`NpcSocialProfile.preferredGift` derives favour and the response route from the declared preference and item ID. It consumes the held stack and routes to `gift_confirm_<itemId>`. `LIKED`, `LOVED` and `TREASURED` grant 40, 100 and 220 favour respectively; their tooltip reveal levels are 2, 4 and 8. The six authored `LoreGiftItem` gifts use base favour tiers of 5, 10 and 20 for other recipients, in the same item order as each character’s `LIKED`, `LOVED` and `TREASURED` gifts. Character terms replace these defaults rather than adding to them. These are per-item values. Quantity belongs to the item: `giftLimit()` accepts the full stack by default; outfit gifts override it to 1. `GiftProfile` contains favour and response routes only. `CreativeGiftItem` grants 200 favour per item and rejects non-Creative players. The player catalogue is in [NPC gifts](/en/wiki/npc-gifts/).
+
+`NpcGiftKnowledge.register` links a unique NPC type to its existing social profile during common initialisation; duplicate types throw. The server derives visible hints from IsekaiCore favour storage on join and every 20 ticks (1 second), sends only changed snapshots to their owner and clears sent state on disconnect/server stop. It does not scan entities or store another favour balance. `NpcGiftTooltips` replaces its item-indexed snapshot on the client thread and clears it on connection changes; lore and unknown preferences remain separate. Preset source export preserves the preference enum with the other gift fields.
+
+Outfit gifts require the target NPC type, an existing selectable outfit and a still-locked player entitlement. They consume 1, then revalidate and commit the unlock in `onGiftAccepted`. The response route is `outfit_unlock_<outfitId>`. They do not equip the outfit automatically. The wardrobe shows each locked outfit's gift: `NpcOutfitUnlockIndex`, an internal index, collects every registered `NpcOutfitUnlockItem` by its target once, so registering the item is the only wiring. When two gifts target one outfit, a warning is logged and the first registered one is shown.
 
 Romance is part of the NPC relationship system. `EngageRingItem` implements the proposal through the Engage Ring: a valid proposal sets maximum favor and binds the spouse while resolving the result, then returns consumption 1 and favor gain 0. Those mutations precede the common consumption stage. Favor thresholds come from the IsekaiCore level storage dependency.
 
 The ring rejects another spouse, already-maximum favor or insufficient marriage readiness. Maximum favour without a spouse is not repaired. Allegiance rejects proposals until released. Proposal dialogue reports the outcome; the item owns the relationship mutation. Player-facing steps are in [NPC favour and romance](/en/wiki/leveling/).
+
+The synchronous gift response transaction consumes its special emote even when a dialogue override has no route key. `finishNpcGiftInteraction` runs in `finally`; if no dialogue started, the pending reaction can play after the menu closes, for at most `40` ticks (`2` seconds). There is no tick-distance heuristic. Preset source export includes the social sheet.
 
 ### Extension hooks
 
@@ -139,6 +142,8 @@ Open menus on one NPC instance, then another of the same unique type. Confirm ca
 Give a full stack, a capped-count custom gift, an already-unlocked outfit gift and each ring rejection case. Check inventory, favor, marriage binding and route independently, including missing response content and failed hooks. Close a bond dialogue naturally and forcibly on the same day, then cross the computed day boundary.
 
 Verify translated unique/common menus, disabled-choice explanations, emotes, emoji, favor metadata, conversation facing and scene handoff on owner and observer clients.
+
+Unique NPCs can expose a finite `rootMenuVariant(player)` and build it through `configureRootMenuVariant`. The root is cached by NPC type, relationship tier, variant and quest highlighting; opening a menu selects the variant from current server state. Action callbacks receive the live player/NPC and must recheck the condition. Selene's `garden` variant adds `return_portal` only after departure while both participants are inside the garden.
 
 ## Related
 

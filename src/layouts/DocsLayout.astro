@@ -15,7 +15,7 @@ import type { DocsGroup, DocsSection } from '../lib/content';
  * Three-column reference layout: section nav, article, page outline.
  *
  * The rails collapse independently — the outline goes first at 80rem, the
- * sidebar becomes a horizontal scroller at 62rem — so the article column keeps
+ * sidebar becomes an inline disclosure at 62rem — so the article column keeps
  * a comfortable measure at every width instead of stretching.
  */
 interface Props extends BaseLayoutProps {
@@ -124,6 +124,10 @@ const pathname = Astro.url.pathname;
     border-inline-end: 1px solid var(--c-line-faint);
   }
 
+  .docs__main {
+    min-inline-size: 0;
+  }
+
   .docs__crumbs {
     margin-block-end: var(--space-lg);
   }
@@ -188,34 +192,17 @@ const pathname = Astro.url.pathname;
   @media (max-width: 62rem) {
     .docs__grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--space-lg);
+      gap: var(--space-md);
+      padding-block-start: var(--space-md);
     }
 
-    /* The section nav becomes a horizontal rail above the article. */
     .docs__nav {
       position: static;
       max-block-size: none;
-      overflow-x: auto;
-      overflow-y: hidden;
-      padding-inline-end: 0;
-      padding-block-end: var(--space-md);
-      border-inline-end: 0;
-      border-block-end: 1px solid var(--c-line);
-    }
-
-    .docs__nav :global(nav) {
-      flex-direction: row;
-      gap: var(--space-xl);
-      min-inline-size: max-content;
-    }
-
-    .docs__nav :global(ul) {
-      flex-direction: row;
-      gap: var(--space-2xs);
-    }
-
-    .docs__nav :global(a) {
-      white-space: nowrap;
+      overflow: visible;
+      overscroll-behavior: auto;
+      padding: 0;
+      border: 0;
     }
   }
 </style>

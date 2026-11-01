@@ -60,7 +60,7 @@ export function initHeader(): void {
 
     drawer.addEventListener('click', (event) => {
       const target = event.target as HTMLElement;
-      if (target.closest('a') || target.hasAttribute('data-mobile-nav-close')) setOpen(false);
+      if (target.closest('a, [data-mobile-nav-close]')) setOpen(false);
     });
 
     document.addEventListener('keydown', (event) => {
@@ -69,8 +69,8 @@ export function initHeader(): void {
 
     // Closing on resize keeps the drawer from being stranded open behind the
     // desktop layout, which would leave scroll locked.
-    matchMedia('(min-width: 60rem)').addEventListener('change', (event) => {
-      if (event.matches && drawer.hasAttribute('data-open')) setOpen(false);
+    matchMedia('(max-width: 60rem)').addEventListener('change', (event) => {
+      if (!event.matches && drawer.hasAttribute('data-open')) setOpen(false);
     });
   });
 }

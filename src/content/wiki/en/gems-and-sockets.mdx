@@ -1,9 +1,9 @@
 ---
 title: "Gems and sockets"
-description: "Choose compatible gems, manage insertion strain, repair cracks and use socketed combat skills."
+description: "Use the Gem Atelier to infuse, extract and reforge gems, manage insertion strain, repair cracks and use socketed combat skills."
 category: crafting
 order: 30
-updated: 2026-09-18
+updated: 2026-11-01
 ---
 
 Gems add attributes, elemental damage or skills to equipment with compatible sockets. Each socket holds 1 gem. The item's socket profile sets its kinds and level requirements; a gem may also carry an equipment restriction.
@@ -19,9 +19,55 @@ Gems add attributes, elemental damage or skills to equipment with compatible soc
 
 Random and fixed gems must fit the allowed stat domains and damage categories. Element gems must fit the school and damage categories; skill gems must fit the allowed skill list. All random lines must qualify. A random gem's “Applicable to” restriction must also match the equipment, including after insertion.
 
-## Inserting a gem
+## Fixed and elemental gems
 
-Hold the gem on the cursor and left-click eligible equipment, then select the socket. The screen can open with only 1 eligible slot. A successful attempt consumes 1 gem; a failed attempt keeps it. Closing returns the remaining source stack.
+The bundled catalog has 8 fixed gems and 6 elemental gems. Fixed bonuses do not scale with loot difficulty. Amethyst shards are ordinary materials, not socket gems. The bundled catalog has no skill gems; custom packs can still define them.
+
+### Fixed gems
+
+| Gem / ID | Bonus |
+| --- | --- |
+| Hearth Garnet / `isekaiexpansion:hearth_garnet` | +4 maximum health |
+| Bastion Onyx / `isekaiexpansion:bastion_onyx` | +1.5 armour |
+| Anchor Jade / `isekaiexpansion:anchor_jade` | +0.04 knockback resistance |
+| Waywind Opal / `isekaiexpansion:waywind_opal` | +2.5% base movement speed |
+| Emberheart Spinel / `isekaiexpansion:emberheart_spinel` | +1 attack damage |
+| Sage Iolite / `isekaiexpansion:sage_iolite` | +2 intelligence |
+| Farwatch Beryl / `isekaiexpansion:farwatch_beryl` | +2 dexterity |
+| Reservoir Azurite / `isekaiexpansion:reservoir_azurite` | +6 maximum astral energy |
+
+Fixed gems need a compatible `FIXED` socket.
+
+### Elemental gems
+
+| Gem / ID | Trigger / element | Chance | Cooldown | Base damage |
+| --- | --- | --- | --- | --- |
+| Ember Ruby / `isekaiexpansion:ember_ruby` | Melee / fire | 35% | 40 ticks (2 seconds) | 4–6 |
+| Terra Tourmaline / `isekaiexpansion:terra_tourmaline` | Melee / earth | 20% | 80 ticks (4 seconds) | 9–13 |
+| Storm Topaz / `isekaiexpansion:storm_topaz` | Ranged / lightning | 30% | 80 ticks (4 seconds) | 8–12 |
+| Gale Peridot / `isekaiexpansion:gale_peridot` | Ranged / wind | 40% | 40 ticks (2 seconds) | 4–6 |
+| Frost Sapphire / `isekaiexpansion:frost_sapphire` | Magic / frost | 35% | 80 ticks (4 seconds) | 10–14 |
+| Tide Aquamarine / `isekaiexpansion:tide_aquamarine` | Magic / water | 50% | 40 ticks (2 seconds) | 5–7 |
+
+These gems require an `ELEMENT` socket that permits their damage category. The chance applies to eligible hits while that socket is ready; damage is the configured base range before combat modifiers. Each socket keeps its own cooldown.
+
+
+## The Gem Atelier
+
+Hold a gem, a gem cutter or a reagent on the cursor and left-click socketed equipment to open the Gem Atelier on that piece. A reagent that works on gems, such as Chaos Prism or Perfection Dust, left-clicked onto a gem opens the atelier on the gem instead. It opens even when nothing can act yet, and each socket states why it refuses the chosen stack.
+
+When it opens, every random gem you carry that has not rolled its lines rolls them, exactly as its first insertion would. The stack carried in on the cursor stays with the atelier and returns to your inventory when you leave. Everything else comes from the satchel: the gems, cutters and reagents in your main inventory and offhand. Armour slots are not searched.
+
+Choose a stack, then a socket. Sockets the stack can act on light up, and the action deck below the equipment lists the odds and the one reason an action cannot run. One visit can run any number of actions.
+
+| Action | Uses | Result |
+| --- | --- | --- |
+| Infuse | Gem | Rolls the insertion chance below. Success consumes 1 gem; failure keeps it. |
+| Extract | Gem Cutter or Mythril Gem Cutter | Lifts the gem out; see the extraction table. |
+| Apply | Reagent | Runs the reagent's effect, on the chosen socket when it needs one. |
+| Reforge | Chaos Prism, Perfection Dust, Entropic Dodecahedron | Shows the gem before and after; Keep takes the new rolls, Discard restores the old ones. The reagent is consumed either way. |
+
+While a reforge waits, nothing else can run. Escape answers it with Discard, and leaving the atelier also keeps the old rolls. The atelier closes if the equipment leaves the slot it was clicked in or its container goes out of reach.
 
 | Bundled insertion rule | Value |
 | --- | --- |
@@ -52,19 +98,25 @@ Locked and cracked sockets cannot accept gems or provide gem attributes/procs. A
 
 Cutters lose durability on use outside creative mode. Extraction leaves the socket's saved cooldown in place.
 
+## Equipment affixes
+
+Imprint Crystal (`isekaiexpansion:imprint_crystal`) adds one intrinsic affix to eligible equipment that has none. Recasting Prism (`isekaiexpansion:recasting_prism`) rerolls an existing affix with a Keep/Discard comparison. Both consume 1 reagent; a discarded reroll still spends it. Left-click the equipment with the reagent on your cursor to open the atelier, including equipment with no sockets.
+
+Affixes occupy no socket. Rerolling preserves installed gems, enchantments, equipment mastery, unrelated item data and the fraction of durability already lost. The prefix uses its affix colour; the original item name keeps its own colour and formatting. Blacksmith Craftsmanship can grant an affix on original assembly completion; higher component quality increases the relative odds of rarer eligible affixes. Imprints and rerolls read the finished item’s workmanship score. The [equipment affix data](/en/wiki/equipment-affixes/) page documents the native catalogue and roll sources.
+
 ## Consumables
 
-Inapplicable consumables do nothing and are not spent. Bundled consumables use a certain action roll; Void Chisel's separate shatter roll still applies.
+Inapplicable consumables do nothing and are not spent; the atelier keeps their action unavailable. Bundled consumables use a certain action roll; Void Chisel's separate shatter roll still applies.
 
 | Item | Effect |
 | --- | --- |
-| Chaos Prism | Replaces random lines, values and equipment restriction. |
-| Perfection Dust | Keeps attributes, operations and restriction; rerolls values. |
-| Entropic Dodecahedron | Rerolls the selected socketed random gem, including its restriction. |
+| Chaos Prism | Replaces random lines, values and equipment restriction, then offers keep or discard. |
+| Perfection Dust | Keeps attributes, operations and restriction; rerolls values, then offers keep or discard. |
+| Entropic Dodecahedron | Rerolls the selected socketed random gem, including its restriction, then offers keep or discard. |
 | Void Chisel | Extracts a gem with 50% shatter chance. |
 | Aetherial Calipers | Extracts safely. |
 | Artificer's Lens | Toggles the seal on an empty socket after its level unlock. |
-| Mutating Clay | Changes an empty, unlocked, uncracked socket to another kind. |
+| Mutating Clay | Changes an empty, unlocked, uncracked socket among `ATTRIBUTE`, `FIXED` and `ELEMENT`. |
 | Blood-Pact Quill | Binds a random configured curse to uncursed equipment. |
 | Hallowed Ash | Removes the bound curse. |
 | Kintsugi Resin | Repairs a cracked socket after its level unlock; sealing does not block repair. |
@@ -98,12 +150,12 @@ The first matching profile wins: higher priority first, then profile ID. This ta
 | Eligible relic/trinket tags | `ATTRIBUTE` at 0; the profile excludes parachutes, Create goggles, Backpacked backpacks and lanterns. |
 | Armour | `ATTRIBUTE` at 0, `FIXED` at 10. |
 | Shields | `FIXED` at 0, `ATTRIBUTE` at 10. |
-| IsekaiCore shields | `ATTRIBUTE` at 0 and 10. |
+| IsekaiCore shields | `FIXED` at 0, `ATTRIBUTE` at 10. |
 | Melee weapons | `ATTRIBUTE` at 0 and 10, melee `ELEMENT` at 20. |
 | Ranged weapons | `ATTRIBUTE` at 0 and 10, ranged `ELEMENT` at 20. |
-| Wands and staves | `ATTRIBUTE` at 0, magic `ELEMENT` at 10, `SKILL` at 20. |
+| Wands and staves | `ATTRIBUTE` at 0, magic `ELEMENT` at 10, `FIXED` at 20. |
 | Tools | `ATTRIBUTE` at 0. |
-| `isekaiexpansion:origami_amanoyozakura` | `ATTRIBUTE` at 0, `SKILL` at 20. |
+| `isekaiexpansion:origami_amanoyozakura` | `ATTRIBUTE` at 0, `FIXED` at 20. |
 
 ## Where the data lives
 

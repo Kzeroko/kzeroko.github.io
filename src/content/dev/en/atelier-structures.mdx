@@ -3,16 +3,16 @@ title: "Atelier structures"
 description: "Native piece placement, recoverable revisions, Great Plains landmarks and the in-game structure editor."
 category: systems
 order: 95
-updated: 2026-10-15
+updated: 2026-10-25
 ---
 
 Atelier captures and places structures as bounded native NBT pieces. Editor jobs run one at a time. Bundled landmarks are generated independently by chunk workers before natural features and structures.
 
 ## What it does
 
-Use `/ise dev atelier block` as a creative operator to obtain `isekaiexpansion:atelier_structure_block`. Place the editor outside the selected volume and open it. Its screen uses the existing developer editor framework and theme preferences.
+Use `/ise dev atelier block` as a creative operator to obtain `isekaiexpansion:atelier_structure_block`. Place the editor outside the selected volume and right-click it. Its screen uses the existing developer editor framework and theme preferences.
 
-Select `BUNDLED`, `IMPORT` or `EXPORT`, enter the bundle ID and revision, then inspect it. Inspection fills the dimensions and terrain metadata and pins the manifest digest. Changing placement settings requires another inspection. Preview draws the world bounds; placement requires a matching inspected draft.
+Select **Bundled**, **Import** or **Export**, enter the bundle ID and revision, then inspect it. Inspection fills the dimensions and terrain metadata and pins the manifest digest. Changing placement settings requires another inspection. Preview draws the world bounds; placement requires a matching inspected draft.
 
 Capture reads live blocks and typed block entities, including explicit air. Keep the selected area unchanged until capture completes. Capture uses world axes: rotation must be `0`. Actor entities are omitted; a supplied piece containing actors is rejected. Define NPCs and gameplay entities through their owning systems.
 
@@ -28,6 +28,165 @@ data/isekaiexpansion/atelier/imports/<namespace>/<id path>/<revision>/
 Each revision contains `manifest.json` and its `pieces/` files. The manifest is written last. An incomplete capture cannot be imported. Revision names cannot overwrite an existing export; interrupted captures require a new name.
 
 After editing in Atelier, return a new revision to imports, select `IMPORT`, inspect and place it. To capture changes made in game, keep the same local origin and volume and choose another revision name. The editor retains the inspected revision as the parent when you change its name.
+
+### Manual building and Studio reconciliation
+
+The same walkthrough is maintained in `KTM2ConquestStructures/devdocs/en_us/structure-iteration.md`, linked from the Atelier README. Studio controls below belong to that companion workspace; game controls belong to IsekaiExpansion. Instructions are source-checked, not a live acceptance record.
+
+#### 1. Choose the structure to put into the world
+
+Use a development world with a backup, the current pack and a matching prepared Studio catalog. You need Creative mode and operator permission level `2` or higher. This walkthrough first places the bundled Lucentrystel, then brings one small edited region back into the existing Studio project. The coordinates below are a practice example, not a natural-generation location.
+
+The game editor reads **native bundles**: a revision folder containing `manifest.json` and every referenced `pieces/*.nbt` file. Choose the source that contains your starting revision:
+
+| What you have | What to do before opening the game editor | **Read from** button |
+| --- | --- | --- |
+| A bundle already shipped in the installed mod/data pack | No file copy. Use its manifest's exact ID and revision. The example uses `isekaiexpansion:lucentrystel` / `exterior-v13`. | **Bundled** |
+| A Studio native candidate | In **Game exchange**, select its `outgoing` entry and click **Deliver selected candidate to instance**. Delivery only copies files; follow section 2 to place them. | **Import** |
+| A native bundle received as files | Copy the complete revision to `<game>/data/isekaiexpansion/atelier/imports/<namespace>/<id path>/<revision>/`, keeping its pieces unchanged and copying the manifest last. | **Import** |
+| A completed capture already on this game instance | Use the exact ID and revision in its `exports/` manifest. | **Export** |
+
+The buttons display **Import / Export / Bundled**; their stored enum values are `IMPORT` / `EXPORT` / `BUNDLED`. A loose `.nbt`, `.schem`, `.bp` or `.litematic` from **Export scene** or **Convert / export ↗** is not this native bundle. Copying a loose file into `imports/` does not make it inspectable. Use an existing native bundle for this procedure; scene conversion alone does not create its manifest or native candidate.
+
+For the example, install a build containing `exterior-v13`. If your build does not contain that resource, use a revision actually present in its manifest and use that revision's bounds; do not guess a version name.
+
+#### 2. In game: open the editor and place the starting revision
+
+1. Enter the development world in Creative mode. Open chat, run `/ise dev atelier block`, then select the returned **Atelier Structure Block** in your hotbar.
+2. Place that block **outside** the future structure. For this example, put it at world XYZ `[-48,80,-48]`. Right-click it to open **Structure Atelier**. The left rail shows the editor block's coordinates; check them before entering offsets.
+3. Click **Structure bundle** in the left rail. Set **Structure ID** to `isekaiexpansion:lucentrystel`, **Revision (new for each export)** to `exterior-v13` and **Read from** to **Bundled**. Click **Inspect and load bounds**. Wait for the refreshed screen and a successful inspection status; a missing resource or checksum error must be resolved before continuing.
+4. Click **Volume and terrain**. Enter the offset and rotation below. The other fields should already have been loaded by inspection; compare them with the table.
+
+| Field / coordinate | Example value | How to use it |
+| --- | --- | --- |
+| Editor block world XYZ | `[-48,80,-48]` | The block you right-clicked; use the coordinates shown in the left rail. |
+| Desired bundle origin in the world | `[0,80,0]` | A chosen shared origin; it is not the structure's minimum corner. |
+| **Origin offset from editor** | `[48,0,48]` | Enter X, Y and Z separately. Offset = desired origin − editor position. |
+| **Local minimum** | `[-32,-5,-32]` | Loaded from this example's manifest. |
+| **Size** | `[576,72,512]` | Loaded from this example's manifest. |
+| **Clockwise quarter turns** | `0` | Each turn is 90°; this walkthrough uses no rotation. |
+| **Terrain center (local)** | `[256,0,224]` | Loaded from this example's manifest. |
+| **Terrain datum: local Y** | `0` | Loaded from this example's manifest. |
+| **Landscape clearance (blocks)** | `16` | Loaded from this example's manifest. |
+
+5. Click **Save** in the top toolbar. After the screen refreshes, return to **Structure bundle** and click **Inspect and load bounds** again. This inspection retains your offset and rotation, reloads the manifest's bounds and enables placement for the saved settings.
+6. Return to **Volume and terrain** and click **Preview world bounds**. With these values, the selected blocks run from world `[-32,75,-32]` through `[543,146,479]`, both inclusive. Check that the editor is outside this box and that the box is the intended building site. If you change any settings, repeat **Save → Inspect and load bounds → Preview world bounds**.
+7. Click **Place / capture / recovery** in the left rail, then **Place inspected revision**. **Do not click Save between the final inspection and placement**: Save clears the inspected digest, so placement would require another inspection.
+8. In that same section, click **Refresh progress** until the job reports `COMPLETE`. You can also run `/ise dev atelier status` in chat. A queued job is not a completed placement. Record the job UUID for recovery.
+9. Close the editor with the top **✕** button. Inspect the placed structure before editing it. Keep the editor block in place for the return capture.
+
+For another editor position, recalculate only the offset from the intended origin; never copy `[48,0,48]` blindly. With rotation `0`, **world XYZ = editor XYZ + offset XYZ + bundle-local XYZ**. Inspecting does not choose a world position for you.
+
+Already have the structure in your world? Skip the placement action. Record the revision actually used and its original world origin, put an editor outside it, inspect that revision and set the correct offset. Do not place it again over your manual work. For a naturally generated landmark, `/ise dev atelier landmarks` reports reserved bounds; match those bounds with the revision's local minimum to recover the origin for an unrotated structure.
+
+#### 3. In game: make the manual edits
+
+1. Record the dimension, bundle ID/revision, origin, rotation and edited bounds. In Studio, open the existing project using the project-name button and choose the intended area in the top area selector. Click the project-name button again, then make a checkpoint: **Named checkpoints → enter a name → Save checkpoint**. Keep the development-world backup too.
+2. Build, remove or configure blocks normally in game. For a first small round-trip, keep all edits inside world `[0,80,0]` through `[15,95,15]`. These are inclusive corners of the example's `16 × 16 × 16` work region. Use a visible test change at a recorded coordinate; if applicable, also remove a block and change a container or developer block's configuration.
+3. Finish the changes before starting capture. Do not move the editor or change the chosen origin. If your real edits are elsewhere, use their actual corners and the formula in section 4 instead of the practice coordinates.
+
+If Studio and the world both changed since their common baseline, compare the baseline, capture and current scene by coordinate and typed NBT before approving replacements. The workflow does not automatically resolve conflicting edits.
+
+#### 4. In game: export the edited region
+
+1. Return to the same editor block and right-click it. Click **Structure bundle**. Keep **Structure ID** as `isekaiexpansion:lucentrystel`, change **Revision (new for each export)** to a fresh name such as `manual-r1`, set/check **Parent revision** as `exterior-v13` and set **Release stage / scope** to `manual-work-region`. Use another unused name for every subsequent capture.
+2. **Do not click Inspect and load bounds for `manual-r1`**: that revision does not exist yet. Inspecting the old revision again would also reload its full-city bounds over your smaller selection. **Read from** can remain **Bundled** here; capture always writes to `exports/`, regardless of this reading selector.
+3. Click **Volume and terrain** and fill every field below for the small work region. In particular, replace the old full-city centre; leaving it at `[256,0,224]` makes the smaller volume invalid.
+
+| Control to set | Small-region example | For your own selection |
+| --- | --- | --- |
+| **Origin offset from editor** | `[48,0,48]` | Keep the same shared origin and calculate its offset from the editor. |
+| **Local minimum** | `[0,0,0]` | Selected minimum world corner − shared world origin. |
+| **Size** | `[16,16,16]` | Maximum world corner − minimum world corner + `[1,1,1]`; both selected corners are included. |
+| **Clockwise quarter turns** | `0` | Each turn is 90°; capture requires zero and does not inverse-rotate a placed structure. |
+| **Terrain center (local)** | `[8,0,8]` | Use a local centre whose X/Z are inside the selected footprint. |
+| **Terrain datum: local Y** | `0` | Must be inside the selection's local vertical bounds. |
+| **Landscape clearance (blocks)** | `0` | The practice capture is a working region, not a release landmark. |
+
+4. Click **Preview world bounds** and verify world `[0,80,0]` through `[15,95,15]`. Then click **Place / capture / recovery → Capture new revision**. This is the game's export button; it submits the current fields directly. You do not need another Save or inspection first. Do not press **Place inspected revision** to export.
+5. Click **Refresh progress** until `COMPLETE` and an `Export published:` destination appear, or check `/ise dev atelier status`. Keep the region unchanged while capture is running. Open the game directory and verify the completed revision:
+
+```text
+data/isekaiexpansion/atelier/exports/isekaiexpansion/lucentrystel/manual-r1/
+  manifest.json
+  pieces/p00000.nbt
+```
+
+This example selects `4096` positions in one piece; structure-void cells are omitted. The manifest is written last. A folder without its completed manifest is not ready to stage. An interrupted or already existing export requires a fresh revision name.
+
+For a **complete recapture**, first select the original full revision and its reading source, then click **Inspect and load bounds** to restore its minimum, size, centre, datum and clearance. Next choose a fresh revision name and an appropriate full-structure stage, keep the original offset and rotation `0`, preview the full bounds and click **Capture new revision**. Include all new extensions within the bounds. Do not inspect again after choosing the new name. The small `manual-work-region` capture contains only that region; never ship it as the complete city. A full capture may need smaller work captures or agent-assisted changed-cell proposals for Studio reconciliation, as described in section 6.
+
+Capture includes explicit air and typed block-entity NBT, including container contents. It skips `minecraft:structure_void` and does not capture actor entities. NPCs and gameplay entities stay with their owning authoring systems.
+
+On a dedicated server, this path is under the **server's** game directory. Studio reads the local `instance` in `atelier.local.json`. If those differ, copy the completed revision, including all pieces and the manifest, into the corresponding local `instance/data/isekaiexpansion/atelier/exports/` path. Preserve the namespace/ID/revision directories and copy the manifest last.
+
+#### 5. In Studio: open the right project and stage the export
+
+1. In `KTM2ConquestStructures/atelier.local.json`, check that `instance` is the game directory containing the capture and `expansionRepo` is your IsekaiExpansion checkout. With the prepared catalog available, start Studio in PowerShell:
+
+```powershell
+Set-Location -LiteralPath 'D:\Github Repo\KTM2ConquestStructures'
+.\Start-Atelier.ps1
+```
+
+2. Leave that terminal running. Open `http://127.0.0.1:8765` for the checked-in port setting, or the address printed by your configured server.
+3. Click the project-name button at the top and select the **existing project** to update. After it loads, use the top area selector to choose the affected area. Alternatively, click the project-name button again and use the area table's **Open** button. Verify the project and area before importing. A new project is suitable for practice but does not update the original project's scene.
+4. Click **Game exchange**, then **Refresh folders**. In **Available revisions**, select `game · isekaiexpansion:lucentrystel / manual-r1`. Click **Stage selected revision** and wait for success. If the capture is missing, check the `instance` path and completed manifest before retrying.
+5. In **Available revisions**, explicitly select the new `staged · isekaiexpansion:lucentrystel / manual-r1` entry. Refreshing the list can reset the selection, so check the selected source again. Click **Download agent context** and keep it with the session record; it records the native baseline for subsequent work.
+6. In **Piece**, select `pieces/p00000.nbt`, with local position `[0,0,0]` and size `[16,16,16]` for this example. Click **Open piece in Playground**. The exchange dialog closes automatically, selects the imported component and switches to **Playground**.
+
+At this point the component has been imported into the selected area's library. **The scene has not changed yet.** Staging keeps a shared immutable copy under `workspace/exchange/staged/`; opening a piece adds an area import. Continue to section 6 to apply it.
+
+#### 6. In Studio: apply the capture to the project's scene
+
+1. In Playground, select the newly imported component under **Imported components**. Check its bounds and materials. In the placement controls, verify target X/Y/Z `[0,0,0]` for this example. **Open piece in Playground** fills these from the piece's local position; retain that position for other pieces, including negative coordinates. Do not substitute the world origin `[0,80,0]`.
+2. Set **Rotation** to **0°** and **Mirror** to **None**. Uncheck **Ignore air** so removed game blocks also disappear from the Studio scene. Check **Allow replacements at occupied cells** for this reviewed region if it overlaps the old scene. Leave it off if you intend to reject overlaps.
+3. Click **Preview placement** and read the report. Inspect the selected region and replacements. Click **Adopt transformed materials as a palette** after reviewing the imported states, so the proposal uses explicitly adopted materials.
+4. In **Reference-based placement rationale**, explain the update, for example: “Reconcile the manually edited gate region from `manual-r1`; preserve shared-local coordinates and include removed blocks.” Click **Create placement proposal**.
+5. In the **AI proposals** panel, find that new proposal. Open **Exact changes** and **Preview**, check that only the intended coordinates change, then click **Approve**. This approval changes the scene and its integer area revision and saves the previous state in history. Importing, staging or previewing alone does not do this.
+6. Open **Scene review**, inspect the recorded test coordinates and verify the added block, removed block and changed NBT where applicable. Reload the browser and reopen the same project/area to confirm the change persists. Record the capture revision/digest and the updated project/area revision in the session record.
+7. Repeat for each affected area/piece. The area scene is persisted at `workspace/projects/<project-id>/areas/<area-id>/workspace/project.json`; imports live beside it under `workspace/imports/`. Update through the UI/proposal workflow rather than copying a manifest or NBT file over `project.json`.
+
+Playground accepts at most **20,000 source cells** per plan, including air when enabled, and **100,000 scene blocks** per area. A full **32 × 32 × 32** capture piece has `32768` cells and exceeds the plan limit. The worked `16 × 16 × 16` region fits. If a piece is too large, capture a smaller work region or have the local agent compare it with the current area and submit only the changed cells through the bounded proposal API. Keep the full native capture as the release baseline.
+
+For agent reconciliation, read the current `/api/context` and `/api/exchange/piece`, preserve typed `beforeNbt`/`afterNbt` and submit against the current area revision and reference-set hash. Scene proposals use `after: null` for removal; native exchange patches use `after: "minecraft:air"`.
+
+Project-specific source arrays under `plans/` and custom viewers under `web/city/` or `web/landform/` are separate from this saved scene. If your project exports from those sources, rebase them on the accepted capture and rebuild the viewer before the next export. Approval does not regenerate them. Keep old comments attached to their original revision/hash and record their resolution separately.
+
+#### 7. If a step does not work
+
+| Symptom | Next action |
+| --- | --- |
+| The starting bundle cannot be inspected | Check **Read from**, exact ID/revision and the complete native folder. A loose structure file is insufficient. |
+| Placement says the draft must be inspected | Use **Save → Inspect and load bounds → Preview world bounds → Place inspected revision**. Do not save again after inspection. |
+| Inspecting the new export name fails | Use **Capture new revision** for a fresh name. Inspect reads an existing revision; it does not create one. |
+| A small capture rejects its bounds | Update its local minimum, size, centre and datum together. The old full-city centre may be outside the crop. |
+| Capture rejects rotation | Use `0` and explicitly reconcile the coordinate frame if the world copy was rotated. |
+| Studio cannot find the capture | Wait for `COMPLETE`, verify the manifest, check `instance`, transfer server files if needed, then **Refresh folders**. |
+| Staging reports unknown states or stale fingerprints | Follow the block catalog refresh procedure for the exact current pack before reconciling the project. |
+| The component is visible but the scene is unchanged | Finish **Create placement proposal → AI proposals → Approve** in the correct area. |
+| Blocks deleted in game remain in Studio | Uncheck **Ignore air**, preview and create a new proposal. |
+| Playground reports the plan is too large | Recapture a smaller work region or submit a bounded changed-cell proposal; do not omit air just to bypass the limit. |
+| A proposal became stale | Reopen the current area, review its newer changes and create a fresh proposal. |
+
+For the next native candidate, use **Game exchange → New revision → Agent patch → Prepare candidate revision**, then select the `outgoing` revision and **Deliver selected candidate to instance**. An empty patch preserves the captured bundle. This does not automatically export the current Studio scene: scene changes must be translated into explicit native edits against the staged baseline. Follow section 2 with **Read from → Import** to place the delivered result.
+
+Candidates contain the complete baseline, including unchanged cells and air. Preparation checks before-values against the capture, not against later live-world changes. Keep the target region unchanged or recapture before placement. After review, ship the complete accepted bundle under a new `src/main/resources/data/<namespace>/atelier/bundles/<id path>/<revision>/` directory, preserving piece bytes and copying the manifest last. Build and install the mod, then verify **Bundled** placement and fresh-world natural generation. Preserve old resources for saved landmarks pinned to those revisions.
+
+### Refreshing pack blocks
+
+The client registers `/atelier_export`, `/atelier_cancel` and `/atelier_record` through the native `AtelierCatalogExporter`. The retired standalone bridge is not needed. The exporter's supported mod set is `conquest`, `architects`, `hearthfire`, `believemod`, `mythrais` and `isekaiexpansion`; `all` covers those namespaces plus `minecraft`. Every supported mod must be present as a single fingerprintable JAR, including for a narrower export.
+
+1. Preserve the previous pack, Studio projects, exported scenes/context and matching catalog. Stop Studio. Update the game JARs and the companion `modlibs/` with the exact same approved JARs, keeping one version per mod ID. Restart the game.
+2. Run `python -X utf8 -m atelier prepare` in the companion workspace. This rebuilds assets and clears runtime/interaction tables; it does not migrate projects.
+3. In a disposable world, run `/atelier_export all`. Wait for **Export complete** and retain the completed `atelier-exports/states-<timestamp>.jsonl`. Cancelled exports remain `.partial`. For a focused refresh without a catalog rebuild, a supported namespace or exact ID such as `/atelier_export minecraft:oak_stairs` also works.
+4. If interactions changed, toggle `/atelier_record`, exercise representative cases and toggle it off. Remain in the same world for at least `20` client ticks after the last interaction.
+5. With Studio stopped, import the exact completed file using `python -X utf8 -m atelier import-runtime <file>`. Import a new matching recording with `python -X utf8 -m atelier import-interactions <file>` when applicable. The companion importer requires the complete mod hash map to match, even for a namespace-only export.
+6. Run `python -X utf8 -m atelier index-materials`, `python -X utf8 -m atelier audit` and `python -X utf8 -m atelier audit-assets`. Check each result, restart Studio and refresh the browser. Compare changed blocks in game; shape evidence uses an empty block view without player context, and recorded interactions are samples.
+
+The companion batch import helper scans old and new exports together and stops on a rejected file. Use explicit filenames after a mod update, or archive stale exports outside its scanned directory. Do not change an export's hashes to bypass validation.
+
+A changed asset fingerprint blocks mutations of an existing Studio area. Runtime import does not update that fingerprint or rename states/NBT. The current UI migration path is a new project against the new catalog, with references/palettes rebuilt and preserved components imported through reviewed proposals. Restoring an old checkpoint retains the old fingerprint. Removed states, changed properties and changed block-entity schemas require explicit mappings; a generic in-place migration UI/API is not implemented in the companion.
 
 ## Runtime model
 
@@ -98,13 +257,13 @@ The `atelier` section belongs to the server's local `IsekaiConfig`. Editor budge
 | `millisecondsPerTick` | `integer` | `6` | Cell-loop time budget, `1–15` milliseconds; chunk generation and file commits have their own costs. |
 | `generateLandmark` | `boolean` | `true` | Reserve the configured landmark for natural chunk generation; saved reservations remain active. |
 | `landmark` | `identifier` | `isekaiexpansion:lucentrystel` | Bundle selected for natural generation. |
-| `revision` | `string` | `exterior-v12` | Bundled revision for newly reserved sites; existing sites retain their saved revision. |
+| `revision` | `string` | `exterior-v13` | Bundled revision for newly reserved sites; existing sites retain their saved revision. |
 | `searchRings` | `integer` | `8` | Search radius in descriptor cells, `1–32`. |
-| `resetEditorRuntimeOnPlacement` | `boolean` | `true` | Reset captured dungeon portal IDs, gate progress and opened loot state; keep authored settings. Undo restores original NBT. |
+| `resetEditorRuntimeOnPlacement` | `boolean` | `true` | Reset captured dungeon portal IDs, gate progress and opened loot state; activate fresh NPC deployment anchors and clear their source-world identities. Authored settings stay intact. Undo restores original NBT. |
 
 ## Extending it
 
-The Lucentrystel path ships `isekaiexpansion:lucentrystel` / `exterior-v12`, labelled `exterior-detailing-work-in-progress`. Its release stage is metadata, not a gameplay completeness check. Existing configuration values are retained; set `atelier.revision=exterior-v12` before creating a new world with an older configuration. Saved landmarks keep their pinned revision and digest. A world pinned to a retired revision requires its original resources in a data pack; changing the default does not upgrade that world.
+The Lucentrystel path ships `isekaiexpansion:lucentrystel` / `exterior-v13`, labelled `manual-edited-full-outpost`. Its release stage is metadata, not a gameplay completeness check. Existing configuration values are retained; set `atelier.revision=exterior-v13` before creating a new world with an older configuration. Saved landmarks keep their pinned revision and digest. A world pinned to a retired revision requires its original resources in a data pack; changing the default does not upgrade that world.
 
 For a new block entity with relative coordinates, extend `EditorNbtProcessor` and the preflight adapter checks together. Add a round-trip and rotation case to `tools/atelier/dev/AtelierCheck.java`. `AtelierAPI` exposes editor actions, status, landmark bounds, reserved sites, pause, resume and undo; callers should not manage the internal job map directly.
 
@@ -117,6 +276,18 @@ Run the native bundle and recovery contract checks from the mod repository:
 ```
 
 Then test the loaded mod in a disposable world: capture a volume with air, inventories and dungeon editors; inspect and place it with each rotation; pause, restart, resume and undo it. Check exact original cells after undo. In a new KTM2 terrain world, verify generation by ordinary exploration, complete chunk seams, protected borders, suppressed natural mobs, city registration and unchanged player arrival. Reopen it and verify that generated chunks and player edits remain intact. The offline suite compares every exterior cell against its chunk index at positive and negative origins, and verifies serial, shuffled and parallel chunk writes with block entities. Test landmark protection with the steps in [protected zones](/en/dev/protected-zones/). These are runtime acceptance procedures; passing the offline task alone does not establish them.
+
+### Nullable default block entities
+
+`ChunkLandmarkWriter` accepts a null result from a block's default entity factory when the authored cell has no NBT. With Easy Anvils 8.0.2 installed, its anvil mixin also applies to the Conquest 1.7.0 `small_anvil` subclass. That decorative state inherits the entity-provider interface but returns no entity. The isolated regression runtime loads both installed mods and checks the exact authored cell. The block state is retained and no entity is fabricated. Explicit authored NBT must still deserialize to an entity; failure includes position, state and entity ID and aborts that placement. Existing block entities are removed before replacement.
+
+### Fresh NPC deployment anchors
+
+Native landmark, sky-garden and editor placement with `resetEditorRuntimeOnPlacement=true` use the same `DeploymentAnchorNbt.fresh` policy as the ordinary structure processors. Villager, unique-NPC and guild-receptionist anchors become enabled even when the capture was disabled. The policy removes the corresponding resident/binding UUID, deployed flag, origin and dimension while retaining the deployment compound, pool and yaw offset. Mirroring reverses the offset once in ordinary structure processors; cardinal rotation stays in the block state.
+
+Generation creates block entities only. Their existing staggered server ticks spawn the residents after the chunk becomes active. Ordinary chunk loading never reinitializes saved anchors, and preserve-state placement (`resetEditorRuntimeOnPlacement=false`) retains the supplied NBT. This fix does not regenerate an existing landmark or automatically enable manually disabled posts.
+
+The authored NPC builder defaults to `SpawnReason.EVENT`; unique-NPC and guild-receptionist anchors therefore pass the managed-spawn boundary. `STRUCTURE` remains an unmanaged source and is still blocked. The packaged spawn regression checks the builder constructor, the actual remapped Minecraft enum and the protection policy together, alongside injection targets.
 
 ## Related
 

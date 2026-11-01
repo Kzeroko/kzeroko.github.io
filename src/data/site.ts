@@ -57,7 +57,7 @@ export const KTM2 = {
   subtitle: 'The Chronicles of Urdas',
   minecraft: '1.20.1',
   loader: 'Fabric',
-  modCount: 255,
+  modCount: 250,
   packVersion: '0.5.0',
   moduleVersion: '1.20.1-0.4.0',
 } as const;

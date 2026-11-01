@@ -3,7 +3,7 @@ title: "Status effects"
 description: "The complete registered effect catalogue, removal rules, periodic damage and spell vulnerability behaviour."
 category: combat
 order: 15
-updated: 2026-10-09
+updated: 2026-10-22
 ---
 
 Status effects can modify attributes, control actions, carry a combat stack or run their own update. Their removal rules matter as much as their bonuses: milk, harmful-effect cleansing and ordinary expiry do not all use the same contract.
@@ -35,7 +35,8 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Foresight · `isekaiexpansion:foresight` | No | Dodge effect; requires a qualifying permanent magic weapon in either hand. Attacking or a completed damage call removes it; non-creative players recoil on removal. |
 | Provoke · `isekaiexpansion:provoke` | No | Periodically attracts eligible mobs to the affected player; creative and spectator players are excluded. Aggro Generation scales its search. |
 | Shadow Phase · `isekaiexpansion:shadow_phase` | No | Forces invisibility and blocks passive detection; a nearby hostile in the 2-block expanded search box breaks it. |
-| Charm · `isekaiexpansion:charm` | Yes | Installs charm target and movement control for mobs, initially using the closest player within 16 blocks. |
+| Charm · `isekaiexpansion:charm` | Yes | Uses the actual caster. Amplifier 0 dazes, 1 draws the target towards the caster, and 2+ lets mobs follow and defend the caster against enemies. Players lose manual control and see rose focus distortion. Missing casters cause dazing. |
+| Hallucination · `isekaiexpansion:hallucination` | Yes | Suspends mob AI and player actions/movement input. Players see violet double vision and rippling distortion. |
 | Fear · `isekaiexpansion:fear` | Yes | movement speed -20% total. Installs fleeing control and remembers the inflictor; stronger levels use deeper fear settings. |
 | Bonus Damage · `isekaiexpansion:bonus_damage` | Yes | For server-player attacks, makes amplifier + 1 extra applications, each at 10% × (1 + Bonus Damage Level) of the hook amount. |
 | Mind's Eye · `isekaiexpansion:minds_eye` | Yes | Melee Crit. Chance +0.05 |
@@ -72,8 +73,9 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | --- | --- | --- |
 | Brink of Survival · `isekaiexpansion:human_brink_of_survival` | Yes | Tenacity +45; Enmity +10; Shield Power +10; movement speed +25% total |
 | Heroic Trail · `isekaiexpansion:human_heroic_trail` | Yes | Burst Damage +15 |
-| Energy Overload · `isekaiexpansion:energy_overload` | No | Server players gain Dys Aether +10, removed with the effect; amplifier does not change this grant. |
-| Ancient Blood · `isekaiexpansion:demon_ancient_blood_regen` | No | Server players gain energy recovery +1.5 + 0.5 × amplifier, removed with the effect. |
+| Energy Overload · `isekaiexpansion:demon_energy_overload` | No | Displays the Demon circuit's rising +20%, +30%, +40% magic damage stages. Magic chant duration ×0.80; channels unchanged. The marker itself grants no attributes. |
+| Residual Energy · `isekaiexpansion:demon_residual_energy` | No | Displays stored Demon energy available for recovery or Energy Shell. Absorption and recovery consume the same reserve. |
+| Ancient Blood Recovery · `isekaiexpansion:demon_ancient_blood_recovery` | No | Displays committed reserve recovery over 60 ticks (3 seconds), continuing during paid casts. See [Demon](/en/wiki/demon/). |
 | Dwarf Stone Form · `isekaiexpansion:dwarf_stone_form` | No | movement speed -55% total; knockback resistance +1. Also blocks starting a sprint. |
 | Drunken Battle Blood · `isekaiexpansion:dwarf_drunken_battle_blood` | Yes | Tenacity +45 |
 | Stone Rage · `isekaiexpansion:dwarf_stone_rage` | Yes | attack damage +3% total; Earth spell power +4% total |

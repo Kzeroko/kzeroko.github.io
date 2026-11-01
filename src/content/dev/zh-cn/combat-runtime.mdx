@@ -3,7 +3,7 @@ title: "战斗属性与状态运行时"
 description: "属性元数据、伤害阶段、星能与盾势存储，以及状态施加和生命周期约定。"
 category: systems
 order: 35
-updated: 2026-10-15
+updated: 2026-10-22
 ---
 
 本系统连接属性注册、Data Attributes 映射、PlayerEx 伤害函数和状态生命周期钩子。相关辅助类属于内部实现；[玩家属性指南](/zh-cn/wiki/attributes-and-effects/)与[效果目录](/zh-cn/wiki/status-effects/)说明玩法结果。
@@ -22,7 +22,7 @@ updated: 2026-10-15
 
 | ID | Java 默认值 | Java 范围 |
 | --- | --- | --- |
-| `isekaiexpansion:max_energy` | 30 | 0–10000 |
+| `isekaiexpansion:max_energy` | 30 | 0–100000 |
 | `isekaiexpansion:energy_regen_speed` | 0.5 | 0.2–200 |
 | `isekaiexpansion:max_shield_gauge` | 75 | 0–1000 |
 | `isekaiexpansion:shield_gauge_regen_speed` | 2 | 0.5–10 |
@@ -55,6 +55,8 @@ updated: 2026-10-15
 | `isekaiexpansion:heal_amplification` | 0 | 0–500 |
 | `isekaiexpansion:eloquence` | 0 | -100–1000 |
 | `isekaiexpansion:charm` | 0 | -100–1000 |
+| `isekaiexpansion:mental_resistance` | 0 | -10000–10000 |
+| `isekaiexpansion:mental_interference` | 0 | -10000–10000 |
 | `isekaiexpansion:tenju_affinity` | 0 | 0–`Double.MAX_VALUE` |
 | `isekaiexpansion:bonus_damage_level` | 0 | 0–9 |
 | `isekaiexpansion:magic_sword_sense` | 0 | 0–30 |
@@ -82,7 +84,7 @@ updated: 2026-10-15
 | `isekaiexpansion:intelligence` | 0 | 0–500 | 0 | `FLAT` |
 | `isekaiexpansion:magic_crit_chance` | 0 | 0–1000 | 0.01 | `FLAT` |
 | `isekaiexpansion:magic_crit_damage` | 0 | 0–1 | 0.001 | `FLAT` |
-| `isekaiexpansion:max_energy` | 0 | 0–5000 | 10 | `FLAT` |
+| `isekaiexpansion:max_energy` | 0 | 0–100000 | 10 | `FLAT` |
 | `isekaiexpansion:melee_crit_chance` | 0 | 0–1000 | 0.01 | `FLAT` |
 | `isekaiexpansion:melee_crit_damage` | 0 | 0–1 | 0.001 | `FLAT` |
 | `isekaiexpansion:perception` | 0 | 0–500 | 0 | `FLAT` |
@@ -159,7 +161,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 
 ### 伤害阶段与百分比
 
-异界扩展按以下顺序注册伤害函数：职业限制减半、职业战斗规则、元素弱点、元素抗性、星脉枯竭、饥饿与溺水替换、环境抗性、法术天赋、近战天赋、远程天赋、攻击方战斗属性。这只说明本模组的注册顺序，不代表相对于所有其他模组的全局顺序。
+异界扩展按以下顺序注册伤害函数：职业限制减半、职业战斗规则、魔族回路伤害、元素弱点、元素抗性、星脉枯竭、饥饿与溺水替换、环境抗性、法术天赋、近战天赋、远程天赋、攻击方战斗属性。这只说明本模组的注册顺序，不代表相对于所有其他模组的全局顺序。
 
 元素分类优先解析已注册法术学派；其他伤害采用本地伤害键分类。只有拥有非空 Core 元素数据的生物受影响。弱点与抗性分别计数，并同时应用各自倍率；[元素表](/zh-cn/wiki/elements/)列出全部注册内容。重复的水元素/近战注册只是在集合中重复，不构成风元素/近战抗性。
 
@@ -172,7 +174,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 | 护甲贯通 | 仅物理类别；其他活体攻击者使护甲输入乘以 `1 - clamp(N(penetration), 0, 1)`，韧性不变。 |
 | 魔法贯通 | Spell Power 钩子仅将 `GENERIC` 抗性输入乘以相同贯通因子。 |
 | 韧性 | `T = clamp(N(tenacity), 0, 0.95)`。 |
-| 异常命中 | `clamp(1 - T + max(0, N(accuracy)), 0.05, 1)`；`N(accuracy) >= 1` 跳过随机判定。 |
+| 非精神异常命中 | `clamp(1 - T + max(0, N(accuracy)), 0.05, 1)`；`N(accuracy) >= 1` 跳过随机判定。 |
 | 控制时长 | `max(1, round(duration × (1 - T)))`。 |
 | 环境抗性 | 伤害 × `1 - clamp(N(resistance), 0, 0.95)`；排除无受击冷却来源。 |
 | 正向治疗 | 治疗量 × `1 + max(0, N(healAmplification))`。 |
@@ -190,7 +192,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 
 ### 状态施加与清除
 
-服务端 `addStatusEffect` 包装器依次处理有害效果队伍保护、来自其他活体的命中检查、韧性时长调整。它在调用原始施加方法之前记录恐惧来源，使恐惧目标能在 `onApplied` 中解析施加者。新恐惧施加失败且目标没有恐惧时，会清除此来源记录。
+服务端 `addStatusEffect` 包装器先处理队伍与屏障保护，再选择一种命中规则，最后调整韧性时长。`MentalStatusEffect` 使用点数制的强度加干涉减抗性，其他有害效果保留异常命中规则。魅惑只有在相同或更高放大值成功施加后才记录真实施加者。恐惧仍在施加前记录来源；新施加失败且无恐惧时清除来源。控制、持久化和画面反馈见[精神效果](/zh-cn/dev/mental-effects/)。
 
 韧性的控制集合包含 `CC` 效果，以及缓慢、虚弱、挖掘疲劳、失明、漂浮和反胃。其他有害类别可能进行命中判定，却不缩短持续时间。
 
@@ -211,6 +213,10 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 `ElementalVulnerabilityEffect` 通过按学派索引的映射实现 Spell Power 的 `VulnerabilityEffect`。`ElementalReactionBonus` 将每个效果的有效叠层限制为 3，并提供逐层相加的增益。主要反应最高提供 +30% 法强、+5 个百分点暴击率及 +0.20 暴击伤害；次要反应对应为 +15%、0 及 +0.10。声明的两个学派均保留。详见[效果目录](/zh-cn/wiki/status-effects/)。
 
 `IsekaiSpellSchools` 遇到同 ID 学派时复用已有对象。新建自定义学派属性的基础值和下限为 0，上限为 2048；近战物理学派绑定 `isekaiexpansion:physical_melee`，其他自定义学派使用对应 Spell Power 伤害 ID。`IsekaiMagicAttribute` 依据模组 ID、学派 ID 与运算生成 UUID，因此同一学派/运算的多个数值不是独立修饰符身份。
+
+### 魔族回路
+
+[魔族回路](/zh-cn/dev/demon-circulation/)负责魔法付费后的余魔记账及其状态标记。在玩家完成减伤后的结算处，先由个人屏障吸收，再由回路对扣除原版伤害吸收后的生命伤害计算余魔消耗。收束将余魔转入返还，同一份能量不能再用于抵伤。
 
 ## 扩展方式
 

@@ -3,7 +3,7 @@ title: "任务奖励"
 description: "奖励参数、接收者回退、执行时校验与部分失败行为。"
 category: data
 order: 92
-updated: 2026-09-24
+updated: 2026-10-25
 ---
 
 任务先记录为完成，再按数组顺序执行奖励。[悬赏任务](/zh-cn/wiki/bounty-quests/)在原签约人向签发任务池的接待员汇报结算时进入此流程。每项奖励独立记录结果：某项失败不会恢复任务，也不会撤销已经发放的内容，后续条目仍会执行。
@@ -34,7 +34,7 @@ updated: 2026-09-24
 | `isekaiexpansion:item` | 发放可附带 NBT 的已注册物品 |
 | `isekaiexpansion:loot_table` | 为每位接收者独立抽取战利品表 |
 | `isekaiexpansion:recipe_unlock` | 解锁已加载配方 |
-| `isekaiexpansion:mainstory_progress` | 施加有符号剧情进度变化 |
+| `isekaiexpansion:story_milestone` | 记录个人剧情里程碑 |
 | `isekaiexpansion:world_flag` | 设置全服持久化布尔标志 |
 | `isekaiexpansion:faction_reputation` | 修改指定阵营的声望 |
 | `isekaiexpansion:adventurer_rank_promotion` | 尝试符合资格的冒险者阶级晋升 |
@@ -55,7 +55,7 @@ updated: 2026-09-24
 | `loot_table.loot_table` | `identifier` | 必填 | 执行奖励时解析的战利品表。 |
 | `loot_table.rolls` | `integer` | 1 | 每位接收者 1–64 次抽取，使用接收者的世界、位置和实体作为赠礼上下文。 |
 | `recipe_unlock.recipes` | `array<identifier>` | 必填 | 非空配方 ID 集合，重复项合并；全部不同配方均已加载后才向此条目的接收者发放。 |
-| `mainstory_progress.add` | `integer` | 0，会被拒绝 | 对每位接收者的异界核心剧情进度施加非零有符号变化，允许负数。 |
+| `story_milestone.milestone` | `identifier` | 必填 | 显式命名空间 ID，至多 256 字符。为每位接收者记录此事实；重复发放视为成功，不会推进其他事实。无效 ID 会拒绝奖励定义。 |
 | `world_flag.flag` | `string` | 空字符串，会被拒绝 | 去除首尾空白后非空的标志键，保留大小写，不要求资源标识语法。 |
 | `world_flag.value` | `boolean` | true | 保存的全服标志值；false 保存为 false，不删除键。 |
 | `faction_reputation.factions` | `array<string>` | 必填 | 非空阵营集合，按下文规范化，重复的规范化条目合并。 |
@@ -65,6 +65,8 @@ updated: 2026-09-24
 
 
 ### 接收者
+
+`scope: personal` 的所有接收者分配方式均只选择在线所有者，不向队友发放，也不会在所有者离线时改发给完成者。下表的回退规则适用于 `scope: team`。`world_flag` 不受归属限制，始终写入服务器全局状态。
 
 | 分发常量 | JSON 值 | 解析顺序 |
 | --- | --- | --- |

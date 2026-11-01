@@ -3,10 +3,10 @@ title: "Morph services and extension interfaces"
 description: "Starting forms and registering abilities, form skills, tickers, travel, passenger handlers and variants."
 category: api
 order: 115
-updated: 2026-09-30
+updated: 2026-10-25
 ---
 
-The morph package exposes server services and registration interfaces under `net.kzeroko.isekaiexpansion.api.morph`. The existing entry point is named `MorphService`, not a repository-standard `MorphAPI` facade, and several public contexts expose internal types. Treat those couplings as current implementation contracts, not a promise that every internal helper is stable.
+The morph package exposes server services and registration interfaces under `net.kzeroko.isekaiexpansion.api.morph`. `MorphAPI` supplies immediate initial-form entry and source-owned cleanup. Ordinary grants still use `MorphService` and `MorphFormRequest`; several existing contexts expose internal types and remain implementation contracts.
 
 ## Entry point
 
@@ -68,6 +68,10 @@ void registerFormSkill(EntityType<? extends LivingEntity> formType) {
 ```
 
 This creates a form/action handler, not a power execution registration. The mod's triggerable registry must bridge an execution ID with `MorphFormTriggerableSkill(actionId)`; that implementation type lives under `origins.skill.handles.origin`. Author the owned regular power's `morph_able` policy for the intended form. The power-bar action is independent of the primary/secondary mouse slots.
+
+### Initial forms
+
+`MorphAPI.startInitial(player, form, source)` runs on the server thread and enters the active form without an entry transition. It rejects an unavailable form or a different existing morph. Repeating the same form and source succeeds without replacing it. `MorphAPI.endInitial(player, source)` ends only a morph with that source. Both reject off-thread calls. [Opening chapter](/en/dev/opening-chapter/) uses this for the soul orb before body creation.
 
 ## Reference
 

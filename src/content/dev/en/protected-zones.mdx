@@ -3,7 +3,7 @@ title: "Protected zones"
 description: "One protection layer for landmarks, listed structures and the homes inside them: player rules, griefing guards and client prediction."
 category: systems
 order: 96
-updated: 2026-10-10
+updated: 2026-10-26
 tags: []
 ---
 
@@ -16,7 +16,7 @@ The layer owns three things. Zone sources say where protection applies. The play
 It deliberately stops at these boundaries:
 
 - **Homes stay in structure spaces.** Membership, rent, grants and guests belong to [structure spaces](/en/dev/structure-spaces/); this layer only reads the grant mask.
-- **Spawning is separate.** Natural spawn suppression inside a landmark belongs to the Atelier spawn policy, not to zones.
+- **Spawning has its own bounds.** Landmarks keep their spawn policy. Configured peaceful structures use `internal.spawning.PeacefulStructures`; changing block protection does not change that list.
 - **Ordinary entities are not frozen.** Mobs walk, fight and take damage inside a zone. Fixture entities and protected guild receptionists are shielded.
 - **Dungeon worlds use their own policy.** `DungeonWorldPolicy` keeps its placement rule; zones do not cover it.
 
@@ -35,8 +35,20 @@ The structure source scans each loaded chunk once for references to listed struc
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `protectedStructures` | list of identifiers | `isekaiexpansion:respawn_temple`, `isekaiexpansion:adventurers_guild` | Structures whose every start becomes a zone. |
+| `protectedStructures` | list of identifiers | `isekaiexpansion:respawn_temple`, `isekaiexpansion:adventurers_guild`, `isekaiexpansion:world_portal_ruins` | Structures whose every start becomes a zone. |
 | `protectedStructureMargin` | integer | `4` | Blocks added around each start horizontally and below it, `0–16`. Values outside the range are clamped. |
+
+### Peaceful structure admission
+
+The server-only `peacefulStructures` list defaults to those same three IDs with `,16` appended. Its strict `namespace:structure,range` format, `0–128` range and spawn exceptions are documented in [peaceful structures](/en/wiki/peaceful-structures/). This setting is independent of `protectedStructureMargin`; peaceful footprints expand horizontally and cover every height.
+
+`PeacefulStructureRule` parses entries when the loaded list changes. `PeacefulStructures` resolves IDs per world, skips invalid or unknown entries with warnings and takes the largest valid range for duplicate IDs. Empty or `null` lists disable only these configurable exclusions.
+
+`PeacefulStructureIndex` caches immutable expanded rectangles. A cache miss searches neighboring reference chunks out to the configured range and resolves actual starts. Reads request only `STRUCTURE_REFERENCES` and `STRUCTURE_STARTS`, which precede terrain and entity generation; a cold query can load or generate structure metadata. It does not request full terrain chunks or scan entities. Per world, the caches hold at most 8192 reference-chunk entries and 4096 queried-chunk entries, including empty results. No cache-loader lock spans chunk requests, so a generation worker waiting for server chunk work does not lock out a server query for the same area.
+
+`AtelierSpawnHelperMixin` vetoes ordinary candidates before entity creation. `AtelierServerSpawnMixin` and `AtelierChunkRegionMixin` check final admission using `LandmarkSpawnPolicy.Source`. The suppressed reasons are `NATURAL`, `CHUNK_GENERATION`, `STRUCTURE`, `PATROL`, `REINFORCEMENT` and `JOCKEY`. Existing entities and explicit encounter sources keep their own rules.
+
+Worlds have separate caches. Chunk unload invalidates that reference chunk and affected neighboring query entries. A changed loaded list replaces the state on the next query; successful data-pack reload and world unload discard it. The feature writes no persistent data or alternate config syntax.
 
 ### Decision table
 

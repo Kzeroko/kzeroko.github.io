@@ -3,7 +3,7 @@ title: "Combat attributes and status runtime"
 description: "Attribute metadata, damage stages, energy and shield storage, status application and lifecycle contracts."
 category: systems
 order: 35
-updated: 2026-10-15
+updated: 2026-10-22
 ---
 
 This subsystem connects registered attributes, Data Attributes mappings, PlayerEx damage functions and status-effect lifecycle hooks. Its helpers are internal implementation surfaces; the [player attribute guide](/en/wiki/attributes-and-effects/) and [effect catalogue](/en/wiki/status-effects/) cover gameplay outcomes.
@@ -22,7 +22,7 @@ These are the Java declarations, before Data Attributes overrides or entity-spec
 
 | ID | Java default | Java range |
 | --- | --- | --- |
-| `isekaiexpansion:max_energy` | 30 | 0–10000 |
+| `isekaiexpansion:max_energy` | 30 | 0–100000 |
 | `isekaiexpansion:energy_regen_speed` | 0.5 | 0.2–200 |
 | `isekaiexpansion:max_shield_gauge` | 75 | 0–1000 |
 | `isekaiexpansion:shield_gauge_regen_speed` | 2 | 0.5–10 |
@@ -55,6 +55,8 @@ These are the Java declarations, before Data Attributes overrides or entity-spec
 | `isekaiexpansion:heal_amplification` | 0 | 0–500 |
 | `isekaiexpansion:eloquence` | 0 | -100–1000 |
 | `isekaiexpansion:charm` | 0 | -100–1000 |
+| `isekaiexpansion:mental_resistance` | 0 | -10000–10000 |
+| `isekaiexpansion:mental_interference` | 0 | -10000–10000 |
 | `isekaiexpansion:tenju_affinity` | 0 | 0–`Double.MAX_VALUE` |
 | `isekaiexpansion:bonus_damage_level` | 0 | 0–9 |
 | `isekaiexpansion:magic_sword_sense` | 0 | 0–30 |
@@ -82,7 +84,7 @@ The following supplied files under `data/isekaiexpansion/attributes/overrides/` 
 | `isekaiexpansion:intelligence` | 0 | 0–500 | 0 | `FLAT` |
 | `isekaiexpansion:magic_crit_chance` | 0 | 0–1000 | 0.01 | `FLAT` |
 | `isekaiexpansion:magic_crit_damage` | 0 | 0–1 | 0.001 | `FLAT` |
-| `isekaiexpansion:max_energy` | 0 | 0–5000 | 10 | `FLAT` |
+| `isekaiexpansion:max_energy` | 0 | 0–100000 | 10 | `FLAT` |
 | `isekaiexpansion:melee_crit_chance` | 0 | 0–1000 | 0.01 | `FLAT` |
 | `isekaiexpansion:melee_crit_damage` | 0 | 0–1 | 0.001 | `FLAT` |
 | `isekaiexpansion:perception` | 0 | 0–500 | 0 | `FLAT` |
@@ -159,7 +161,7 @@ The gauge itself is `ShieldGauge`, shared by every entity that guards. `Shieldin
 
 ### Damage stages and percentages
 
-Expansion registers its damage functions in this order: class-discipline halving, class combat rules, effective elements, ineffective elements, Energy Inefficiency, starvation/drowning replacement, environmental resistance, spell talents, melee talents, ranged talents and outgoing combat attributes. This states Expansion's registration order, not a universal order relative to every other mod.
+Expansion registers its damage functions in this order: class-discipline halving, class combat rules, Demon circuit damage, effective elements, ineffective elements, Energy Inefficiency, starvation/drowning replacement, environmental resistance, spell talents, melee talents, ranged talents and outgoing combat attributes. This states Expansion's registration order, not a universal order relative to every other mod.
 
 Element classification first resolves a registered spell school; other damage uses the local damage-key classifier. Only mobs with nonempty Core element data are affected. Effective and ineffective matches are counted separately and both multipliers apply; the [element table](/en/wiki/elements/) records all registrations. The duplicate Water/melee registration is a set duplicate, not a Wind/melee resistance.
 
@@ -172,7 +174,7 @@ Element classification first resolves a registered spell school; other damage us
 | Armour penetration | Physical category only; another living attacker reduces armour input by `1 - clamp(N(penetration), 0, 1)`; toughness remains unchanged. |
 | Magic penetration | The Spell Power hook reduces only `GENERIC` resistance input by the same penetration factor. |
 | Tenacity | `T = clamp(N(tenacity), 0, 0.95)`. |
-| Harmful accuracy | `clamp(1 - T + max(0, N(accuracy)), 0.05, 1)`; `N(accuracy) >= 1` skips the roll. |
+| Nonmental harmful accuracy | `clamp(1 - T + max(0, N(accuracy)), 0.05, 1)`; `N(accuracy) >= 1` skips the roll. |
 | Control duration | `max(1, round(duration × (1 - T)))`. |
 | Environmental resistance | Damage × `1 - clamp(N(resistance), 0, 0.95)`; excludes no-cooldown sources. |
 | Positive healing | Amount × `1 + max(0, N(healAmplification))`. |
@@ -190,7 +192,7 @@ Death prevention tries the Rakshasa path before the generic Guts/Death Defiance 
 
 ### Status application and removal
 
-The server `addStatusEffect` wrapper first applies harmful team protection, then accuracy for a different living source, then tenacity duration adjustment. It records fear's source before calling the original application so the fear goal can resolve it during `onApplied`. A failed new fear application clears that remembered source if no fear remains.
+The server `addStatusEffect` wrapper applies team and barrier protection, then one landing policy, then tenacity duration adjustment. `MentalStatusEffect` uses intensity plus interference minus resistance in points; other harmful effects retain Debuff Accuracy. Charm records the actual caster only after a successful application at an equal or stronger amplifier. Fear still records its source before application and clears a failed new source when no fear remains. See [mental effects](/en/dev/mental-effects/) for control, persistence and client feedback.
 
 Tenacity's control set is `CC` effects plus Slowness, Weakness, Mining Fatigue, Blindness, Levitation and Nausea. Other harmful categories may roll accuracy without losing duration.
 
@@ -211,6 +213,10 @@ Evasion counters play `IsekaiPlayerAnimations.REACTION_EVASION_RIPOSTE` at `REAC
 `ElementalVulnerabilityEffect` implements Spell Power's `VulnerabilityEffect` with a school-keyed map. `ElementalReactionBonus` caps each effect at 3 contributing stacks and supplies additive per-stack bonuses. Major reactions reach +30% power, +5 percentage points of critical chance and +0.20 critical damage; minor reactions reach +15%, 0 and +0.10. Both declared schools remain active. See the [effect catalogue](/en/wiki/status-effects/).
 
 `IsekaiSpellSchools` reuses a pre-existing school with the same ID. Newly created custom school attributes have base/minimum 0 and maximum 2048; physical melee binds to `isekaiexpansion:physical_melee` while other custom schools use their Spell Power damage IDs. `IsekaiMagicAttribute` derives its UUID from mod ID, school ID and operation, so multiple values for that same school/operation are not independent modifier identities.
+
+### Demon circulation
+
+The [Demon circuit](/en/dev/demon-circulation/) owns paid-magic reserve accounting and its status markers. Personal barriers absorb first at the player post-mitigation boundary; the circuit then prices only damage remaining after vanilla absorption hearts. Reclaim transfers reserve into recovery, so it cannot also shield the player.
 
 ## Extending it
 

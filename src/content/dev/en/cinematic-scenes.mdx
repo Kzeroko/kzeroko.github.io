@@ -3,36 +3,55 @@ title: "Cinematic scene runtime"
 description: "Scene ownership, trigger history, actor authority, late viewers and client cleanup."
 category: systems
 order: 71
-updated: 2026-09-26
+updated: 2026-10-26
 ---
 
-A cinematic scene has one server timeline and a local playback for each viewer. The server owns actor bindings, world events and team sessions; clients own camera sampling, player steering and presentation, so a correct integration must release both sides.
+A cinematic scene has one server timeline and a local playback for each viewer. The server owns actor bindings, world events and audience-owned sessions; clients own camera sampling, player steering and presentation, so a correct integration must release both sides.
 
 ## What it does
 
 `internal.scene.ServerSceneManager` is an internal server entry point, not a public API facade. It starts definitions loaded from data packs and shares them with eligible viewers. Use the [scene data reference](/en/wiki/cinematic-scene-data/) for every authored field and the [camera API](/en/dev/camera-api/) for independent client-only animations.
 
-Trigger blocks add automatic admission, progress-based scene selection and persistent replay rules. They do not save an active timeline or resume interrupted playback after a server restart.
+Trigger blocks add automatic admission, milestone-based scene selection and persistent replay rules. They do not save an active timeline or resume interrupted playback after a server restart.
 
 ## Runtime model
 
 | Owner | State and update point |
 | --- | --- |
 | `SceneDefinitionLoader` | Current definition map and revision, replaced on server data reload; active sessions retain their captured definition |
-| `ServerSceneManager` | Static map keyed by `team:<uuid>` or `player:<uuid>`; ticks at `END_SERVER_TICK`, removes disconnected viewers |
+| `ServerSceneManager` | Static map keyed by audience ownership; ticks at `END_SERVER_TICK`, removes disconnected viewers and clears sessions when the server stops |
 | `ServerScenePlayback` | World, pivot, actors, viewer UUIDs, skip votes, fired event indices and age |
 | `ScenePuppetController` | Actor AI/sprint snapshots, cue-start markers and server path followers |
 | `ClientSceneManager` | One active or pending scene, exit transition, saved HUD/perspective and input ownership |
 | `ClientScenePlayback` | Actor entity IDs, local movement followers, presentation event markers and local age |
 | `SceneTriggerMemoryState` | Persistent trigger/audience history; distinct from active sessions |
 
-The server resolves actors once, claims them and then sends start packets. Each server tick prunes invalid viewers, admits eligible nearby viewers, stops an empty session, ticks puppets, fires due world events and increments age. It stops when age exceeds `lengthTicks`, so the final authored tick is included.
+The server resolves actors once, claims them and prepares terrain for the initial audience. It prunes invalid viewers and admits nearby viewers during preparation. After every viewer is ready, it ticks puppets, fires due world events and increments age. It stops when age exceeds `lengthTicks`, including the final authored tick.
 
 Clients apply movement before entity ticks and advance presentation after entity ticks. A start packet includes current age, pivot, actor entity IDs and a reconstructed definition. The scene JSON is compressed into NBT with a 262144-byte compressed limit, and packets carry at most 64 actor bindings. Reconstruction through `SceneAuthoringDraft` normalises and rounds data; it is not a byte-for-byte copy of the source JSON. In particular, a camera node with `look_at` loses its authored `rot` on this route.
 
+### Terrain preparation
+
+A preparation start holds both clocks at zero. A retained ModernUI view fades the current gameplay view to black over 320 ms; only after the curtain has drawn fully opaque does the client switch to the first scene camera. Three small dots animate on a 1200 ms loop without loading text. The curtain covers the actual UI viewport, and its dot spacing and margins scale with that viewport. View creation, animation and cleanup run on the UI thread; immutable presentations and a playback UUID carry state across threads. The client samples the full camera path, including fast moves and distinct cuts. The server validates native paths, admits a bounded plan, generates FULL chunks asynchronously and sends normal chunk, light and entity packets. `ClientSceneTerrain` retains supplemental chunks alongside the player-centred ring. Block updates and entity tracking include the scene's admitted chunks; player position and game mode do not change.
+
+| Bound | Value |
+| --- | --- |
+| Camera neighbourhood | Client view distance, capped at 8 chunks on each side |
+| Combined terrain lease | 4096 chunks per playback |
+| Extent from scene pivot | 16384 blocks horizontally, within the world border |
+| Loading and sending | 8 chunk requests per tick; 8 chunk packets per viewer per tick |
+| Preparation deadline | 2400 ticks (120 seconds) |
+| Client settling | At least 8 rendered frames and 500 ms without queued chunk work or reported renderer work |
+
+Native camera requests must lie along the server's sampled path. Gecko camera assets are client resources; those requests retain the extent and count limits. Core `RendererWarmupAPI` supplies the terrain/Voxy busy hint, with UNKNOWN accepted once local rendering settles. A busy renderer or incomplete terrain never starts the timeline by timeout: preparation fails and releases its tickets, actors and input locks. Voxy can render its existing distant data, while the admitted neighbourhood supplies real chunks; this does not create unlimited distant LOD coverage.
+
+Every viewer acknowledges terrain receipt and renderer settling only after its preparation curtain is opaque, before the server commits age zero. New viewers may join during preparation only. Completion, failure, disconnect and replacement release supplemental terrain; local player chunks remain available. Test far cameras, hard cuts, moving actors and interrupted loading in the target Sodium/Iris/Voxy setup.
+
 ### Admission and replacement
 
-Eligible viewers are alive, neither creative nor spectator, still connected and in the scene's world. Team identity comes through the IsekaiCore team bridge; an unteamed player uses a personal key. This repository selects the team owner's main-story progress when that owner is online, otherwise the triggering player's progress.
+A connection becomes eligible only after `SceneClientReadiness` receives its presentation-ready packet. `FrontendRuntime` sends it after warmup completes or is disabled and 6 consecutive rendered gameplay frames have no screen, overlay or warmup host. Disconnect clears readiness. Triggers and opening captions wait without consuming replay history or advancing narrative facts. This presentation signal is not a story-completion signal.
+
+Eligible viewers are alive, neither creative nor spectator, still connected and in the scene's world. For `triggering_player`, session identity and replay history use `player:<uuid>` regardless of team membership, and scene rules read that player's own story milestones. Shared audience modes use the IsekaiCore team key, or a personal key when unteamed; their rules read the online team owner's milestones, falling back to the triggering player.
 
 | Audience mode | Initial and later admission |
 | --- | --- |
@@ -40,25 +59,27 @@ Eligible viewers are alive, neither creative nor spectator, still connected and 
 | `TEAM_NEARBY` / `team_nearby` | Eligible same-team players within a spherical radius of the pivot |
 | `ALL_NEARBY` / `all_nearby` | Eligible players of any team within that sphere |
 
-Player actors are also added as viewers because their own clients drive their movement. They must still pass eligibility and world checks. A radius above zero enables subsequent admission checks; an existing viewer is not removed merely for leaving the radius. Non-actor viewers must continue meeting the audience's identity/team rule; actors bypass that identity rule, but not world or eligibility checks.
+Shared scenes also add player actors as viewers because their own clients drive movement. A personal scene removes other players from its actor bindings and admits only its triggering player. Admission still requires eligibility and the same world, and refuses a viewer already in another active session. A radius above zero enables admission checks while preparing; an existing viewer is not removed merely for leaving the radius. Non-actor viewers must continue meeting the audience's identity/team rule; actors bypass that identity rule, but not world or eligibility checks.
 
-Starting a scene replaces the current session for its team key and stops other sessions containing an initial viewer. Later audience refresh and player-actor admission do not perform that same conflict scan, so this is not a universal one-session-per-player guarantee. Avoid overlapping triggers with shared audiences or casts.
+Starting a scene replaces the current session with the same audience-owned key and stops other sessions containing an initial viewer. An ineligible trigger is rejected before existing playback is replaced. Late viewers and player actors cannot join while another active session contains them. NPC actor control remains shared world state; concurrent scenes must not drive the same NPC.
 
-`isPlaying(player)` first finds the player's current team session, then a session containing that viewer. A teammate may therefore report playing without being a viewer, and `stop(player, ...)` can stop that team session. Skip requests separately require actual viewer membership.
+`isPlaying(player)` and `stop(player, ...)` look up actual viewer membership. A teammate who is not watching neither reports playing nor stops that session. Skip requests also require viewer membership.
 
 ### Trigger selection and replay
 
 The `isekaiexpansion:scene_trigger` block is invisible and has no collision. Its selectable outline and main-hand editor require creative mode plus permission level 2. Placement adopts the player's horizontal facing; the pivot is the block centre and its facing supplies yaw.
 
-Detection uses a cube with the configured radius as half-extent. This differs from the spherical audience search. Each server tick outside cooldown scans eligible players; the first player whose selected scene starts successfully consumes the trigger attempt. Rules are checked in list order against inclusive progress bounds, falling back to the default scene when none match. A matching rule with a missing definition does not fall through to a later rule or the default.
+Detection uses a cube with the configured radius as half-extent. This differs from the spherical audience search. Each server tick outside cooldown scans eligible players; the first player whose selected scene starts successfully consumes the trigger attempt. Rules are checked in list order against required and excluded milestones, falling back to the default scene when none match. A matching rule with a missing definition does not fall through to a later rule or the default.
+
+Admission intersects the entity bounding box with this volume; a feet position outside the cube can still be a valid edge entry. Chapter trigger checkpoints use the same box intersection. After an already-started playback is interrupted or fails, its triggering player must leave this volume before this block can retry. Remaining inside does not restart it after cooldown. This retry gate is per player and transient; it grants no completion, does not block other players and does not suppress startup refusals.
 
 | Replay mode | Memory and cooldown |
 | --- | --- |
-| `ONCE_PER_AUDIENCE` / `once_per_audience` | Saves the triggering team/personal key for this trigger and selected scene |
+| `ONCE_PER_AUDIENCE` / `once_per_audience` | Saves the audience-owned key for this trigger and selected scene |
 | `GLOBAL_ONCE` / `global_once` | Saves the key `global` for this trigger and selected scene |
 | `REPEATABLE` / `repeatable` | No persistent memory; cooldown is at least 200 ticks (10 seconds) |
 
-Replay scope is independent of audience mode. For example, `all_nearby` with `once_per_audience` records only the triggering team's key, not every viewer's team. History is recorded when start is accepted, not when the scene completes, so skipping or disconnecting does not undo it. A player already associated with an active session is skipped by the trigger.
+With `once_per_audience`, personal scenes record the triggering player, so a teammate can still trigger their own first viewing and changing teams does not erase history. Shared modes record the triggering team or unteamed player; `all_nearby` does not record every viewer's team. History is recorded only after normal completion or an accepted skip. Cancellation, replacement, an empty audience, server shutdown and playback failure leave it retryable. While the block entity remains loaded, pending audience keys also prevent overlapping attempts for the same scope. A player already associated with an active session is skipped by the trigger.
 
 Cooldown is shared by the block, not by each audience. The configured default is 80 ticks (4 seconds), clamped to 1–72000 ticks (0.05–3600 seconds), or 200–72000 ticks (10–3600 seconds) for repeatable mode. The remaining countdown is not saved; after reload only the configured duration survives.
 
@@ -66,41 +87,52 @@ Cooldown is shared by the block, not by each audience. The configured default is
 
 ### Actor and world authority
 
-Actor resolution and cue schemas are defined in the [data reference](/en/wiki/cinematic-scene-data/). All resolved actors are claimed, even those with no cues: mob navigation stops, AI is disabled and the scene acquires the NPC brain claim. On stop it restores saved AI and non-player sprint state, releases claims and clears scene movement/busy state. It does not restore positions, world time or weather.
+Actor resolution and cue schemas are defined in the [data reference](/en/wiki/cinematic-scene-data/). All resolved actors are claimed, even those with no cues. NPCs keep navigation and movement control enabled while their autonomous brain, commands and random idle emotes pause; other mobs have AI disabled. Claiming stops existing navigation. On stop the controller restores saved AI and non-player sprint state, releases claims and clears scene movement/busy state. It does not restore positions, world time or weather.
 
-Snapshots are stored per actor key, not per unique entity. Do not bind several actor keys to the same entity and assume independent restoration. There is also no general cross-session actor lock in this manager.
+The lease keeps NPC emote timers running, so base idle and blinking resume after an emote finishes. A unique NPC with configured idle facing may look around while stationary between authored cues; movement, emotes and busy interactions take priority. Releasing a `STAY` actor updates its stay anchor to its final position.
+
+Snapshots remain keyed by actor name, so do not bind multiple actor keys to one entity. Before puppet control starts, a server-wide lease table claims the complete cast by entity UUID. A conflicting scene or an NPC dialogue with another player rejects the entire claim. Missing required actors reject startup. Cleanup releases the playback’s leases even if restoration fails; a restoration failure changes the outcome to `FAILED`.
 
 | Cue route | Authority and timing |
 | --- | --- |
 | Cue start | Fires once when server age equals its tick; distinct from world events, which fire once when due or overdue |
 | Player `walk` / `sprint` | Owning client writes movement through `PlayerLocomotionOverride.Source.CINEMATIC`; ordinary travel produces position updates |
-| Non-player `walk` / `sprint` | Server follower drives collision-aware movement, ground following and body/head steering |
-| `navigation` | Requests mob navigation to the endpoint for path-aware actors; not the camera follower route |
+| Non-player `walk` / `sprint` | NPCs follow ordered waypoints through their normal navigation, movement controls and existing locomotion animations; other actors use the collision-aware server follower |
+| `navigation` | NPCs visit ordered waypoints; other path-aware actors request navigation to the endpoint |
 | Other interpolated movement | Server interpolates along the authored path and places the actor; this is not ground-following gait |
+| `face` | Smooth yaw, body/head yaw and pitch toward the target during its duration; player rotation runs after vanilla movement and before its rotation packet, NPC rotation runs on the server. An active move cue takes priority. |
 | Pose/teleport | Server placement; player placement uses network teleport |
 | Player animation | Client animation layer; NPC animation and body-emote routes remain server actor operations |
 
 Movement followers measure progress from actual positions. A blocked actor does not advance merely because time passed. The locomotion audit can warn that a path and duration disagree, but it does not extend the cue window or scene length. Player animation fade is bounded by cue duration, not used to retime the animation clip.
 
+`NpcCommandPath` shares exact ground-path planning with follower move commands: the goal distance is 0, and a reported success whose final node differs from its target is rejected. `NpcScriptedRoute` tracks closest physical approach per waypoint. Path requests are spaced by 20 ticks (1 second), stalled routes can replan after 40 ticks (2 seconds), and 100 ticks (5 seconds) without progress or 4 exhausted requests invokes recovery. The authored movement end is an absolute deadline. Recovery is terminal and runs at most once; it never retries every frame.
+
+`SceneNpcRecovery` runs only for an actor with a scene lease. It prefers the exact destination, otherwise accepts a collision-height landing within 1 block and a vertical difference of at most 0.5 blocks. It checks loaded chunks, world bounds, body collision, fluids, ground support and a walkable node. A successful recovery clears velocity and fall distance, logs the actor, reason and positions, and is followed by physical arrival verification. Ordinary follower orders retain their own non-teleporting failure policy; cancelling a scene only releases movement and never invokes recovery.
+
 World sound and particle events use world broadcasts, and time/weather change the world. The event's `visible_to_all` switch belongs to the Effek route; it is not a universal viewer filter. Stopping a scene prevents later events but does not roll back earlier ones.
 
 ### Locks, skip votes and cleanup
 
-If either `lock_input` or `lock_movement` is enabled, the server disables item use, attack and jump under a unique `cinematic_scene:<uuid>` source. It deliberately leaves the action-system MOVE flag unset so player travel can run. Lock lifetime is remaining scene ticks plus fade-out ticks plus 20 ticks (1 second), with a minimum of 1 tick (0.05 seconds). Cleanup removes only this scene's action-lock source.
+If either `lock_input` or `lock_movement` is enabled, the server disables item use, attack and jump under a unique `cinematic_scene:<uuid>` source. It deliberately leaves the action-system MOVE flag unset so player travel can run. Lock lifetime is remaining scene ticks plus fade-out ticks plus 20 ticks (1 second), with another 2400 ticks (120 seconds) during preparation, with a minimum of 1 tick (0.05 seconds). Cleanup removes only this scene's action-lock source.
 
-The client forces rear third-person perspective, optionally hides the HUD, closes screens while input is locked and applies its cinematic movement override when requested. It saves and restores the prior perspective and HUD setting. While a scene is active it hides player entities not in the cast; this is not a rule that hides every non-cast entity.
+The client forces rear third-person perspective, optionally hides the HUD, closes screens while input is locked and applies its cinematic movement override when requested. It saves and restores the prior perspective and HUD setting. Incoming Blabber dialogue screens wait unopened until the scene releases control; the [dialogue handoff](/en/dev/dialogue-camera/) validates their world, player and handler before showing them. While a scene is active it hides player entities not in the cast; this is not a rule that hides every non-cast entity.
 
-A skip request succeeds only for a current viewer when `allow_esc_skip` is true. Votes are unique per viewer and require every current viewer. Leaving viewers lose their votes and can reduce the quorum; late viewers increase it. Repeated voting returns the current vote state. The client displays votes through a keyed popup lasting 2400 ms, with 80 ms entry and 160 ms exit fades.
+A skip request succeeds only for a current viewer when `allow_esc_skip` is true. Votes are unique per viewer and require every current viewer. Leaving viewers lose their votes and can reduce the quorum; viewers admitted during preparation increase it. Repeated voting returns the current vote state. The client displays votes through a keyed popup lasting 2400 ms, with 80 ms entry and 160 ms exit fades.
 
-Entry fade defers local playback and adds its duration to the received age, because the server keeps running. A late client primes only presentation still relevant at that age, rather than replaying expired subtitles or full animations. Movement follows the player's actual position. Server events are not replayed for late viewers.
+Committed playback reveals the scene over `fade_in_ticks` × 50 ms, with a minimum of 200 ms, while both clocks start at zero. Preparation does not fire time-zero effects or subtitles. Cancelling preparation restores gameplay and releases the curtain without running the scene exit fade.
 
-Exit fade stops local timeline work while retaining the last camera pose and locks until the callback restores state. Cancelling a pending start via normal `stop(false)` restores state but does not explicitly clear the fade controller; immediate replacement/disconnect cleanup does clear it. Disconnect also clears cinematic movement, input, subtitle and animation state. The shared shake/distortion controllers are cleared globally, so their effects are not isolated by scene ownership.
+Exit fade stops local timeline work while retaining the last camera pose and locks until the callback restores state. A commit without the matching prepared playback is ignored. Immediate replacement/disconnect cleanup clears the fade controller. Disconnect also clears cinematic movement, input, subtitle and animation state. The shared shake/distortion controllers are cleared globally, so their effects are not isolated by scene ownership.
 
-Start and stop packets run through the client executor, and skip/update packets run through the server executor. Stop/skip packets have no scene token; coordinate other callers rather than assuming stale requests can be matched to a specific playback.
+Start, stop and vote-state packets run through the client executor; skip requests run through the server executor. These packets and terrain plan/ready packets carry the playback UUID. The server rejects a skip for another playback, and the client ignores stale stop/vote updates. Fade callbacks also check the playback identity. Both sides require this packet layout; empty legacy packets are not read.
 
 ### Subtitles and client settings
 
+`CinematicSubtitleLineView.onMeasure` applies responsive padding and margins before measuring its children. Updating these metrics only after sizing can leave the body outside the measured band and clip the text. `checkSubtitleLayout` measures the real ModernUI hierarchy across 81 language, resolution and scale combinations; it does not replace in-game rendering review.
+
 Subtitles are immutable presentation snapshots passed from the client to a non-interactive ModernUI overlay. The shared `RetainedOverlay` owns attachment, detachment and atomic delivery; it ignores identical consecutive snapshots and applies the latest snapshot on attachment. The overlay keeps the latest pending snapshot and does not read config on the UI thread. It remains independent of vanilla HUD visibility. Text and speaker strings are resolved as translation keys with literal fallback.
+
+Missing translation keys and blank translated values display the original key. Caption fallback lists skip blank translations before trying the next key. Bundled scene wording lives in `language_assemble/categories/cinematic_scene/`; run `assembleLanguageFiles` after editing either language. `CinematicSampleLocalizationTest` checks sample scene references in both assembled languages.
 
 `FeatheredPlateView` supplies the shared background for cinematic subtitles and `CaptionLineView`, including NPC command feedback sent through `CaptionAPI` on `NPC_FEEDBACK`. A cached mesh interpolates a quintic opacity curve between nested rounded contours in one draw. Shared edges avoid overlapping opacity, and the outer contour is fully transparent. Both subtitle systems use this feather; there is no opaque border or stretched background texture.
 
@@ -131,8 +163,9 @@ The following is block-entity NBT, not the scene JSON format. Editor updates run
 | `Scene` | `identifier` | None | Default scene; invalid syntax becomes null on read. |
 | `SceneRules` | `array<object>` | `[]` | First 16 valid rules retained; absent/wrong list type gives no rules. |
 | `SceneRules[].Scene` | `identifier` | Required | Invalid identifier skips this rule. |
-| `SceneRules[].MinProgress` | `integer` | `0` | Inclusive lower bound; reversed bounds are swapped. |
-| `SceneRules[].MaxProgress` | `integer` | `0` | Inclusive upper bound; no positive-only restriction. |
+| `SceneRules[].StoryRequirements` | `object` | Required | Named milestone predicate. Missing or invalid data rejects the block-entity read; no integer-range conversion exists. |
+| `SceneRules[].StoryRequirements.requires` | `array<identifier>` | Required | All must be recorded; an empty list imposes no requirement. At most 64 unique explicit namespaced IDs, each at most 256 characters. |
+| `SceneRules[].StoryRequirements.excludes` | `array<identifier>` | Required | None may be recorded. Same limits; overlap with requires rejects. |
 | `Radius` | `number` | `2.0` | Blocks. Configuration clamps to 0.25–128; NBT read applies only the 0.25 lower bound. |
 | `ReplayMode` | `string` | `"once_per_audience"` | Replay ID from the table above; blank/unknown values use default. |
 | `AudienceMode` | `string` | `"team_nearby"` | Audience ID from the table above; blank/unknown values use default. |
@@ -140,20 +173,38 @@ The following is block-entity NBT, not the scene JSON format. Editor updates run
 
 Mode readers trim and lowercase strings. Radius sanitisation is a numeric clamp, not an explicit finite-number check. Rule order is preserved; no overlap detection or sort is performed.
 
-Persistent history uses the server-scoped `isekaiexpansion/scene/trigger_memory_v2.dat` described by [persistent state](/en/dev/persistent-state/). The scope includes dimension, immutable block position and selected scene ID, so changing the scene or moving the block creates a different history key.
+Persistent history uses the server-scoped `isekaiexpansion/scene/trigger_memory_v3.dat` described by [persistent state](/en/dev/persistent-state/). The scope includes dimension, immutable block position and selected scene ID, so changing the scene or moving the block creates a different history key.
 
 | NBT key | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `version` | `integer` | `0` | Must equal 2; missing/wrong version logs a warning and discards loaded history. |
+| `version` | `integer` | `0` | Must equal 3; missing/wrong version logs a warning and discards loaded history. |
 | `entries` | `array<object>` | `[]` | Trigger scopes; missing/wrong list type gives an empty state. |
 | `entries[].world` | `identifier` | Required | Dimension ID syntax; invalid entry is skipped. |
 | `entries[].x`, `entries[].y`, `entries[].z` | `integer` | `0` | Trigger coordinates. |
 | `entries[].scene` | `identifier` | Required | Selected scene ID; invalid entry is skipped. |
 | `entries[].audiences` | `array<string>` | Required | Set of audience keys; missing list skips entry, duplicate scopes/keys merge. Blank keys normalise to `unknown`. |
 
-Only adding a new audience marks this state dirty. Writes sort scopes and audience keys and omit empty sets. This is trigger history, not a list of successful scene completions, and this class supplies no automatic pruning or reset command.
+Only adding a new audience marks this state dirty. Writes sort scopes and audience keys and omit empty sets. This records completed or intentionally skipped trigger scopes. It does not record interrupted starts, and supplies no automatic pruning or reset command. Version 3 uses a fresh storage key; old start-consumed history is not migrated.
+
+### Authored signals
+
+`SceneAPI.onSignal` subscribes to server timeline events with `type: signal`. A `Signal` carries `server`, `playbackId`, `sceneId`, `triggeringPlayer` and `signalId`. It is dispatched once when due, without a client request. A listener exception aborts playback. Validate all identities and the current narrative prerequisites before applying an effect; the signal itself is not a completed scene. [Opening chapter](/en/dev/opening-chapter/) combines this validation with the final completion callback.
 
 ## Extending it
+
+The public `SceneAPI.onFinished` facade registers completion listeners during mod initialization. Listeners run on the server thread after puppet and viewer cleanup. Each stopped playback publishes once; listener exceptions are logged separately. The internal per-trigger callback runs first, so successful trigger history is recorded before public listeners run.
+
+| Completion field | Type | Meaning |
+| --- | --- | --- |
+| `server` | `MinecraftServer` | Owning server. |
+| `playbackId` | `UUID` | Identity of this individual playback. |
+| `sceneId` | `Identifier` | Played scene definition. |
+| `triggeringPlayer` | `UUID` | Player whose request started the playback. |
+| `viewers` | `Set<UUID>` | Immutable audience remaining at termination; can be empty after audience loss. |
+| `outcome` | `SceneOutcome` | Termination reason listed below. |
+
+`COMPLETED` and `SKIPPED` return true from `advancesStory()`. `CANCELLED`, `REPLACED`, `AUDIENCE_LOST`, `SERVER_STOPPED` and `FAILED` return false. Consumers must also validate the scene, player and expected chapter state before committing a quest transition. A successful start is not a completion signal.
+
 
 For an internal server integration, call from the server thread after definitions are loaded and the player is in a server world:
 
@@ -165,7 +216,7 @@ boolean accepted = ServerSceneManager.play(
 );
 ```
 
-This overload uses only the triggering player as the audience and a zero admission radius. A missing scene returns false before replacing the existing session. True means playback was created, not that every requested viewer was admitted or that playback completed; a creative trigger player can yield no viewers and stop on the next tick.
+This overload uses only the triggering player as the audience and a zero admission radius. A missing scene returns false before replacing the existing session. True means playback was created, not that every requested viewer was admitted or playback completed. Creative, spectator, dead, removed or disconnected triggers return false before replacement.
 
 Use `playFromTrigger` with an explicit `SceneAudienceMode` when sharing is intentional. There is no automatic thread marshalling in these manager calls and no supported call before a server/player world exists. Keep client manager and camera classes off the dedicated-server path.
 

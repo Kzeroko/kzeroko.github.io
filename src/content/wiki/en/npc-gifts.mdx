@@ -1,0 +1,48 @@
+---
+title: "NPC gifts"
+description: "Character preferences, favour gains and the hints revealed as you get to know an NPC."
+category: core
+order: 75
+updated: 2026-10-29
+---
+
+Evelina and Selene each have three preferred gifts. Each offering consumes the held stack; favour experience per item depends on the recipient. The item’s lore is always visible, while preference hints depend on your current favour with that character.
+
+## Preferred gifts
+
+| Recipient | Item | Item ID | Preferred favour | Other recipients | Hint appears at favour level |
+| --- | --- | --- | --- | --- | --- |
+| Evelina | Clocktower Black Coffee | `isekaiexpansion:clocktower_black_coffee` | 40 | 5 | 2 |
+| Evelina | Unedited Field Notes | `isekaiexpansion:unedited_field_notes` | 100 | 10 | 4 |
+| Evelina | Unresolved Error Orrery | `isekaiexpansion:unresolved_error_orrery` | 220 | 20 | 8 |
+| Selene | Traveler’s Moon Shortbread | `isekaiexpansion:travelers_moon_shortbread` | 40 | 5 | 2 |
+| Selene | Greenhouse Sugar Pumpkin | `isekaiexpansion:greenhouse_sugar_pumpkin` | 100 | 10 | 4 |
+| Selene | Hearthside Letter Bundle | `isekaiexpansion:hearthside_letter_bundle` | 220 | 20 | 8 |
+
+All favour values in the table are per item. The other-recipient column applies when the NPC has no preference for that item. Preferred rewards replace the base value; they are not added to it. A preferred gift also selects that character’s item-specific reply and body emote. Evelina’s Unresolved Error Orrery reaction includes her love emoji; Selene’s gifts use body emotes without an emoji overlay.
+
+## Giving a gift
+
+Hold the gift in your main hand, interact with the NPC and confirm the offering. Cancelling keeps the stack. Split it before confirming to offer fewer items. Outfit gifts consume one item per unlock. Confirmation reads the item currently in your main hand, so changing the stack while the menu is open changes what you offer.
+
+You cannot give a gift through an interaction that is refused because the NPC is busy or unavailable. A marriage-distance refusal consumes nothing. Giving a gift adds favour and an emotional response; it does not establish a marriage. See [levels and relationships](/en/wiki/leveling/) for the Engage Ring and spouse rules.
+
+### Creative Gift
+
+`isekaiexpansion:creative_gift` is a Creative-mode utility. It consumes the held stack and grants 200 favour experience per item. A player outside Creative mode cannot use it; rejection consumes nothing and grants no favour.
+
+## Learning preferences
+
+| Preference | Tooltip wording | Required current favour level |
+| --- | --- | --- |
+| Liked | “seems to like this item” | 2 |
+| Loved | “really likes this item” | 4 |
+| Treasured | “treasures this item” | 8 |
+
+The hint names the relevant NPC and uses your relationship with that NPC, even when they are not nearby. Changes are checked every 20 ticks (1 second); a hint disappears if favour falls below its threshold. Reconnecting restores the hints from your current relationship state.
+
+## Content and related systems
+
+Gift descriptions live in `language_assemble/categories/item_misc/`. Gift replies are authored under `data/isekaiexpansion/blabber/blabber_dialogues/npc/unique/`; the character preferences have no data-pack JSON format.
+
+See [NPC moods](/en/wiki/npc-emotions/) for emotional reactions and [NPC dialogue runtime](/en/dev/npc-dialogue/) for the character preference and tooltip contracts.

@@ -3,7 +3,7 @@ title: "属性与状态效果"
 description: "了解各项属性的用途、星能与盾势恢复，以及战斗百分比的适用范围。"
 category: combat
 order: 10
-updated: 2026-10-10
+updated: 2026-10-22
 ---
 
 属性描述当前能力；状态效果则临时改变属性或启用特殊行为。本页分别说明伤害、恢复、控制和社交属性，完整[状态效果目录](/zh-cn/wiki/status-effects/)另页列出。
@@ -42,6 +42,8 @@ updated: 2026-10-10
 | 护甲贯通 · `isekaiexpansion:armor_penetration` | 降低物理近战或远程伤害计算中的护甲输入，不削减护甲韧性。 |
 | 魔法贯通 · `isekaiexpansion:magic_penetration` | 降低通用魔法抗性输入，不会缩放全部学派专属抗性。 |
 | 韧性 · `isekaiexpansion:tenacity` | 缩短受支持的控制并抵抗异常命中，最高按 95% 计算。 |
+| 精神抗性 · `isekaiexpansion:mental_resistance` | 每点降低精神干扰效果命中率 1 个百分点。 |
+| 精神干涉 · `isekaiexpansion:mental_interference` | 每点提高施加者精神干扰效果命中率 1 个百分点。 |
 | 背水 · `isekaiexpansion:enmity` | 按已损生命比例加成伤害。 |
 | 浑身 · `isekaiexpansion:stamina` | 按当前生命比例加成伤害，并非可消耗的移动资源。 |
 | 全能吸血 · `isekaiexpansion:omnivamp` | 按正数伤害后事件恢复生命；同 tick 后续命中的恢复量乘以 0.22。 |
@@ -101,7 +103,10 @@ updated: 2026-10-10
 
 ## 控制、隐蔽与生存
 
-其他活体来源施加的有害效果按 `clamp(1 - Tenacity + Debuff Accuracy, 0.05, 1)` 判定命中。异常命中达到 100% 时跳过随机检查，但队伍保护和其他施加规则仍然生效。没有这类来源的效果不进行此项命中判定。
+其他活体来源施加的非精神类有害效果按 `clamp(1 - Tenacity + Debuff Accuracy, 0.05, 1)` 判定命中。异常命中达到 100% 时跳过此随机检查，但队伍保护及其他施加规则仍有效。没有这类来源时跳过这项非精神命中判定。
+
+魅惑和幻觉改用 `clamp((intensity + interference - resistance) / 100, 0, 1)`。魅惑基础强度为 70，幻觉为 65，每级放大值增加 15。两项精神属性默认均为 0，常规范围为 0–100，允许 -10000–10000。它们始终使用点数，1 就是 1 个百分点。没有施加者时干涉按 0 计算；不会再次判定异常命中，也没有最低命中率。成功施加的控制仍受韧性缩短。
+
 
 韧性缩短归类为控制的效果，以及缓慢、虚弱、挖掘疲劳、失明、漂浮和反胃。缩短后的持续时间四舍五入，至少为 1 tick；它不会缩短全部有害效果。
 

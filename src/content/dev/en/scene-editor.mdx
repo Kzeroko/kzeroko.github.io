@@ -3,7 +3,7 @@ title: "Scene recorder and visual editor"
 description: "Capture a trigger-relative scene, edit its timeline and export a reviewed data-pack definition."
 category: assets
 order: 74
-updated: 2026-10-04
+updated: 2026-10-26
 ---
 
 The scene recorder captures camera poses and actor waypoints relative to a bound trigger block. The visual editor adds a local timeline with 5 kinds of keys over a free viewport, keys the camera straight from the view, previews the camera track through the scene camera, then exports a scene definition to the server's config directory; exporting does not install or reload a data pack.
@@ -115,6 +115,8 @@ These are editor insertion values, which can differ from defaults for omitted JS
 | Subtitle | Duration 60 ticks (3 seconds), speaker `text.isekaiexpansion.scene.new.speaker`, text `text.isekaiexpansion.scene.new.1`, 48 characters/second, colour 0 to inherit the theme |
 
 New non-player actors default to `nearest` with radius 16; `player` uses `triggering_player` with radius 0. Capture-derived camera keys use `ease_in_out_quad`; capture-derived movement uses `walk`, speed 1 and `walk_target` facing. Intermediate captured yaws are not converted into separate facing keys.
+
+Choose the `face` actor cue for a smooth turn without a position change. Its inspector exposes duration and facing target; duration is limited to 1–1000000 ticks (0.05–50000 seconds). Set the target actor and a suitable vertical offset, then preview it with the actor present. A movement cue takes priority while travelling.
 
 ### Field entry and guides
 

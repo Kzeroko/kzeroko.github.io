@@ -3,7 +3,7 @@ title: "Fate Balance API"
 description: "Register choices and effects, evaluate drafts, and commit authoritative Fate Balance profiles."
 category: api
 order: 145
-updated: 2026-10-07
+updated: 2026-10-25
 ---
 
 `FateBalanceAPI` is the public facade for Fate Balance registration, queries and validated server commits. Definitions are common-side content shared by preview and validation; effects are separately registered and reconciled through the runtime.
@@ -63,7 +63,7 @@ static FateBalanceCommitResult applyProfile(
 }
 ```
 
-Inspect `success()`, `evaluation()` and nullable `problem()`. A rejection returns the first evaluation problem; the full evaluation retains all problems. The commit service has no “already confirmed” edit lock or permission predicate: callers are responsible for when changing a profile is allowed. Recommitting an identical confirmed set succeeds without sync or change event.
+Inspect `success()`, `evaluation()` and nullable `problem()`. The opening chapter rejects commits while character creation is deferred, before replacing the profile. Other validation failures return the first evaluation problem, with all problems retained in the evaluation. There is no general “already confirmed” edit lock; callers still control other edit permissions. Recommitting an identical confirmed set succeeds without sync or a change event.
 
 ### Register presets and rules
 

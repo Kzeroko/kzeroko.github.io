@@ -1,0 +1,56 @@
+---
+title: "Fertilizers"
+description: "Four merchant-sold fertilizers for measured crop growth and botanical magic."
+category: crafting
+order: 85
+updated: 2026-10-21
+---
+
+Fertilizers replace bone meal for growing plants by hand. Choose between precise single-crop progress, a small field treatment and a costly botanical dose; bone meal remains a crafting material.
+
+## Growth per dose
+
+| Item | Target | Effect |
+| --- | --- | --- |
+| Common Fertilizer | One immature field crop | Advance 1 growth stage. |
+| Premium Fertilizer | One immature field crop | Advance up to 3 growth stages, stopping at maturity. |
+| Verdant Fertilizer | A crop-centred, level 3×3 plot | Advance each eligible crop by 1 stage; at most 9 crops. |
+| Mystic Fertilizer | One immature field crop | Reach maturity immediately. |
+| Mystic Fertilizer | Another fertilisable plant, or supported underwater vegetation | Attempt that plant's native growth behaviour. A sapling can still fail its natural growth roll. |
+
+These effects do not increase harvest yield or keep accelerating later growth. Lower tiers treat field crops; Mystic Fertilizer also handles plants that use native botanical growth rules.
+
+## Applying a dose
+
+Use a fertilizer on the crop. Verdant Fertilizer requires a crop at the centre and treats only the same height, so clicking a neighbouring wall cannot reach a field behind it. Mixed crops may share the plot.
+
+- **An immature eligible crop changes:** spend 1 item for the entire use.
+- **All eligible crops are mature, or the target is unsuitable:** spend nothing.
+- **A valid botanical attempt fails its native growth roll:** Mystic Fertilizer still spends 1 item.
+- **Creative mode:** spend nothing.
+
+## Buying fertilizers
+
+Fertilizers have no crafting recipe; merchants sell them. Prices are listed catalogue prices in copper units, and each offer has a stock of trades before the merchant restocks.
+
+| Fertilizer | Merchant | Offer | Stock | Availability |
+| --- | --- | --- | --- | --- |
+| Common Fertilizer | Farmer | 8 for 48 copper | 24 trades | Catalogue tier 1, guaranteed on every Farmer. |
+| Premium Fertilizer | Farmer | 4 for 80 copper | 16 trades | Catalogue tier 2 weighted pool; not every Farmer stocks it. |
+| Verdant Fertilizer | Farmer | 2 for 120 copper | 12 trades | Catalogue tier 2 weighted pool; not every Farmer stocks it. |
+| Mystic Fertilizer | Horticulturist | 1 for 260 copper | 4 trades | Catalogue tier 3; every Horticulturist stocks it. |
+
+The Horticulturist profession comes from the third-party Villagers Plus mod (checked against 3.1); without it, Mystic Fertilizer has no merchant. At Trade Rapport rank 3, a Horticulturist's courtesy is a gift of 4 Common Fertilizer. See [Trading](/en/wiki/trading/) for how standing and bargaining change the final price.
+
+## Interactions
+
+| Condition | Behaviour |
+| --- | --- |
+| Bone meal used by hand, dispenser or vanilla farmer fertilising logic | Does not grow plants; existing material recipes remain available. |
+| Protected land or a dungeon | Growth requires building permission and is disabled in dungeons. Each cell of the Verdant Fertilizer plot is checked separately. |
+| Unloaded neighbouring chunk | The plot skips it without loading it. |
+| Dispenser holding a fertilizer | No fertilizer-specific dispenser behaviour is registered; use these items by hand. |
+
+## Where the data lives
+
+The item IDs are `isekaiexpansion:common_fertilizer`, `isekaiexpansion:premium_fertilizer`, `isekaiexpansion:verdant_fertilizer` and `isekaiexpansion:mystic_fertilizer`. Their merchant offers are in `data/isekaiexpansion/trade_overrides/vanilla/farmer.json` and `data/isekaiexpansion/trade_overrides/compat/villagersplus_horticulturist.json`; see [Trade overrides](/en/wiki/trade-overrides/) to replace those catalogues. Growth rules are fixed in the mod rather than a custom data-pack format. See [Fertilizer runtime](/en/dev/farming/) for implementation and permission checks.

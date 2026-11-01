@@ -3,7 +3,7 @@ title: "NPC foundations"
 description: "Entity roles, portable state, inventory layout and the lifecycle shared by citizens and named companions."
 category: systems
 order: 60
-updated: 2026-10-14
+updated: 2026-10-29
 ---
 
 NPC behaviour is built on `entity.BaseNpcEntity`, with role-specific subclasses and managers under `internal.ai`. These are project implementation and extension types, not a public NPC facade. Use the dedicated public facades for city and revival integration.
@@ -29,7 +29,7 @@ The base brain owns CORE, IDLE and REST task lists. Core tasks include water sur
 
 Internal `NpcRestTask` owns both home and bed travel through transient `NPC_REST_TRAVEL` memory. STAY and wandering yield navigation while it is present; the command anchor remains unchanged, and an NPC waiting for a bed holds at home. POI work ends when IDLE ends. Unreachable paths release ownership, and movement stalled for 200 ticks (10 seconds) retries after 80 ticks (4 seconds).
 
-`NpcRestPolicy` requires night-time REST and rejects FOLLOW, combat intent, dialogue, emotes, item use, active POI use, flight, riding, follower commands, water and lava. An NPC in a protected zone or structure space cannot seek rest; home destinations and both halves of candidate beds also reject these areas, regardless of player ownership or permissions. Bed discovery, travel and waking share this policy, so changed conditions interrupt travel or wake a sleeper.
+`NpcRestPolicy` requires night-time REST and rejects FOLLOW, owned waiting STAY, pending unique-NPC homecoming, combat intent, dialogue, emotes, item use, active POI use, flight, riding, follower commands, water and lava. An NPC in a protected zone or structure space cannot seek rest; home destinations and both halves of candidate beds also reject these areas, regardless of player ownership or permissions. Bed discovery, travel and waking share this policy, so changed conditions interrupt travel or wake a sleeper.
 
 Server `mobTick` reconciles invalid follower ownership, updates dodge/idle state, emotes and role state, then item use. Unless a goal effect suspends brain control, it ticks the brain and follower commands. POI cooldowns still tick; suspended combat is interrupted. Riding compatibility runs only outside that suspension. Therefore brain suspension is not a blanket pause of every NPC manager.
 
@@ -73,12 +73,13 @@ These are common custom fields, in addition to vanilla entity/equipment state. C
 | `NpcBehavior.Mode` | `int` | DefaultMode | Ordinal: STAY=0, FOLLOW=1, WANDER=2, WANDER_BY_RADIUS=3. Invalid ordinal uses default. |
 | `NpcBehavior.DefaultMode` | `int` | WANDER | Durable non-follower mode; FOLLOW is sanitised to WANDER. |
 | `NpcBehavior.FollowReturnMode` | `int` | DefaultMode | Non-follower mode captured before following; invalid uses default. |
-| `NpcBehavior.FollowOwner` | `UUID` | `absent` | Saved only for FOLLOW with owner and positive session. |
+| `NpcBehavior.FollowOwner` | `UUID` | `absent` | Saved for FOLLOW or owned STAY with a positive session. |
 | `NpcBehavior.FollowSession` | `long` | `absent` | Must match the owner's live server session; owner alone is insufficient. |
 | `NpcOutfit` | `string` | preset default | Resolved outfit ID; applied after restoring the base character. |
 | `HumanoidProfile` | `compound` | generated/preset | Saved and restored only for NPCs whose preset declares no character; an authored character comes from the NPC class. |
 | `StayAnchor` | `compound` | absent | Optional dimension and block position for staying or radius wandering. |
 | `HomeAnchor` | `compound` | absent | Optional home location, independent of stay anchor. |
+| `ReturningHome` | `boolean` | false | Unique entity only: pending safe duty/home return after dismissal; following again cancels it. |
 | `StayAnchor.Dim` | `string` | required | World ID; invalid identifier is not caught by this reader. |
 | `StayAnchor.X` | `int` | 0 | Block X coordinate. |
 | `StayAnchor.Y` | `int` | 0 | Block Y coordinate. |
@@ -108,7 +109,7 @@ The shared humanoid profile is tracked for clients, with a revision increment wh
 
 ### Follower sessions and death
 
-Use `beginFollowing(ServerPlayerEntity)`, `releaseFollowerOwnership()` or `stopFollowingAndSetMode(...)`. A FOLLOW ordinal alone is not ownership. Admission requires a live scoreboard session and space in the owner's squad, capped at 4; failure rolls back mode, owner, session and return behaviour.
+Use `beginFollowing(ServerPlayerEntity)`, `releaseFollowerOwnership()` or `stopFollowingAndSetMode(...)`. A FOLLOW ordinal alone is not ownership. Admission checks trust, a connected player session and squad capacity, capped at 4. `NpcFollowerStartResult` distinguishes refusal, unavailable state and a full squad. Stay retains the existing assignment; Follow resumes its slot even at capacity. Wander dismisses; a unique resident resolves its saved duty or reassigned home. See [NPC followers](/en/dev/npc-followers/).
 
 The scoreboard component persists `SessionEpoch` and `Players` (player UUID string → ordered UUID-int-array list). Active session mappings, movement headings and cohesion state are transient. Join allocates a new epoch and clears old squad membership; disconnect invalidates the session and releases loaded followers across worlds. A later-loaded NPC also reconciles its stored owner/session and releases an expired assignment. Packets send the recipient's whole ordered list, including unloaded members.
 
@@ -121,7 +122,7 @@ Death records a grave before vanilla death processing. When accepted, the grave 
 - **Server authority:** mutate behaviour, inventory, relationships, spawning and AI on the server thread. Tracked state presents the result to clients; it is not permission to run server mutations from rendering code.
 - **Identity:** ordinary NPC identity uses type plus a persistent `NpcIdentityId` token, cached on first access and invalidated when NBT is restored. Shared names, translations and renaming cannot merge favour or graves. Unique NPCs use type identity. Revival preserves the token while replacing the live entity UUID. Copying an entire entity snapshot also copies its identity; independent characters require a fresh token. Old name-derived keys are not migrated.
 - **Relationships:** Friendly/Trust/favour queries delegate to IsekaiCore using that identity. Their numeric level thresholds are dependency-owned. Marriage is a separate stored binding; the customisation policy checks `isMarriedTo` or allegiance ownership, not a guessed level threshold.
-- **Mode changes:** STAY and WANDER_BY_RADIUS capture a current stay anchor. Leaving FOLLOW clears its assignment; default and return modes sanitise FOLLOW/null to WANDER.
+- **Mode changes:** STAY and WANDER_BY_RADIUS capture a current stay anchor. Leaving FOLLOW for STAY preserves its assignment; entering a wandering mode clears it; default and return modes sanitise FOLLOW/null to WANDER.
 - **World scope:** a city binding contains IDs, not city routes/menus copied onto the entity. Home and stay anchors contain dimensions. Resolve world-owned city data where the NPC is operating.
 - **Restoration:** profile precedes outfit, then behaviour, anchors, inventory/role state and transient managers are restored. Server load rebuilds the brain and reconciles follower ownership.
 - **Item insertion:** retain or handle the returned remainder from `addStack`. Do not treat `canInsert` as a full-capacity transaction check.
@@ -143,9 +144,11 @@ static <T extends BaseNpcEntity> Optional<T> spawnResident(
 }
 ```
 
-The builder positions at a block's bottom centre, defaults to STRUCTURE spawn reason and searches for a home bed within 16 blocks. Bed selection requires an unoccupied head within the spherical distance and optional predicate; it does not reserve a bed or prove a route. Negative search radii clamp to 0. Manual home skips search; `withoutHome` disables assignment. Both mode setters reject FOLLOW.
+The builder positions at a block's bottom centre, defaults to EVENT spawn reason and searches for a home bed within 16 blocks. Bed selection requires an unoccupied head within the spherical distance and optional predicate; it does not reserve a bed or prove a route. Negative search radii clamp to 0. Manual home skips search; `withoutHome` disables assignment. Both mode setters reject FOLLOW.
 
 Order is create → position → initialise → configure callbacks → home → city/modes → world insertion → afterSpawn callbacks. Multiple callbacks compose in registration order. A null entity or failed insertion returns Optional.empty; failed insertion discards the created entity and skips afterSpawn. Callback exceptions propagate. Use `afterSpawn` for work requiring a successfully inserted entity.
+
+Authored NPC deployment uses `SpawnReason.EVENT` so the garden and landmark protection admit these managed actors. A caller can still use `spawnReason(...)` explicitly; choosing `STRUCTURE` or another unmanaged source subjects that spawn to natural-spawn exclusion. Unique-NPC and guild-receptionist anchors share this default. A rejected insertion leaves a fresh anchor undeployed, so its existing staggered 40-tick check retries after the cause is corrected.
 
 ## Verifying
 

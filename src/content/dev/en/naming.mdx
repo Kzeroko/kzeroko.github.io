@@ -3,7 +3,7 @@ title: "Naming API"
 description: "Immutable name catalogues, NPC context resolvers and translated player identities."
 category: api
 order: 115
-updated: 2026-09-30
+updated: 2026-10-28
 ---
 
 `NamingAPI` delegates to the naming runtime for server-side selection and NPC assignment. `ClientNamingAPI` exposes the independent client catalogue used by the creator. See [Character names](/en/wiki/character-names/) for player behaviour and [Name pool data](/en/wiki/name-pools/) for the content schema.
@@ -79,7 +79,7 @@ Name styles are `FEMALE`, `MALE`, `UNISEX` and `ANY`. A null query style becomes
 
 Without a resolver, `BaseNpcEntity.isTrust(viewer)` is the sole reveal gate. Ordinary entities use their entity-type label. Evelina uses the Magic Caster role; other unique NPCs use Traveler. Third-party entities without a trust resolver retain their type label. Ownership, a name tag and friendly status do not bypass Trust.
 
-`DialogueNaming` registers the `isekaiexpansion:dialogue_name` session metadata as a `Text` payload through `writeText`/`readText`. It evaluates the current player and entity when either normal or parent dialogue opens. `DialogueNameMixin` makes the client session name accessor resolve this text locally, so both the speaker heading and `{name}` use it. The decision is a conversation-opening snapshot; reopening reevaluates trust. Entityless narrator sessions retain Blabber's speaker name. World nameplates and stored names are unaffected. Player forms of address use the separate rule below.
+`DialogueNaming` registers the `isekaiexpansion:dialogue_name` session metadata as a `Text` payload through `writeText`/`readText`. It evaluates the current player and entity when either normal or parent dialogue opens. The client registers a Blabber speaker-name resolver (`DialogueClientAPI.setSpeakerName`) that reads this text locally, so both the speaker heading and `{name}` use it. The decision is a conversation-opening snapshot; reopening reevaluates trust. Entityless narrator sessions retain Blabber's speaker name. World nameplates and stored names are unaffected. Player forms of address use the separate rule below.
 
 ### Player forms of address
 

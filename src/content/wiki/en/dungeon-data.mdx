@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -87,6 +87,7 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `structure` | `object` | Defaults below | Missing uses the default empty start pool. If present, start_pool and start_jigsaw are required. |
 | `scripts` | `array<object>` | [] | Ordered scripts; missing/empty adds no automatic completion. |
 | `powerup_pool` | `array<object>` | [] | Weighted references to registered temporary upgrades for rogue_like offers. |
+| `mob_difficulty` | `object` | {} | Default spawn attribute rules; rarity alone does not scale mobs. |
 
 ### Structure
 
@@ -126,6 +127,22 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `waves[].entries[].delay_ticks` | `int` | 0 | Clamped to 0–12000 ticks (0–600 seconds). Delay before this batch from hazard/wave start or the preceding batch. |
 | `waves[].entries[].offset` | `array<number>` | [0, 0, 0] | Exactly 3 doubles relative to the hazard, before the spawn ring and collision search. |
 | `waves[].entries[].nbt` | `object` | {} | Typed JSON NBT applied after mob initialisation, preserving transform/UUID. Wrong container or invalid typed NBT rejects. |
+| `waves[].entries[].mob_difficulty` | `object` | {} | Overrides root rules by attribute ID. Unmentioned attributes inherit; a mentioned attribute replaces its whole rule. |
+
+### Mob difficulty
+
+The same object is accepted at the root and on each spawn entry. Attribute rules apply once after mob initialisation and authored NBT. They preserve the health fraction and skip attributes the spawned entity does not possess. Attribute-specific value limits still apply. Saved hazards retain their resolved rules across reloads.
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `mob_difficulty.attributes` | `object` | {} | Map from registered attribute identifiers to rule objects; unknown identifiers reject the definition. |
+| `mob_difficulty.attributes.<id>.base` | `number` | Entity base after NBT | Optional replacement base, in that attribute's units. |
+| `mob_difficulty.attributes.<id>.add` | `number` | 0 | Flat addition before multiplication. |
+| `mob_difficulty.attributes.<id>.multiply` | `number` | 1 | Nonnegative multiplier. |
+| `mob_difficulty.attributes.<id>.per_wave` | `number` | 0 | Flat addition per wave index; first wave has index 0. |
+| `mob_difficulty.attributes.<id>.per_extra_player` | `number` | 0 | Nonnegative proportional increase per additional enrolled participant, including offline members. |
+
+The base value becomes `((base + add + per_wave × waveIndex) × multiply) × (1 + per_extra_player × max(0, partySize - 1))`. Every authored number must be finite and within ±1000000; invalid numbers or unknown fields reject the file. Duplicate JSON keys resolve to the parser's last value. Existing attribute modifiers remain separate from this base calculation. Later party changes do not rescale mobs already spawned.
 
 ### Powerup pool
 
@@ -207,11 +224,17 @@ All IDs below use `isekaiexpansion:`. A draft offers up to `3` distinct eligible
 | ID | Levels | Effect |
 | --- | --- | --- |
 | `vitality_surge` | `1` | Heals `6` health on grant; cannot be selected again in that session. |
-| `reapers_mending` | `1–3` | Killing a monster as the credited player heals `1`, `1.5` or `2` health respectively. |
+| `reapers_mending` | `1–3` | A credited enemy defeat heals `1`, `1.5` or `2` health. Enemies include monsters and entities attacking the player; allies are excluded. |
 | `iron_resolve` | `1–3` | Effective damage taken grants Resistance for `60` ticks (`3` seconds), amplifier level minus `1`. |
 | `windstep` | `1–3` | Each second refreshes Speed for `30` ticks (`1.5` seconds), amplifier level minus `1`. |
+| `frost_riposte` | `1–3` | On damage taken, retaliate against an enemy attacker with Slowness II/III/IV for `70/90/110` ticks (`3.5/4.5/5.5` seconds) and Iced for `80` ticks (`4` seconds). Cooldown `100` ticks (`5` seconds); normal harmful-effect resistance applies. |
+| `storm_conductor` | `1–3` | Every `4` eligible hits arc to up to `2/3/4` other visible enemies in a `6`-block search box, dealing `3/4/5` magic damage. Cooldown `10` ticks (`0.5` seconds). |
+| `predators_tempo` | `1–3` | A credited enemy defeat grants Haste I/II/III and Speed II/III/IV for `100` ticks (`5` seconds). |
+| `second_wind` | `1–3` | Surviving a hit at or below `30%` health heals `15/20/25%` maximum health and grants Regeneration I for `80` ticks (`4` seconds). Cooldown `600` ticks (`30` seconds); cannot revive. |
+| `lucid_mind` | `1–3` | Adds `25/50/75` Mental Resistance while bound to this run; restored after reconnect/respawn and removed on departure. |
+| `mirror_malice` | `1–3` | On damage taken, attempt Hallucination against the enemy attacker for `30/40/50` ticks (`1.5/2/2.5` seconds). Cooldown `160` ticks (`8` seconds); mental resistance and tenacity apply. |
 
-These event effects require an active participant in the session dimension. Clearing levels stops future hooks; existing timed status effects expire by their own durations.
+These effects require active membership in the session dimension. Proc cooldowns and hit counters survive reconnects and restarts. Proc-generated damage does not recursively trigger the same player’s upgrades. Clearing levels stops future hooks; timed statuses expire normally. All 10 icons live under `assets/isekaiexpansion/textures/gui/icon/roguelike_powers/`.
 
 ### Completion advancement
 

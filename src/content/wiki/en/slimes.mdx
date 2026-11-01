@@ -1,0 +1,66 @@
+---
+title: "Slimes"
+description: "Slime sizes, ranged pressure and brief openings between attacks."
+category: combat
+order: 100
+updated: 2026-10-18
+---
+
+Ordinary slimes are hostile at every size and can appear during daylight. Larger slimes have more health, stronger attacks and more frequent ranged pressure. They no longer use slime chunks or split on death; magma cubes keep their existing behaviour.
+
+## Sizes and openings
+
+| Property | Small | Medium | Large |
+| --- | --- | --- | --- |
+| Size | 1 | 2 | 4 |
+| Base health points | 8 | 28 | 64 |
+| Base attack damage | 2 | 5 | 8 |
+| Pounce warning | 8 ticks (0.4 seconds) | 10 ticks (0.5 seconds) | 12 ticks (0.6 seconds) |
+| Recovery | 4 ticks (0.2 seconds) | 6 ticks (0.3 seconds) | 8 ticks (0.4 seconds) |
+| Pounce engagement range | 5.5 blocks | 6 blocks | 6.5 blocks |
+| Travel hop interval | 10 ticks (0.5 seconds) | 16 ticks (0.8 seconds) | 24 ticks (1.2 seconds) |
+| Surface selection weight | 30 | 14 | 6 |
+| Cave selection weight | 10 | 4 | 2 |
+| Slime-ball drops before Looting | 1–2 | 2–4 | 3–6 |
+
+Weights compare eligible entries, so terrain, available space and population caps affect the final population. Other size-randomised spawns use 60%, 28% and 12% for the three sizes. Commands can still supply explicit entity size data.
+
+## Pounce and recovery
+
+A slime compresses before pouncing. It tracks its target during the warning, locks the destination for the final 4 ticks (0.2 seconds), then launches without steering in flight. Launch speed accounts for distance and air drag, with extra lift towards higher targets. A pounce can hit its chosen target once; ordinary contact does not cause damage.
+
+Small slimes pursue with fast, frequent hops. Larger slimes move more slowly but have stronger attacks and only a brief recovery opening. Pounce damage uses ×1.0 of the current attack damage attribute; difficulty mods and attribute modifiers therefore affect it. An invalid target or an AI-suspending status interrupts the attack, and friendly faction relations veto damage.
+
+## Ranged attacks at every size
+
+| Property | Small | Medium | Large |
+| --- | --- | --- | --- |
+| Slime-glob warning | 12 ticks (0.6 seconds) | 12 ticks (0.6 seconds) | 14 ticks (0.7 seconds) |
+| Cooldown from warning start | 160 ticks (8 seconds) | 64 ticks (3.2 seconds) | 36 ticks (1.8 seconds) |
+| Maximum firing range | 24 blocks | 28 blocks | 32 blocks |
+| Launch speed ceiling | 1.35 blocks/tick | 1.5 blocks/tick | 1.7 blocks/tick |
+
+Shots require a visible target at least 3 blocks away. Small and medium slimes continue closing the gap while their shot is cooling down. Large slimes hold position when a visible target is beyond pounce range but within firing range, acting as a turret; they resume pursuit when the target leaves that range or breaks sight.
+
+Slime globs deal ×1.0 of the attack damage attribute captured at release and apply Slowness for 30 ticks (1.5 seconds) after a successful hit. Aim updates through the warning. At release, the shot leads recent horizontal movement and follows an arc that accounts for air drag and gravity. Prediction is bounded to 12 blocks; globs do not home after release. Walls block them, water changes their flight and they expire after 100 ticks (5 seconds).
+
+## Acid and jump shockwave
+
+Medium and large slimes have both special attacks. Each has its own cooldown; an eligible special takes priority over an ordinary shot or pounce. When both are ready, priority alternates between them. Cooldowns run during other attacks and recovery, and first-use delays are shorter than the recurring cooldowns.
+
+| Attack | Medium warning | Medium cooldown | Large warning | Large cooldown | Effect |
+| --- | --- | --- | --- | --- | --- |
+| Acid glob | 18 ticks (0.9 seconds) | 160 ticks (8 seconds) | 20 ticks (1 second) | 90 ticks (4.5 seconds) | ×0.85 attack damage; up to 3 durability damage to each damageable worn or held item |
+| Jump shockwave | 18 ticks (0.9 seconds) | 140 ticks (7 seconds) | 20 ticks (1 second) | 100 ticks (5 seconds) | ×1.25 attack damage; knockback within 3 blocks for medium slimes or 4.5 blocks for large slimes |
+
+Cooldowns begin at warning start. Acid uses the same range and trajectory rules as ordinary globs. Corrosion follows a successful hit, so an immune or fully blocked hit does not apply the extra equipment damage. Normal item durability rules, including Unbreaking, still apply. Creative and spectator players are excluded.
+
+The shockwave requires a nearby target on a similar floor. A warning ring marks the radius before the slime jumps high in place. The wave occurs on landing and uses the slime's attack damage at impact. It stays close to the floor and checks solid obstruction between the slime and each victim. Jump above the low wave or move outside its radius; it does not damage terrain. Every attack ends in the size's brief recovery window.
+
+## Habitats and peaceful difficulty
+
+Surface encounters use the slime habitat tag, dry surface positions and the animal-spawnable ground tag. They accept daylight and night. Cave encounters are limited to the configured lush cave habitats, with no sky light and effective light at most 7. Surface encounters have a local limit of 6 slimes within 48 blocks; caves use 4 within 48 blocks. All sizes disappear on Peaceful difficulty.
+
+## Where the data lives
+
+Spawn selection lives in `data/isekaiexpansion/natural_spawning/rules/slimes.json` and `cave_slimes.json`. Drops live in `data/minecraft/loot_tables/entities/slime.json`. See [natural spawning data](/en/wiki/natural-spawning-data/) for pack configuration and [natural spawning runtime](/en/dev/natural-spawning/) for combat implementation.

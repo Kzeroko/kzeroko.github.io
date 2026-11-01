@@ -3,10 +3,10 @@ title: "Talents"
 description: "Innate ranks, practice, combat bonuses, hidden aptitude and reading the talent screen."
 category: core
 order: 45
-updated: 2026-10-15
+updated: 2026-10-21
 ---
 
-Talents give each character an innate rank from E to S. Practice can add up to 2 ranks, subject to that talent's hidden potential and the S ceiling; the effective rank controls its current bonuses even before the talent is revealed on screen. Spell schools can go further: once a school stands at S, practice keeps adding levels of S+ without end. Astral Energy Capacity grows differently again, widening the reserve a little with every level.
+Talents give each character an innate rank from E to S. Practice can add up to 2 ranks, subject to that talent's hidden potential and the S ceiling; the effective rank controls its current bonuses even before the talent is revealed on screen. Spell schools can go further: once a school stands at S, practice keeps adding levels of S+ without end. Astral Energy Capacity grows differently again, adding at least 2 energy with every level and earning higher ranks through training.
 
 ## What each rank changes
 
@@ -43,16 +43,18 @@ S+ improves with its level. Each level of S+ adds power: 1 point per level for t
 
 ### Astral Energy Capacity
 
-| Rolled rank | Base reserve | Reserve per level |
-| --- | --- | --- |
-| E | ×0.60 | +1 |
-| D | ×0.80 | +1.25 |
-| C | ×1.00 | +1.5 |
-| B | ×1.30 | +2 |
-| A | ×1.60 | +2.5 |
-| S | ×2.00 | +3 |
+| Rolled rank | Base reserve | Reserve per level | Training bonus | Energy recovery bonus |
+| --- | --- | --- | --- | --- |
+| E | ×0.60 | +2 | +0% | +0% |
+| D | ×0.80 | +2.25 | +5% | +4% |
+| C | ×1.00 | +2.5 | +10% | +8% |
+| B | ×1.30 | +3 | +15% | +12% |
+| A | ×1.60 | +3.5 | +20% | +16% |
+| S | ×2.00 | +4 | +25% | +20% |
 
-Maximum Astral Energy is the attribute's base value × the rolled rank's base reserve, plus the reserve per level × the capacity level. The base value is 30, so a C channel at level 40 holds 30 + 60 = 90. The rank shown for this talent stays the rolled one; its level has no ceiling. Other capacity modifiers remain separate.
+Maximum Astral Energy is the attribute's base value × the rolled rank's base reserve, plus the reserve per level × the capacity level. The base value is 30, so a C channel at level 40 holds 30 + 100 = 130. Capacity levels run from 0 to 9,999. Training raises the displayed rank through S to a red S+; all four entries above remain tied to the initial roll. Other capacity modifiers remain separate.
+
+The training bonus multiplies practice earned at equal exertion; it does not reduce the next level's cost. A larger reserve still needs a larger payment to expend the same share. The recovery bonus multiplies energy recovery speed, including equipment bonuses. Capacity levels do not increase this multiplier. Recovery still waits for the existing post-spend lock and restores whole energy points on whole game ticks, so observed rates are rounded by that timing.
 
 Reconnecting preserves saved Astral Energy. Respawning restores the capacity talent; if lost equipment leaves a genuinely lower final capacity, excess energy is clamped to that capacity.
 
@@ -74,7 +76,17 @@ A talent can have room for 0, 1 or 2 earned ranks. S is the upper limit of that 
 
 A spell school whose ladder reaches S keeps training. Its next level reads S+, and the levels after it count on as S+ 2, S+ 3 and so on: the first level of S+ costs 6,000 practice and each later one 1,500 more than the one before. An innate S school has no ladder below S, so its practice goes straight toward S+; a school whose potential stops short of S never reaches it.
 
-Astral Energy Capacity has no ladder of ranks. Its first level costs 60 practice and each later one 15 more.
+Astral Energy Capacity ignores the hidden potential ceiling. Its first level costs 60 practice and each later one 15 more. Add the capacity level to the innate rank’s standing below; the highest reached threshold is the displayed rank. An innate E reaches S+ at level 150; an innate S reaches it at level 50. Capacity keeps growing after S+.
+
+| Rank | Standing threshold |
+| --- | --- |
+| E | 0 |
+| D | 10 |
+| C | 25 |
+| B | 45 |
+| A | 70 |
+| S | 100 |
+| S+ | 150 |
 
 The cost of a proficiency step increases with proficiency and effective rank. Potential changes the extra cost above E; it does not reduce incoming practice awards. The first step at effective E costs 90 practice. The displayed next-step cost is the cost for that character, not a universal cost for everyone using the same weapon. At the talent's ceiling, further awards stop and leftover practice is cleared by normal levelling.
 
@@ -84,11 +96,11 @@ The cost of a proficiency step increases with proficiency and effective rank. Po
 | The same melee processing while dual wielding | 8 | Also trains Twin-Blade Coordination; it does not require a hit from each hand first. |
 | Recognised ranged damage processing | 11 | Trains the associated ranged weapon talent. |
 | Magic spell release with progress greater than 0.30 | 10 | Trains the mapped spell school. Weapon arts do not award. |
-| Any payment of Astral Energy for a spell | 2 + 60 × L × (1 + 2L) × (1 + 3D³) | Trains Astral Energy Capacity. L is the cost as a share of the reserve, at most 1; D is how empty the reserve is left, from 0 when full to 1 when dry. |
+| Any payment of Astral Energy for a spell | round((2 + 60 × L × (1 + 2L) × (1 + 3D³)) × T) | Trains Astral Energy Capacity. L is the cost as a share of the reserve, at most 1; D is how empty the reserve is left, from 0 when full to 1 when dry; T is 1 plus the innate training bonus above. |
 
 Awards require a server-side player outside creative/spectator mode, an existing talent entry and remaining room to grow. Visibility is not a requirement: unrevealed talents can still receive practice. Weapon awards happen during qualifying damage processing, not once per swing or only after a final positive health loss; they have no separate per-target cooldown here. Channel pulses alone do not give the school award, but every pulse that pays energy trains the reserve.
 
-The reserve rewards spending it hard. A spell that costs 5 of a full 100 earns 5 practice; one that costs 40 earns 53; the same 40 paid from 45 earns 156.
+The reserve rewards spending it hard. At innate E, a spell that costs 5 of a full 100 earns 5 practice; one that costs 40 earns 53; the same 40 paid from 45 earns 156. At innate S, that last payment earns 195. The innate multiplier applies before the final rounding.
 
 ## Discovering and reading talents
 
@@ -96,9 +108,17 @@ Open the talent tab from the inventory's extended tabs. Left-click a card to sel
 
 Melee talents reveal after a qualifying attack action has at least one target. The dual-wield talent reveals through that same action when both weapons qualify. Ranged talents reveal on a qualifying shot at full draw progress of at least 1. Revealing a talent changes its visibility, not its rank.
 
-The Astral Energy and spell-school entries belong to the crystal-hidden group. The first qualifying release of a school's spell, or the first paid pulse of its channel, reveals that school's talent and Astral Energy Capacity before the energy is paid, with the same notice a weapon talent shows. The operator command `/ise talent reveal crystal <target>` reveals the whole group at once; no identification-crystal item interaction is wired to it.
+The Astral Energy and spell-school entries belong to the crystal-hidden group. The first qualifying release of a school's spell, or the first paid pulse of its channel, reveals that school's talent and Astral Energy Capacity before the energy is paid, with the same notice a weapon talent shows. The operator command `/ise talent reveal crystal <target>` reveals the whole group at once. The Appraisal Status Globe reveals every hidden talent, including weapon talents.
 
 The card's practice band measures progress toward that talent's own reachable ceiling. The dossier separates proficiency level from practice toward the next step and describes whether potential is fixed, shallow, deep or spent. Raw potential is not displayed. An innate S weapon talent has no ladder; a talent that reached its growth ceiling shows completion rather than promising more trainable levels. A school on S+ shows its S+ level and the practice toward the next one, and Astral Energy Capacity shows its level and the reserve its levels have added. Hidden cards conceal their bonuses and mastery details.
+
+## Appraisal Status Globe
+
+Place the reusable `isekaiexpansion:appraisal_status_globe` and interact with it to reveal all your talents. Appraisal changes visibility only: it does not reroll innate ranks, raise potential or award practice. First use gathers cyan light into a bright crystal bloom, followed by violet wisps and gold glints. The identification sound combines the familiar origin-change cue with amethyst and chain accents. Later uses report completion without replaying the effect.
+
+Each globe has a shared cooldown of 48 ticks (2.4 seconds at normal tick rate), covering the full effect. Another player can begin as soon as it ends. Using a busy globe only shows a message: it does not appraise you or prolong the wait. Other globes remain usable.
+
+It fits inside one block, requires a pickaxe to harvest and is not consumed by appraisal. Each player's reveal state is saved independently and survives respawn.
 
 ## Talent catalogue
 

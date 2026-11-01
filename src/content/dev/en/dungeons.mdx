@@ -3,10 +3,12 @@ title: "Dungeon runtime"
 description: "Native session lifecycle, placement, restart recovery, aggregate NBT and internal extension contracts."
 category: systems
 order: 174
-updated: 2026-10-04
+updated: 2026-11-01
 ---
 
 The native dungeon runtime owns session membership, instance placement, encounter progress and temporary upgrades on the server. Its durable state is one aggregate; player components and client screens are projections of that state.
+
+Dungeon upgrades and class satchels share the cards, focus and commitment transitions in `PerkSelectionUI`. The dungeon adapter supplies progression labels, rarity accents, countdown and its original selection callback.
 
 ## What it does
 
@@ -44,9 +46,11 @@ Completion first sets `COMPLETED`, emits `SESSION_FINISHED`, then cleans hazards
 
 Offline participants do not receive deferred completion credit on reconnect. A reconnect to a resolved session clears the transient component and attempts return/departure; reconnecting to an active session restores normalised levels, HUD and a pending offer. Disconnect stashes component levels and clears the mirror without removing membership. It does not pause the deadline.
 
+`DungeonMobDifficulty` resolves definition defaults and per-entry overrides by attribute ID. `configureHazardEntity` applies them after authored NBT, using the zero-based wave index and enrolled participant count. Scaling changes base values once and preserves the health fraction. The resolved immutable rule map is saved inside the hazard snapshot.
+
 ### Death and void recovery
 
-`PlayerManagerDungeonRespawnMixin` wraps vanilla player recreation. `DungeonRespawnController.prepare` captures the original spawn settings before the dead entity is removed. For `MUST_COMPLETE`, it validates/restores the layout and supplies the saved session spawn through a temporary vanilla spawn point. The wrapper restores the old player's original spawn in `finally`; finishing also restores the replacement player's settings.
+`PlayerManagerDungeonRespawnMixin` wraps vanilla player recreation. `DungeonRespawnController.prepare` captures the original spawn settings before the dead entity is removed. For `MUST_COMPLETE`, it validates/restores the layout and supplies the saved session spawn through a temporary vanilla spawn point. The wrapper restores the old player's original spawn in `finally`; finishing also restores the replacement player's settings. Home respawn access is validated before dungeon preparation. After finishing, `StructureSpaceAPI.onRespawnPointChanged` refreshes the replacement player's home expiry and access subscriptions; temporary dungeon points do not overwrite the saved fallback history.
 
 After vanilla registers the replacement, the controller enforces the exact target. Same-world drift above squared distance `1.0E-6` uses a network teleport correction; a wrong dimension uses Fabric teleportation. It clears motion/fall distance and restores the session component, HUD and pending offer. Failure to prepare/enforce the target fails the session while leaving the just-respawned player at their vanilla result.
 
@@ -62,13 +66,13 @@ The HUD packet sends title, difficulty, session identity and session/extraction 
 
 ### Aggregate NBT
 
-The overworld file is `data/isekaiexpansion/dungeon/runtime_v2.dat`, opened through `IsekaiPersistData`. No former split-file store is read or migrated. The tables name the payload inside this state; block-entity and item NBT are documented separately in the authoring page.
+The overworld file is `data/isekaiexpansion/dungeon/runtime_v3.dat`, opened through `IsekaiPersistData`. No former split-file store is read or migrated. The tables name the payload inside this state; block-entity and item NBT are documented separately in the authoring page.
 
 ### Aggregate and allocations
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `Version` | `int` | 2 | Must equal 2; missing or other values discard the whole aggregate with a warning. |
+| `Version` | `int` | 3 | Must equal 3; missing or other values discard the whole aggregate with a warning. |
 | `Allocations` | `list<compound>` | [] | Physical entrance to stable slot mapping; invalid entries are logged and skipped. |
 | `Allocations[].Dimension` | `string` | Required | Entrance world identifier; invalid ID skips the allocation. |
 | `Allocations[].Pos` | `long` | 0 | Packed entrance block position. |
@@ -113,6 +117,8 @@ The overworld file is `data/isekaiexpansion/dungeon/runtime_v2.dat`, opened thro
 | `Participants[].Powerups[].Id` | `string` | Required for positive levels | Valid powerup identifier; unknown registered identity is retained until restoration filters it. |
 | `Participants[].Powerups[].Level` | `int` | 0 | Nonpositive entries omitted; component restoration clamps to the registered maximum. |
 | `Participants[].Offer` | `list<string>` | [] | Valid identifiers; deduplicated in order, limited to 3. Invalid identifier rejects the session. |
+| `Participants[].ProcReadyAt` | `compound<long>` | {} | Powerup ID to absolute overworld game tick when its proc becomes ready. |
+| `Participants[].ProcCounters` | `compound<int>` | {} | Powerup ID to hit count; negative loaded values clamp to 0. |
 | `Hazards[].Id` | `UUID int array` | Required | Hazard UUID. |
 | `Hazards[].Dimension` | `string` | Required | Hazard world identifier. |
 | `Hazards[].X, Hazards[].Y, Hazards[].Z` | `double` | 0 | Portal anchor; this reader has no explicit finite-coordinate check. |
@@ -128,6 +134,7 @@ The overworld file is `data/isekaiexpansion/dungeon/runtime_v2.dat`, opened thro
 | `Hazards[].Waves[].Entries[].Delay` | `int` | 0 | Clamped to 0–12000 ticks. |
 | `Hazards[].Waves[].Entries[].X, Hazards[].Waves[].Entries[].Y, Hazards[].Waves[].Entries[].Z` | `double` | 0 | Spawn offset relative to hazard anchor. |
 | `Hazards[].Waves[].Entries[].EntityNbt` | `compound` | {} | Wrong/missing container becomes empty; nonempty compound is copied. |
+| `Hazards[].Waves[].Entries[].MobDifficulty` | `compound` | {} | Attribute ID to resolved rule compound. Optional `Base` uses the entity base; `Add`, `PerWave`, `PerExtraPlayer` default to 0 and `Multiply` is written explicitly. All rule values are doubles, finite and within ±1000000. |
 
 The participant-to-session index and next-slot counter are reconstructed, not serialized. Loading validates allocation/session correspondence, rejects duplicate session IDs and resolves cross-session participant duplicates by newest `StartedAt` first, removing older memberships and marking the repair dirty. Equal start times follow the underlying stable iteration order.
 
@@ -158,9 +165,9 @@ HUD handling and powerup-screen opening marshal to the client thread; ModernUI v
 
 Definitions refer to code-registered `DungeonRoguePowerup` implementations. Register during common setup through `DungeonRoguePowerupRegistry.register`: null values, mismatched presentation ID and duplicate IDs reject. `DungeonPowerupProgression.unique()` means one level; `stackable(maxLevel)` requires at least `2`. Restoration clamps known IDs to their registered level limits and discards unknown IDs from the transient component.
 
-Implement `onGranted`, `onEvent` and `onRemoved` with the lifecycle in mind. Grant persists the advanced level before calling `onGranted`, and clears the pending offer only after a successful return. A throwing hook can therefore leave partially applied state. Reconnect/respawn restores levels without replaying `onGranted`; disconnect clears the mirror without `onRemoved`. Do not use those hooks as a guaranteed symmetric resource-acquisition pair.
+Implement `onGranted`, `onRestored`, `onEvent` and `onRemoved` with their distinct lifecycles. Grant persists the advanced level before `onGranted`; restoration calls `onRestored` without replaying one-off rewards. Lucid Mind uses a stable UUID temporary modifier, replacing it on grant/restore and removing it on departure. Disconnect clears the component mirror without `onRemoved`. Hooks are not a transactional rollback boundary.
 
-Events include effective damage taken/dealt, player-credited enemy defeat and the IsekaiCore second interval. Dispatch requires active membership in the correct dimension. The built-in effects and authored pool fields are listed in [dungeon data](/en/wiki/dungeon-data/).
+`DungeonDamageMixin` observes both `LivingEntity.applyDamage` and the overriding `PlayerEntity.applyDamage`. It dispatches only positive health/absorption loss; blocked or invulnerable hits do not proc. The old Core event subscription is removed because that hook did not cover the player override. A component-local `try/finally` dispatch guard prevents recursive damage procs. Enemy defeat and second-interval events remain separate. All events require active membership in the session dimension; cooldowns/counters belong to persistent participant state. See [dungeon data](/en/wiki/dungeon-data/) for the 10 upgrades.
 
 The script action vocabulary is an enum and switch, not a parser registry. Adding an action requires coordinated parser/record/runtime work and both language references. Adding a hazard side effect also needs saved-state and restart behaviour; a live entity UUID alone is not persistent encounter authority.
 
@@ -196,3 +203,5 @@ Commands live under `/isekaiexpansion dev dungeon`, also available through `/ise
 - [Persistent state storage](/en/dev/persistent-state/) — shared storage keys and world scope.
 - [Quest runtime](/en/dev/quest-system/) — completion credit dispatch.
 - [NPC followers](/en/dev/npc-followers/) — squad transfer and arrival placement.
+
+Portal-coloured entry and gold return presentation are described in [Teleport presentation](/en/dev/teleport-presentation/).

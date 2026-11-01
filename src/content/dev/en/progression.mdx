@@ -3,7 +3,7 @@ title: "Progression runtime"
 description: "Identity graph ownership, unlock sessions, payment ordering, transformation, saves and wire contracts."
 category: systems
 order: 165
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 Progression separates shared graph definitions, durable player unlock history and short-lived server sessions. A successful request records an unlock immediately, then changes the Origins identity during a timed transformation; these are separate commits with no rollback transaction.
@@ -24,7 +24,9 @@ The revision is a nonzero `long` from the first 8 bytes of SHA-256 over ordered 
 
 `buildState` reads the actual Origins identity in each graph's layer and emits only matching graphs. It adds the current node to a copy of saved history, then computes availability inside the undirected connected component. First unlocks require a nonempty set of incoming prerequisites, all present as current/unlocked, and every requirement. Saved nodes are available without those checks. Availability does not check target eligibility; the unlock request does.
 
-The overlay contains layer ID, graph ID, current node ID, unlocked set and available set. Display precedence is `CURRENT`, `UNLOCKED`, `AVAILABLE`, `LOCKED`. Building it does not write the current node into persistent history.
+The overlay contains layer ID, graph ID, current node ID, unlocked set, available set and requirement progress. Display precedence is `CURRENT`, `UNLOCKED`, `AVAILABLE`, `LOCKED`. Building it does not write the current node into persistent history.
+
+Requirement progress is recorded for each component node that is neither current nor saved and has requirements: one amount per requirement, in list order, capped at that requirement's `amount`. Levels report the player's Isekai Core or experience level, an item reports the carried count (a creative player carries every registered item in full), and an advancement reports its whole amount once done, otherwise 0. Availability is decided from the same amounts. Progress is captured when the overlay is built and does not follow the inventory while a screen stays open.
 
 ### Session and acceptance
 
@@ -85,11 +87,19 @@ Read clears existing history, skips empty records, and lets the last nonempty re
 
 On join, the client sends its cached revision. The server sends a catalogue only on mismatch and always sends fresh player state. Disconnect clears client player state and active screen, but retains the shared catalogue/revision for reuse.
 
-Screen opening requires a matching cached revision, graph and layer overlay. A mismatch sends a hello with revision 0 and a refresh message; the failed open is not automatically retried. Catalogue/state updates post through ModernUI and check that the same fragment is still active.
+Screen opening requires a matching cached revision, graph and layer overlay. A mismatch sends a hello with revision 0 and a refresh message; the failed open is not automatically retried. A session the server opens while the screen is already up is handed to that screen: another layer replaces the constellation in place, and the same layer adopts the new session, graph and overlay while keeping the selection. Catalogue/state updates post through ModernUI, check that the same fragment is still active, and are ignored when they belong to a layer or graph the screen has left.
 
-Only the current connected component is drawn. Background drag pans; wheel scaling is ×1.1 or ×0.9, bounded to 0.62–1.65; reset returns zoom 1 and zero pan. Node coordinates multiply horizontal/vertical layout spacing and do not affect unlocking.
+`ProgressionScreenModel` holds the session, graph, overlay, selection and rite phase: idle, awaiting the server, or ascending after `ACCEPTED`. Names use the node's name key, then the Origin name, then the target ID; descriptions use the description key, then the Origin description, then a missing-description line; ranks use a lowercased translation key or readable text. The dossier tracks the paths leading into a node and each requirement: lines of a current or saved node read as met, other lines take the overlay's progress, or 0 without a record. It also lists the target Origin's visible powers.
 
-The default hold is 30 ticks (1.5 seconds). The hold uses the monotonic UI clock at 50,000,000 nanoseconds per tick. Primary down selects/starts, leaving bounds or releasing before completion cancels, and the draw update submits at completion without requiring release. `canHold` allows only available/unlocked nodes while no response is pending. The screen does not pause.
+Only the current undirected connected component is drawn, by `ProgressionConstellationView` under one camera transform. Node coordinates multiply 122 dp horizontal and 106 dp vertical spacing and do not affect unlocking. Opening a constellation, and the stage's frame control, fit the component at up to ×1.2. The wheel zooms about the cursor by ×1.14 per notch, the stage buttons by ×1.25, and zoom stays within 0.45–1.8. Dragging empty space pans with momentum; the camera centre stays within the component's node bounds. A new constellation reveals outward from the current node, one graph step every 120 ms.
+
+`ProgressionHold` is shared by the stage and the dossier's rite control, and only one rite is held at a time. A primary press on a node selects it and arms it; the rite starts after 170 ms if the press is still on the node, so a short click only selects. The rite control starts at once. The default hold is 30 ticks (1.5 seconds). Progress uses ModernUI's monotonic clock at 50,000,000 nanoseconds per tick, and the frame that passes `hold_ticks` submits without waiting for release. Leaving the node or releasing early cancels. `canHold` allows only available/unlocked nodes while the screen is idle. Tapping a locked node that is already selected plays the refusal feedback without contacting the server. The screen does not pause.
+
+Server sessions expire after 1200 ticks (60 seconds). When a hold starts on a model older than 40 seconds, the client asks for a fresh session by sending `request_open_progression` for its own layer, and an `INVALID_SESSION` or `STALE_CATALOG` result does the same. The fresh session arrives as an ordinary open and is adopted in place.
+
+The screen is lit by two Satin core shaders. `isekaiexpansion:progression_sky` draws beneath the ModernUI layer from Fabric's before-render hook for any screen whose fragment implements `ProgressionBackdrop.Host`; the fragment leaves its root transparent and requests neither the default background nor blur. Each stage frame publishes a scene of chapter tone, stage centre, camera drift and the held node's position and progress; choices send a ring and refusals a red fracture from the node. After `ACCEPTED`, `isekaiexpansion:progression_rite` plays over the whole interface from a raw surface: a 620 ms climax, then a 480 ms settle to a veil should the screen still be open. Both draw through the shared `client.screen.modern.ScreenShaderQuad`, as the gacha, arcana and gem screens do. A program that fails to load leaves the screen working without that layer.
+
+`ProgressionPortraits` classifies node art once per client resource reload. Art that touches its square's edge is cropped by the round frame; art whose outermost pixels are at least 92% transparent is a cut-out drawn whole at a smaller size; missing art is logged and shows the arcane seal instead.
 
 `ProgressionTransformationController` closes the UI and temporarily applies `THIRD_PERSON_BACK`. It acquires the cinematic input lock only if previously unlocked, and releases only a lock it owns. Completion, local timer expiry or disconnect releases the sequence; the prior camera perspective is restored only if it still equals the perspective this controller applied. A received duration is clamped to at least 1 tick (0.05 seconds).
 
@@ -126,7 +136,7 @@ All packet paths below use the `isekaiexpansion` namespace.
 
 Graph records contain ID, layer, mode byte, node count and nodes, then edge count and edge endpoint strings. Each node carries ID (64), target ID, rank (64), x/y floats, hold `VarInt`, optional-icon boolean/ID, name and description strings (256 each), then requirements. Each requirement carries type byte, optional-target boolean/ID, amount `VarInt` and consume boolean.
 
-Readers bound graphs to 0–64, graph nodes to 1–512, requirements per node to 0–16 and edges to 0–1024. The player overlay has 0–64 layer records, each containing IDs/current node (64), an unlocked set and an available set, each at most 512 node strings (64). Node sets write in sorted order and deduplicate on read. Invalid enum ordinals throw.
+Readers bound graphs to 0–64, graph nodes to 1–512, requirements per node to 0–16 and edges to 0–1024. The player overlay has 0–64 layer records, each containing IDs/current node (64), an unlocked set and an available set of at most 512 node strings (64) each, then 0–512 progress records: node string (64), amount count `VarInt` (0–16) and that many `VarInt` amounts. Node sets and progress records write in sorted node order; sets deduplicate on read and negative amounts read as 0. Invalid enum ordinals throw.
 
 These limits are not all enforced by JSON construction. Overlarge catalogues or retained save histories can pass server construction and fail client decoding; overlong text can fail writing. Keep authored content and recovery edits within both validation layers.
 
@@ -142,7 +152,7 @@ static void openRaceProgression(ServerPlayerEntity player) {
 
 This uses `internal.progression.ProgressionService` and `net.minecraft.server.network.ServerPlayerEntity`; it is not a new public facade. For another layer, pass that layer ID and ensure its current Origin belongs to a registered graph.
 
-A new requirement type needs enum parsing, validation, network read/write compatibility, server evaluation/payment and client labels together. A new transformation stage needs explicit interruption handling and camera/action-lock cleanup. Keep a new consumable resource's combined affordability check consistent with actual payment; the current sequential helper supplies no transaction rollback.
+A new requirement type needs enum parsing, validation, network read/write compatibility, server evaluation, progress and payment, and client tracker labels together. A new transformation stage needs explicit interruption handling and camera/action-lock cleanup. Keep a new consumable resource's combined affordability check consistent with actual payment; the current sequential helper supplies no transaction rollback.
 
 ## Verifying
 
@@ -155,6 +165,9 @@ Use a test world with disposable player progress and a replacement graph:
 - Disconnect before and after identity mutation. Reconnect, inspect history, reactivate the saved node, and check perspective/input recovery.
 - Exercise catalogue mismatch/reuse, malformed enum/count packets, retained unknown history, respawn copy, and maximum supported graph/text sizes.
 - Preview an unowned morph variation, acquire the form, then choose it; verify progression history and variation state remain separate.
+- Open a node with an item cost while carrying part of it; confirm the tracker shows the carried count, the node stays locked, and it becomes available once the rest is carried and the overlay is rebuilt.
+- Keep the screen open past 40 seconds, then hold a node and confirm the rite commits; switch chapters and confirm the screen stays open and a chapter without a graph cannot be chosen.
+- Remove `progression_sky` or `progression_rite` with a resource pack and confirm the screen and the rite still work.
 
 These are regression procedures, not a claim that in-game checks were run during documentation authoring.
 

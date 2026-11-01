@@ -43,7 +43,7 @@
 
 /* Staggers direct children of the marked container. */
 [data-reveal-stagger] > * {
-  --reveal-delay: calc(var(--reveal-index, 0) * var(--reveal-step, 70ms));
+  --reveal-delay: calc(min(var(--reveal-index, 0), 3) * var(--reveal-step, 70ms));
 }
 
 /* ------------------------------------------------------- entrance motion -- */

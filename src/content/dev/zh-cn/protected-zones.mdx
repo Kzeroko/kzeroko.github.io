@@ -3,7 +3,7 @@ title: "保护区域"
 description: "地标、受保护建筑及其中住所共用的保护层：玩家规则、破坏防护与客户端预测。"
 category: systems
 order: 96
-updated: 2026-10-10
+updated: 2026-10-26
 tags: []
 ---
 
@@ -16,7 +16,7 @@ tags: []
 它有意止步于以下边界：
 
 - **家园仍归结构空间管**。 成员、租期、授权和访客都属于[结构空间](/zh-cn/dev/structure-spaces/)，这一层只读取授权位。
-- **刷怪是另一套规则**。 地标内抑制自然刷怪属于Atelier的刷怪策略，与区域无关。
+- **生成有独立边界**。 地标保留自己的生成策略，可配置和平建筑由`internal.spawning.PeacefulStructures`处理，修改方块保护不会改动这份列表。
 - **普通实体不会被冻结**。 生物在区域里照常走动、战斗、受伤，陈设实体与受保护的公会接待员会受到保护。
 - **地牢世界用自己的规则**。 `DungeonWorldPolicy`保留它的放置限制，区域不覆盖地牢世界。
 
@@ -35,8 +35,20 @@ tags: []
 
 | 选项 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `protectedStructures` | list of identifiers | `isekaiexpansion:respawn_temple`、`isekaiexpansion:adventurers_guild` | 这些建筑的每个起点都会成为区域。 |
+| `protectedStructures` | list of identifiers | `isekaiexpansion:respawn_temple`、`isekaiexpansion:adventurers_guild`、`isekaiexpansion:world_portal_ruins` | 这些建筑的每个起点都会成为区域。 |
 | `protectedStructureMargin` | integer | `4` | 每个起点在水平四周和下方额外保护的格数，`0–16`，超出范围会被截断。 |
+
+### 和平建筑生成判定
+
+仅服务端使用的`peacefulStructures`列表默认取上述三个ID，并分别追加`,16`。严格的`namespace:structure,range`格式、`0–128`范围与生成例外见[和平建筑](/zh-cn/wiki/peaceful-structures/)。它与`protectedStructureMargin`独立，和平范围水平扩展并覆盖所有高度。
+
+已加载的列表变化时，`PeacefulStructureRule`解析条目。`PeacefulStructures`在各世界解析ID，无效或未注册的条目记录警告后跳过，重复ID取有效条目中的最大范围。空列表或`null`只关闭这些可配置限制。
+
+`PeacefulStructureIndex`缓存不可变的扩展矩形。缓存未命中时，按配置范围检查相邻的建筑引用区块，再读取实际建筑起点。读取只请求`STRUCTURE_REFERENCES`和`STRUCTURE_STARTS`，两者都早于地形与实体生成，因此首次查询可能加载或生成建筑元数据。它不请求完整地形区块，也不扫描实体。每个世界最多缓存8192个引用区块条目和4096个查询区块条目，空结果也会缓存。缓存加载过程不跨区块请求持锁，因此生成线程等待服务端处理区块时，不会锁住服务端对同一区域的查询。
+
+`AtelierSpawnHelperMixin`在创建实体前拒绝普通候选；`AtelierServerSpawnMixin`和`AtelierChunkRegionMixin`使用`LandmarkSpawnPolicy.Source`检查最终接纳。被抑制的来源为`NATURAL`、`CHUNK_GENERATION`、`STRUCTURE`、`PATROL`、`REINFORCEMENT`和`JOCKEY`。已有实体与明确的遭遇来源继续遵循各自规则。
+
+各世界使用独立缓存。区块卸载会使该引用区块及受影响的相邻查询条目失效。已加载列表变化后，下一次查询替换状态；数据包成功重载或世界卸载时丢弃状态。此功能不写入持久数据，也不增加其他配置语法。
 
 ### 判定表
 

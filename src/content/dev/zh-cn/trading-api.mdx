@@ -3,7 +3,7 @@ title: "交易 API"
 description: "在现有对话中打开权威商人目录，并查询玩家个人的生意交情。"
 category: api
 order: 145
-updated: 2026-10-14
+updated: 2026-10-28
 ---
 
 `TradingAPI`在已有的Blabber交谈中打开商人目录，并提供个人交情阶段查询。村民与NPC共用目录生成、支付、库存记录和照拂服务。玩家规则见[交易](/zh-cn/wiki/trading/)。
@@ -39,21 +39,36 @@ int rank = TradingAPI.rapportRank(player, merchant);
 
 `merchant`为`MobEntity`。结果属于当前玩家与商人这一对关系。村民对话处理器在3阶段使用熟客场景，并通过`Registries.VILLAGER_PROFESSION`的注册ID解析职业路径。
 
+### 修改交付物品
+
+在通用初始化阶段注册输出修饰器：
+
+```java
+TradingAPI.registerOutputModifier((player, merchant, output) -> {
+    output.getOrCreateNbt().putBoolean("Commissioned", true);
+});
+```
+
+服务端完成初步准入后、最终空间检查和付款前，为一次购买的每一份各传入一个独立的输出副本。回调按注册顺序执行。只能修改NBT；改变物品种类或数量会在付款前抛出异常。不得修改玩家、商人或报价状态，因为准备后的输出仍可能无法放入背包。界面展示的是目录快照，购买时随机的品质在交付时确定。
+
+`TradeTransaction`使用每一份修改后的物品再次检查空间，通过后才付款。任务购买触发器收到实际交付结果。这个钩子覆盖村民和NPC共用的对话交易系统，不会打开原版交易界面。
+
 ## 方法一览
 
 | 入口 | 侧与约定 |
 | --- | --- |
 | `TradingAPI.open(player, merchant)` | 服务端线程，要求已有实体绑定对话；返回准入结果并打开阻塞式目录。 |
 | `TradingAPI.rapportRank(player, merchant)` | 服务端线程；返回1–5阶段，初次读取会创建零进度记录。 |
+| `TradingAPI.registerOutputModifier(modifier)` | 通用初始化时注册；回调在付款前的服务端线程同步执行，即使后续空间检查拒绝交付也可能调用。 |
 | `DialogueAPI.registerTradePanel(opener)` | Blabber初始化钩子，由宿主将村民与NPC交给同一服务。 |
 
 `TradeOverrideManager`初次即生成1–5所有货品层级，种子由商人UUID、职业、层级、报价ID及轮换值确定。`VillagerTradeAuthorityMixin`关闭原版升级；未被覆盖的职业依次调用各层级的原版或模组工厂。覆盖目录在构造与读取边界冻结结构。重建保留兼容的报价状态及职业/报价ID使用记录。缓存依赖定义、版本与轮换值，不依赖交情。
 
-`TradeTransaction`通过`TradePricing`从基础货币值计算声望价格，再议价；检查两份材料、货币与输出空间后，使用异界核心`NumismaticCompat`支付。界面交换项来自同一份报价。找零可能占据空间，余下输出通过`offerOrDrop`交付。村民的`Merchant.trade`只在同步回调内设置顾客，并在`finally`清除。村民经验不再推进商品资格；NPC直接使用共享的权威报价列表。
+`TradeTransaction`通过`TradePricing`从基础货币值计算声望价格，再议价。目录中每个条目带有一份的报价、库存与玩家可取上限：取剩余库存、身上的易物货品、钱袋（异界核心`NumismaticCompat.getTotal`）与付款后剩余背包空间所允许份数中的最小值，最多999。一次购买会一次取走所请求的数量：先在背包副本上规划易物扣除与每一份的产出，再通过`NumismaticCompat`支付总价，并用`offerOrDrop`交付；卖出则交付一组合并后的货币。找零可能占据空间。村民的`Merchant.trade`每份执行一次，只在同步回调内设置顾客，并在`finally`清除。村民经验不再推进商品资格；NPC直接使用共享的权威报价列表。
 
-支付完成后，服务记录库存使用和个人交情。`MerchantCourtesies`在赠送或保养前复核目录定义、对话、阶段、次数及物品。保养再次比较已选择的主手快照，只改变损伤；赠品在消耗次数前检查背包空间。
+支付完成后，服务记录库存使用，并按每一份各完成一次个人交情，因此重复报价的限制与单次交易相同。NPC交易钩子每次购买执行一次。`MerchantCourtesies`在赠送或保养前复核目录定义、对话、阶段、次数及物品。保养再次比较已选择的主手快照，只改变损伤；赠品在消耗次数前检查背包空间。
 
-货币购买成功后，`DialogueTrading`仅调用一次`QuestTradePurchaseTrigger.completed`，传入实际交付的物品堆及实付金额。任务桥接只接纳权威目录，并使用活跃`TRADE_PURCHASE`索引；失败、取消或玩家卖货不发出事件。贵重物兑换与公会魔晶回收共用`InventorySale`：先核对报价槽位及完整物品快照，再规划全部付款空间，成功后才写入背包。
+货币购买成功后，`DialogueTrading`对每一份交付各调用一次`QuestTradePurchaseTrigger.completed`，传入该份的物品堆与单价。任务桥接只接纳权威目录，并使用活跃`TRADE_PURCHASE`索引；失败、取消或玩家卖货不发出事件。贵重物兑换与公会魔晶回收共用`InventorySale`：先核对报价槽位及完整物品快照，再规划全部付款空间，成功后才写入背包。
 
 ### 注册照拂动作
 
@@ -63,9 +78,9 @@ int rank = TradingAPI.rapportRank(player, merchant);
 
 ### 声望报价与信息栏
 
-`TradePricing.resolve`读取身份势力、所在地势力与村民当前流言。流言乘4后限制在−1000…1000；有负值时取最差的一项，否则取最好的一项。村庄英雄只在声望非负时提供正值下限，每级100，最多500。势力转流言的桥接因此不会重复叠加。买价调整范围为−15%…+40%，收购价为−20%…+5%；使用防溢出的整数计算，取整到百分点，再对买价应用议价。货币从原始堆叠取值，非货币材料保留原版调整。每次目录只解析一份价格上下文，确认时重新解析并比较完整报价。
+`TradePricing.resolve`读取身份势力、所在地势力与村民当前流言。流言乘4后限制在−1000…1000；有负值时取最差的一项，否则取最好的一项。村庄英雄只在声望非负时提供正值下限，每级100，最多500。势力转流言的桥接因此不会重复叠加。买价调整范围为−15%…+40%，收购价为−20%…+5%；使用防溢出的整数计算，取整到百分点，再对买价应用议价。货币从原始堆叠取值，非货币材料保留原版调整。每次目录只解析一份价格上下文，购买时重新解析并比较完整报价。
 
-`MerchantDialogueMetadata`同步阶段、交情、下一门槛、照拂次数/容量与买卖调价。`MerchantDialogueHud`复用NPC状态栏的`DialogueInfoBar`紧凑条形样式。两者分别通过Blabber预留顶部行，空间不足时用省略号收窄文字。Blabber对象更新会刷新元数据。`DialogueAPI.lastSpeech(player)`在进入空白结束动作后保留最后的作者台词，商店据此维持唯一NPC的专属发言。
+`MerchantDialogueMetadata`同步阶段、交情、下一门槛、照拂次数/容量与买卖调价。对话界面在NPC关系卡旁的商人信誉卡中显示这些信息，交易面板也在标题旁重复显示阶段与调价；详见[对话对象与界面](/zh-cn/dev/dialogue-ui/)。Blabber对象更新会刷新元数据。`DialogueAPI.lastSpeech(player)`在进入空白结束动作后保留最后的作者台词，商店据此维持唯一NPC的专属发言。
 
 ### 持久实体字段
 
@@ -93,11 +108,43 @@ int rank = TradingAPI.rapportRank(player, merchant);
 
 游戏逻辑入口在服务端线程调用；异步打开会抛出异常。每位商人同时只接待一位交易玩家。准入检查存活、世界、4格距离、战斗、恐慌、现有顾客及NPC目录策略。会话保存对话UUID、实体、报价列表、轮换值、日期、职业和目录版本；职业、版本或NPC日期变化会使旧选项失效。重载、断线及停服清除活动会话。
 
-确认前再次检查报价对象与当前费用，Blabber在回调前消耗回复令牌。生命周期关闭不会重开面板。村民补货和NPC日期向前推进时清除议价及库存使用；换货仅轮换选择，两者都保留交情。日期使用主世界实际流逝时间除以24000 ticks（20 ticks每秒时为1200秒）。
+购买前再次检查报价对象与目录中展示的报价，再核对实时上限；不足时带着原因回到柜台。Blabber在回调前消耗回复令牌。生命周期关闭不会重开面板。村民补货和NPC日期向前推进时清除议价及库存使用；换货仅轮换选择，两者都保留交情。日期使用主世界实际流逝时间除以24000 ticks（20 ticks每秒时为1200秒）。
 
 ## 验证
 
 运行`./gradlew.bat compileJava processResources`。修改职业内容时，一并核对目录、对话和双语文本资源。
+
+### 伊芙琳娜的专属目录
+
+`tools/trading/build_evelina_catalog.py` 仅生成 `npc/unique/mahoutsukai_evelina.json`，读取自定义法术与位阶标签，以及 `equipment/catalog.json` 和其中列出的装备集合。`SCROLL_PRICES` 为 1–13 位阶逐一设价；当前 6、8、10、12、13 位阶尚无法术。预留的 6 位阶价格为 12000 铜币，13 位阶为 360000。当前可购货品的价格见[交易](/zh-cn/wiki/trading/)。
+
+`shop_vessel` 排除独特魔导书及单项威力固定加成达到 20 的魔导书。`peak_flat_power` 逐项比较学派加成，包括治疗威力和以太能量；不累加不同学派，也不把急速与护盾容量算作学派伤害。百分比威力修正必须另行审核，否则抛出 `ValueError`。可售物品 ID 必须与 `BOOK_PRICES` 完全一致。
+
+`POWER_PRICE_FLOORS` 规定售价底线，容量和附加属性可在此基础上加价。按达到的最高门槛取值：
+
+| 威力固定加成 | 最低价格（铜币） |
+| --- | --- |
+| 10 | 15000 |
+| 12 | 22000 |
+| 14 | 32000 |
+| 16 | 42000 |
+| 18 | 50000 |
+
+装备定义修改后，不能悄悄重回货架，或在威力大幅提升后沿用较低档位的价格。这些检查在生成阶段执行，游戏内交易直接使用生成的 JSON。
+
+`processResources` 依赖 `buildExtraData`，后者在复制资源前运行 `generateEvelinaCatalog`。生成器、法术标签、装备集合或卷轴模型发生变化时，正常构建会刷新目录。缺失学派归属会使构建失败，避免打包过期货品。默认通过 `python` 启动 Python；可用 `-PpythonExecutable=<path>` 指定其他可执行文件。
+
+使用以下命令重新生成并验证目录：
+
+```bash
+./gradlew.bat buildExtraData
+python tools/trading/build_evelina_catalog.py --check
+python -m unittest discover -s tools/trading -v
+python .agents/skills/isekai-expansion-trade-authoring/scripts/validate_trade_overrides.py
+./gradlew.bat processResources compileJava
+```
+
+Python 检查覆盖供货边界、不同学派加成、百分比修正、独特物品排除、装备定义变动及四种元素风暴卷轴。生成器核对法术标签的完整覆盖与位阶归属。这些检查不代表已完成游戏内交易验证。
 
 游戏内检查新生的1级村民、两名不同交情的玩家、全部5个货品层级、重复交易、重启、补货及轮换。测试满背包赠品、更换主手后的保养、NPC职业变化及报价打开时重载。分别在有货和无货时打开新制图师的服务菜单。REI显示内置货品层级及初访即可购买的提示。这些交互检查需要运行整合包。
 

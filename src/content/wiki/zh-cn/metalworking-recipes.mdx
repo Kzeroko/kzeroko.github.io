@@ -1,0 +1,107 @@
+---
+title: "金属加工配方数据"
+description: "实体部件锻造的材料数量、像素轮廓与温度区间。"
+category: data
+order: 184
+updated: 2026-11-01
+---
+
+部件配方描述从整块坯料中敲出的轮廓。金属的温区、升降温速度与韧性由材料文件统一定义。
+
+## 文件放在哪里
+
+部件配方位于 `data/<namespace>/recipes/<path>.json`，材料位于 `data/<namespace>/smithing_materials/<path>.json`。同 ID 的定义以优先级最高的数据包为准。
+
+## 最小示例
+
+```json
+{
+  "type": "isekaiexpansion:metalworking",
+  "input": {
+    "item": "minecraft:iron_ingot"
+  },
+  "count": 1,
+  "result": {
+    "item": "isekaiexpansion:iron_connector"
+  },
+  "material": "isekaiexpansion:iron",
+  "pixels": [
+    "....",
+    ".##.",
+    ".##.",
+    "...."
+  ],
+  "texture": "isekaiexpansion:textures/parts/connector.png"
+}
+```
+
+## 字段
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `type` | `identifier` | required | 固定为 isekaiexpansion:metalworking。 |
+| `input` | `ingredient` | required | 标准物品、标签或候选数组；解析为空的标签不会匹配。 |
+| `input.item` | `identifier` | item/tag | 已注册材料物品。 |
+| `input.tag` | `identifier` | item/tag | 不带 # 的材料标签。 |
+| `count` | `integer` | required; 1–64 | 消耗的材料数量；内置锻炉一次最多装入 8。 |
+| `result` | `object` | required | 单个成品部件。 |
+| `result.item` | `identifier` | required | 已注册产物。 |
+| `result.count` | `integer` | 1; exactly 1 | 金属加工每次生成一件工件。 |
+| `result.set_nbt` | `string or object` | absent | 可选 SNBT/JSON 复合标签；无效 SNBT 拒绝。 |
+| `texture` | `identifier` | required | 客户端纹理，包含 textures/ 与 .png；纹理缺失不会拒绝服务端数据。 |
+| `pixels` | `array<string>` | 必填，1–32 行与列 | 等宽矩形行。# 为部件像素，. 为余料。至少包含一个 #。 |
+| `material` | `identifier` | 必填 | 共用材料 ID。 |
+
+### 铁的材料文件
+
+```json
+{
+  "base_color": "c0c0c0",
+  "temperatures": {
+    "faint_red": 569,
+    "red": 861,
+    "wheat": 1184,
+    "gold": 1446,
+    "melting": 1538
+  },
+  "heating_per_second": 179.08,
+  "cooling_per_second": 3.23,
+  "toughness": 1.05,
+  "palette": [
+    "983f41",
+    "fa4930",
+    "ffda9c",
+    "ffb526"
+  ],
+  "mask": "isekaiexpansion:textures/artisan/metal_heat.png"
+}
+```
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `base_color` | `string` | `ffffff` | 未加热坯料与部件预览使用的六位 RGB 色值。 |
+| `temperatures` | `object` | 必填 | 递增的温度，单位为 °C。 |
+| `temperatures.faint_red` | `integer` | 必填 | 大于 60，为微红温度及回火保持温度。 |
+| `temperatures.red` | `integer` | 必填 | 通红温度，即最低锻打温度。 |
+| `temperatures.wheat` | `integer` | 必填 | 麦色最佳锻温，也是火晶的目标。 |
+| `temperatures.gold` | `integer` | 必填 | 接近熔点的金黄色。 |
+| `temperatures.melting` | `integer` | 必填 | 最高 10000。在熔点停留会产生缺陷。 |
+| `heating_per_second` | `number` | 必填 | 炉内每秒升温 1–3000 °C。 |
+| `cooling_per_second` | `number` | 必填 | 每秒降温 0.1–100 °C，小于升温速率。 |
+| `toughness` | `number` | 必填 | 0.5–3。越坚韧，锤击半径越小。 |
+| `mask` | `identifier` | `isekaiexpansion:textures/artisan/metal_heat.png` | 按色表着色的灰阶纹理。 |
+| `palette` | `array<string>` | 983f41, fa4930, ffda9c, ffb526 | 从微红至金黄依序填写四个六位 RGB 色值。 |
+
+## 校验
+
+材料文件无效会导致重载失败。缺少材料文件时，锻炉里无法选择对应部件。轮廓无效会拒绝该配方，空标签无法匹配装料。锻炉限装 8 个材料，格式最多允许 64 个。淬火下限是通红与麦色的中点，上限是麦色与金黄的中点，均向下取整。
+
+## 重载
+
+服务端同步轮廓和材料表。客户端更换资源包只改变外观。存档中的切口会与当前余料取交集，以保留当前轮廓的全部受保护像素。
+
+整合包的 245 个非金属部件配方使用常规有序格式和 `isekaiexpansion:part_crafting`。皮革部件要求对应品级的鞣革。各占用材料槽的工艺品质取平均值，未记录品质的材料按 0.8 计算。
+
+## 相关页面
+
+[锻造](/zh-cn/wiki/forgery/)介绍实体加工；[组装配方](/zh-cn/wiki/forgery-recipes/)组合成品部件；[锻造运行时](/zh-cn/dev/forgery-runtime/)介绍 API。

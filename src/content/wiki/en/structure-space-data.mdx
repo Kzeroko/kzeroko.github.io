@@ -3,7 +3,7 @@ title: "Structure-space Data"
 description: "Create property regions with anchor NBT and define the furniture that scores their coziness."
 category: data
 order: 82
-updated: 2026-10-04
+updated: 2026-10-20
 ---
 
 Structure-space anchors define a property's regions, resident capacity and contract prices. Furniture JSON is a separate server data format: it decides which placed blocks count towards the permanent home's coziness.
@@ -132,7 +132,7 @@ The generation processor catches registration argument errors in its queued task
 
 ## Reloading
 
-Furniture rules reload with server data. Successful parsed entries replace the old list, cached matches are cleared, and the revision changes. The data-pack completion callback also invalidates tag matches; it does not condition that invalidation on reload success. Clients receive derived survey snapshots, not a copy of all furniture rules.
+Furniture rules reload with server data. Successful parsed entries replace the old list, cached matches are cleared, and the revision changes. The data-pack completion callback also invalidates tag matches; it does not condition that invalidation on reload success. Clients receive derived survey snapshots and, with the home ledger, a digest of the rules: each category's pieces as the item that pictures the block selector, the points and the limit. Selectors and block properties are never sent. A tag selector is pictured by its first block that has an item.
 
 Surveys never load chunks. They restart after shape/rule changes, a relevant block change or an aged result. All regions must be loaded; a home skipped for missing chunks needs a later request to enter the queue again. Owned homes containing their owner are requested periodically, and opening the ledger requests their survey.
 

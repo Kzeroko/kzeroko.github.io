@@ -3,7 +3,7 @@ title: "状态效果"
 description: "完整注册效果目录、清除规则、持续伤害和法术易伤的实际行为。"
 category: combat
 order: 15
-updated: 2026-10-09
+updated: 2026-10-22
 ---
 
 状态效果可以修改属性、限制动作、保存战斗层数，或执行自身更新。清除规则与增益同样重要：牛奶、有害效果净化和自然到期并不采用同一种约定。
@@ -35,7 +35,8 @@ updated: 2026-10-09
 | 未来视 · `isekaiexpansion:foresight` | 否 | 闪避效果；需任一手持符合条件的常驻魔剑。攻击或一次伤害调用返回后移除；非创造玩家移除时后撤。 |
 | 挑衅 · `isekaiexpansion:provoke` | 否 | 周期性吸引符合条件的生物攻击受影响玩家，创造与旁观玩家除外；仇恨倍率缩放搜索范围。 |
 | 遁影 · `isekaiexpansion:shadow_phase` | 否 | 强制隐身并阻止被动侦测；敌对生物进入向外扩展 2 格的搜索箱时解除。 |
-| 魅惑 · `isekaiexpansion:charm` | 是 | 为生物安装魅惑选敌和移动控制，初始选择 16 格内最近玩家。 |
+| 魅惑 · `isekaiexpansion:charm` | 是 | 使用真实施加者。放大值 0 使目标迷失，1 驱使目标靠近施加者，2+ 让怪物跟随并保护施加者免受敌人攻击。玩家失去手动控制并看到玫瑰色聚焦扭曲。施加者缺失时迷失。 |
+| 幻觉 · `isekaiexpansion:hallucination` | 是 | 暂停怪物 AI，阻止玩家行动与移动输入；玩家画面出现紫色重影和波纹扭曲。 |
 | 恐惧 · `isekaiexpansion:fear` | 是 | 移动速度 -20% 总量乘算. 安装逃离控制并记录施加者；更高等级使用更强恐惧参数。 |
 | 伤害追击 · `isekaiexpansion:bonus_damage` | 是 | 服务端玩家攻击产生放大器 + 1 次追加结算，每次为钩子伤害量的 10% ×（1 + 伤害追加等级）。 |
 | 心眼 · `isekaiexpansion:minds_eye` | 是 | 近战暴击率 +0.05 |
@@ -72,8 +73,9 @@ updated: 2026-10-09
 | --- | --- | --- |
 | 绝境求生 · `isekaiexpansion:human_brink_of_survival` | 是 | 韧性 +45; 背水 +10; 护盾强效 +10; 移动速度 +25% 总量乘算 |
 | 英雄轨迹 · `isekaiexpansion:human_heroic_trail` | 是 | 奥义伤害 +15 |
-| 能量过载 · `isekaiexpansion:energy_overload` | 否 | 服务端玩家获得浊以太 +10，效果移除时撤销；放大器不改变此增益。 |
-| 上位魔血 · `isekaiexpansion:demon_ancient_blood_regen` | 否 | 服务端玩家获得星能回复速率 +1.5 + 0.5 × 放大器，效果移除时撤销。 |
+| 魔能过载 · `isekaiexpansion:demon_energy_overload` | 否 | 显示魔族回路逐步上升的+20%、+30%、+40%魔法伤害阶段。魔法咏唱时间×0.80；引导不变。标记本身不提供属性。 |
+| 余魔 · `isekaiexpansion:demon_residual_energy` | 否 | 显示可用于回收或魔导皮肤的魔族储能，抵伤与回收消耗同一份储备。 |
+| 魔血回流 · `isekaiexpansion:demon_ancient_blood_recovery` | 否 | 显示已进入返还的余魔，在60刻（3秒）内回收，支付新施法耗能不会中断。见[魔族](/zh-cn/wiki/demon/)。 |
 | 岩石架势 · `isekaiexpansion:dwarf_stone_form` | 否 | 移动速度 -55% 总量乘算; 击退抗性 +1. 还会阻止开始疾跑。 |
 | 酣战沸血 · `isekaiexpansion:dwarf_drunken_battle_blood` | 是 | 韧性 +45 |
 | 磐石之怒 · `isekaiexpansion:dwarf_stone_rage` | 是 | 攻击伤害 +3% 总量乘算; 土属性法强 +4% 总量乘算 |

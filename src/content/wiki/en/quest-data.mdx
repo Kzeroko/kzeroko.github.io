@@ -3,7 +3,7 @@ title: "Quest Data"
 description: "Define quest identity, prerequisites, selection conditions and resolution cooldowns."
 category: data
 order: 90
-updated: 2026-09-24
+updated: 2026-10-25
 ---
 
 A quest definition combines objectives, rewards and rules for when a player or team may accept it. Definitions reload as one validated catalogue: a broken prerequisite graph or invalid definition keeps the previous catalogue intact.
@@ -20,6 +20,7 @@ This is the visit-location objective shape used by the demonstration fixtures, r
 
 ```json
 {
+  "scope": "personal",
   "tier": "misc",
   "prerequisites": [],
   "objectives": [
@@ -41,38 +42,43 @@ This is the visit-location objective shape used by the demonstration fixtures, r
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `id` | `identifier` | File resource ID | Overrides quest identity; malformed identifiers reject the definition. |
+| `scope` | `string` | Required | personal or team; trimmed and case-insensitive. Missing, blank or unknown values reject. Bounty requires team. |
 | `tier` | `string` | Required | Selects the tier below; blank or unknown values reject the definition. |
-| `chapter` | `identifier` | isekaiexpansion:side_stories for misc and bounty; isekaiexpansion:prologue otherwise | Grouping ID. Trimmed; blank rejects. Unqualified names use isekaiexpansion. No separate chapter-registration check. |
+| `chapter` | `identifier` | isekaiexpansion:side_stories for misc, bounty and side_story; isekaiexpansion:prologue otherwise | Grouping ID. Trimmed; blank rejects. Unqualified names use isekaiexpansion. No separate chapter-registration check. |
 | `prerequisites` | `array<object>` | Required | All listed completion requirements must hold. Empty accepts no prerequisite. |
 | `conditions` | `object` | No additional pick restriction | Contains pick; wrong container type rejects. |
 | `conditions.pick` | `object / array<object>` | Always true | General condition tree evaluated when picking. An array means all children. |
 | `complete_cooldown` | `array<object>` | [] | Resolution cooldown rules below; empty disables both restrictions. |
 | `objectives` | `array<object>` | Required | Non-empty objective list. Every objective must complete. |
 | `rewards` | `array<object>` | Required | Ordered reward list; empty grants none. Repeated entries are allowed. |
-| `client_visible` | `boolean` | true for misc and bounty; false otherwise | Includes the definition and its profile state in normal client synchronisation. Does not prevent server activation. |
+| `client_visible` | `boolean` | true for misc, bounty and side_story; false otherwise | Includes the definition and its profile state in normal client synchronisation. Does not prevent server activation. |
 | `misc_picker_weight` | `integer` | 1 | Positive relative selection weight. Supplying this field outside misc rejects it, even when its value is 1. |
 | `misc_pools` | `array<string>` | [default] for misc; [] otherwise | Misc-only pool membership. Empty or all-blank input becomes default; duplicates collapse. Unknown names reject. |
 | `bounty` | `object` | Required for bounty; absent otherwise | Physical commission metadata; see [Bounty data](/en/wiki/bounty-data/). Rejected on other tiers. |
-| `mainstory_progress` | `object` | Unbounded integer range | Main-story tiers only; presence outside main-story tiers rejects. |
-| `mainstory_progress.min` | `integer` | -2147483648 | Inclusive lower bound on the picking player's story progress. |
-| `mainstory_progress.max` | `integer` | 2147483647 | Inclusive upper bound; less than min rejects. |
+| `story_order` | `integer` | `0` | Main-story selection order, ascending, with quest ID as the tie-breaker. Rejected on other tiers. This is not saved player progress. |
+| `story_requirements` | `object` | `{}` | Named milestone conditions on the picking player; available to every tier. Unknown nested fields reject the reload. |
+| `story_requirements.requires` | `array<identifier>` | `[]` | All must be recorded. At most 64 unique explicit namespaced IDs, each at most 256 characters. Invalid IDs or duplicates reject. |
+| `story_requirements.excludes` | `array<identifier>` | `[]` | None may be recorded. Same limits; overlap with requires rejects. |
 
 | Tier constant | Accepted JSON names | Selection behaviour |
 | --- | --- | --- |
 | `MAINSTORY` | mainstory, main_story | One-time: either a previous completion or failure prevents restarting. |
-| `IMPORTANT_MAINSTORY` | important_mainstory, important_main_story | Same one-time eligibility and story-progress filtering. |
+| `IMPORTANT_MAINSTORY` | important_mainstory, important_main_story | Same one-time eligibility and milestone conditions. |
+| `SIDE_STORY` | side_story | One-time optional story; accepted by its conversation, outside automatic mainstory and random misc pools. |
 | `MISC` | misc, misc_quest, misc_quests | Pool-based weighted selection; successful completion unlocks repetition. |
 | `BOUNTY` | bounty | Weighted board postings; a receptionist-confirmed live contract authorizes progress, and the issuing receptionist settles it. The paper copy is optional. |
 
 Tier and pool names trim whitespace, ignore case and replace spaces/hyphens with underscores. Pool constants are `DEFAULT`, `TOWN`, `COMBAT`, `DEBUG`, `ADVANCEMENT`, `CRAFTING`, `FORGERY` and `ALCHEMY`; their JSON names are `default`, `town`, `combat`, `debug`, `advancement`, `crafting`, `forgery` and `alchemy`.
 
-The normal pick path permits a solo player or a team's owner. It rejects already-active quests and unmet prerequisites, then checks cooldowns and pick conditions. Main-story selection uses the first eligible definition ordered by minimum story progress, then quest ID. Misc selection uses relative weights among eligible candidates in the requested pool and optional chapter; weight does not bypass eligibility. A completed misc quest must remain unlocked for repetition.
+The removed `mainstory_progress` field is rejected; it has no alias or conversion. Milestones are personal facts, even when the quest uses a team ledger. Eligibility checks the player accepting the quest.
+
+Personal quests belong to one player and can be accepted by that player while in any team. Team quests share the current team ledger and require a solo player or team owner to accept. Joining, leaving or switching teams never copies personal progress into a shared ledger. It rejects already-active quests and unmet prerequisites, then checks cooldowns and pick conditions. Main-story selection uses the first eligible definition ordered by `story_order`, then quest ID. Misc selection uses relative weights among eligible candidates in the requested pool and optional chapter; weight does not bypass eligibility. A completed misc quest must remain unlocked for repetition.
 
 ### Prerequisites, objectives and rewards
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `prerequisites[].quest` | `identifier` | Required | Another quest in the same successfully loaded catalogue. Self references, duplicate references, missing targets and cycles reject reload. |
+| `prerequisites[].quest` | `identifier` | Required | Another quest in the same successfully loaded catalogue. Self references, duplicate references, missing targets, cycles and a different scope reject reload. |
 | `prerequisites[].minimum_completions` | `integer` | 1 | Required successful completion count, at least 1; failure counts do not satisfy it. |
 | `objectives[].id` | `string` | Required | Nonblank, unique within the quest; also forms translation keys. |
 | `objectives[].progress_type` | `string` | Required | numeric accumulates progress; boolean completes from a flag. Case-insensitive, trimmed, hyphens normalised. |
@@ -116,7 +122,7 @@ Condition objects use `type` and `data`. Arrays at any condition-node position a
 | `isekaiexpansion:objective_progress` | Current objective progress is within min–max. A pick has no current objective, so this leaf always fails there. |
 | `isekaiexpansion:sequence` | Stateful content-trigger condition; rejected anywhere inside conditions.pick, including nested groups. See Quest objectives. |
 
-Online-member checks do not count offline teammates and do not require the same dimension. If no matching online member is found and there is an acting player, that player is the fallback member.
+Online-member checks use the quest’s ownership ledger without counting offline players or requiring the same dimension. A personal ledger contains only its online owner and evaluates `has_team` as false, even if that player has joined a social team. There is no fallback to a player outside the selected ledger.
 
 For `objective_progress`, boolean false/true becomes 0/1. Numeric `crossed_only` requires previous progress below min and new progress within the inclusive range; jumping beyond max fails. Boolean crossing requires false → true, as well as the range check. Ordinary pick conditions should use player/team leaves, not objective progress.
 
@@ -151,7 +157,7 @@ Paths replace slashes with dots. Objective IDs replace both slashes and colons w
 
 | Input | Result |
 | --- | --- |
-| Missing tier, prerequisites, objectives or rewards | Rejects the definition and keeps the previous quest catalogue |
+| Missing scope, tier, prerequisites, objectives or rewards | Rejects the definition and keeps the previous quest catalogue |
 | Empty root object or empty objectives | Rejected |
 | Empty prerequisites or rewards | Accepted |
 | Unknown root key | Ignored; no additional behaviour |
@@ -170,7 +176,11 @@ Malformed JSON text can be discarded by the underlying resource-reading stage be
 
 Server data reload rebuilds the catalogue and increments its revision only after definition and prerequisite-graph validation succeeds. A successful empty catalogue replaces the old one. Saved quest profiles are separate from these definitions; changing IDs is not a save-data migration.
 
-Full client synchronisation sends visible definitions and the corresponding filtered profile. Clients still need translation assets locally. The [Quest runtime](/en/dev/quest-system/) page describes sync triggers, active-state reconciliation and diagnostics.
+Full client synchronisation combines visible personal and current team quest progress for the receiving player. Each quest retains its own ownership; changes to team membership refresh the view without changing personal progress. Clients still need translation assets locally. See [Quest runtime](/en/dev/quest-system/).
+
+### Conversation acceptance
+
+`side_story` defines a one-time optional story quest. It never enters automatic mainstory selection or random misc pools. Its conversation accepts it through the ordinary eligibility checks; the journal displays it in Side. Use `scope: personal` for personal story milestone objectives. Set `client_visible: true` to show it; `story_order` remains mainstory-only.
 
 ## Related
 

@@ -1,0 +1,52 @@
+---
+title: "Armour transmogrification"
+description: "Replace or conceal each armour piece visually while keeping the protection of your equipped gear."
+category: combat
+order: 185
+updated: 2026-10-22
+---
+
+Armour transmogrification gives you four appearance slots, ordered helmet, chestplate, leggings and boots. Each accepts one matching armour piece or a Veilglass Seal. Your normal equipment still supplies protection, attributes and durability.
+
+## Appearance choices
+
+| Appearance slot contents | Visible result |
+| --- | --- |
+| Empty | Your normally equipped armour. |
+| Matching armour piece | That piece's appearance, including its own dye, trim and enchantment glint where its renderer supports them. |
+| Veilglass Seal | That armour piece is hidden. |
+
+Appearance items supply no equipment bonuses. They do not gain the normal wear of your equipped armour.
+
+## Opening the drawer
+
+Hover any normal armour slot in your inventory to open all four appearance slots together. Move directly into the adjacent appearance column and place or remove an item using normal inventory controls. Other accessories attached to those armour positions extend into further columns.
+
+The drawer closes when the pointer leaves every armour anchor and visible drawer slot. Empty space between uneven rows does not keep it open. Shift-clicking armour does not automatically place it into an appearance slot.
+
+## Veilglass Seal
+
+The reusable Veilglass Seal hides one body slot. Use a separate seal for every piece you want to hide. Removing it restores the normally equipped appearance.
+
+Craft one seal using the following crafting-table pattern. Finding an Echo Shard adds the recipe to your recipe book.
+
+| Row | Left | Centre | Right |
+| --- | --- | --- | --- |
+| Top | Amethyst Shard | Glass Pane | Amethyst Shard |
+| Middle | Phantom Membrane | Echo Shard | Phantom Membrane |
+| Bottom | Amethyst Shard | Glass Pane | Amethyst Shard |
+
+The item ID is `isekaiexpansion:veilglass_seal`. Seals stack to 16 in your inventory; an appearance slot holds one.
+
+## Interactions
+
+| System | Behaviour |
+| --- | --- |
+| Resource packs | The drawer uses vanilla inventory slot frames and armour placeholder icons. |
+| Trinkets | Owns appearance inventory synchronisation, saving and ordinary death handling. |
+| Armour rendering | Uses the normal armour render path for vanilla, Fabric custom armour and GeckoLib armour. |
+| Equipment effects | Cosmetic slots are excluded from equipment queries, item callbacks and attribute modifiers. |
+
+## Where the data lives
+
+The four slots are declared under `data/trinkets/slots/`. Implementation contracts and compatibility checks are in [Armour appearance rendering](/en/dev/armor-transmogrification/).

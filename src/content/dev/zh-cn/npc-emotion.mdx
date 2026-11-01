@@ -3,7 +3,7 @@ title: "NPC 情绪运行时"
 description: "情绪强度、完整性格参数、事件公式、存档与身体表情动作的内部约定。"
 category: systems
 order: 65
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 情绪模拟属于 `UniqueNpcEntity`，由 `internal.ai.emotion.UniqueNpcEmotionManager` 实现。共享的 `NpcEmotionManager` 是内部接口，不是公开门面；其他 NPC 使用无操作管理器。玩家含义与对话字段见 [NPC 心情与性格](/zh-cn/wiki/npc-emotions/)。
@@ -186,11 +186,11 @@ updated: 2026-09-19
 
 ### 身体表情动作
 
-定义由 NPC 的 `registerDefaultEmotes`、`registerEmotes` 收集，延迟构建并缓存。基础默认注册钩子为空。数组索引同步到客户端，注册顺序必须一致。重复 ID 不抛出异常：按 ID 查找取最后项，闲置池却保留所有标记项。
+`NpcPreset.social().emotes()` 提供定义，管理器延迟读取并缓存。`NpcSocialProfile` 在列表进入管理器前拒绝重复 ID 和指向缺失动作的反应绑定。数组索引同步至客户端，因此声明顺序必须一致。伊芙琳娜的 19 个定义集中于 `EvelinaSocialProfile`，对话和赠礼反应使用同一配置。
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `id` | string | 必填 | 非空引用且非空字符串；允许纯空格。重复 ID 查找取最后注册项。 |
+| `id` | string | 必填 | 非空引用且非空字符串；允许纯空格。重复 ID 拒绝社交配置。 |
 | `animationKey` | string | 必填 | 非空引用且非空字符串的 Gecko 动画键；构造器不检查资源是否存在。 |
 | `durationTicks` | integer | 必填 | 至少为 1；循环与非循环播放都受此时长限制。 |
 | `loop` | boolean | 必填 | true 循环；否则播放并保持至时长结束。 |

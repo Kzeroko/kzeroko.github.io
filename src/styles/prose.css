@@ -7,6 +7,8 @@
  */
 
 .prose {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
   font-size: var(--fs-base);
   line-height: var(--lh-relaxed);
   color: var(--c-text-soft);
@@ -138,7 +140,7 @@
   color: var(--c-text);
   font-family: var(--font-mono);
   font-size: 0.85em;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 /* ----------------------------------------------------------------- lists -- */
@@ -255,6 +257,7 @@
 .prose .table-scroll {
   margin-block-start: 1.5em;
   overflow-x: auto;
+  max-inline-size: 100%;
   border-radius: var(--radius-md);
   border: 1px solid var(--c-line);
   background: var(--c-surface);
@@ -281,7 +284,6 @@
 .prose th {
   color: var(--c-text);
   font-weight: var(--weight-semibold);
-  white-space: nowrap;
   letter-spacing: var(--tracking-snug);
 }
 
@@ -295,10 +297,6 @@
 
 .prose tbody tr:hover {
   background: var(--c-surface-2);
-}
-
-.prose td code {
-  white-space: nowrap;
 }
 
 /* ------------------------------------------------------------ media/misc -- */

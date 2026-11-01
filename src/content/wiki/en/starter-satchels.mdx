@@ -1,0 +1,65 @@
+---
+title: "Starter satchel data"
+description: "Define shared supplies and complete starting outfits for a class satchel."
+category: data
+order: 188
+updated: 2026-11-01
+---
+
+When a traveler reaches the world below, their class satchel offers one outfit to take alongside its provisions. Keep a wand and its inscribed book together in the same outfit.
+
+## Where the files live
+
+Each file under `data/<namespace>/lootbags/<path>.json` defines one bag. The caster item reads `isekaiexpansion:starterkits/magic_caster_starterkit`. Higher-priority packs replace the whole file.
+
+## Minimal example
+
+```json
+{
+  "supplies": [
+    {
+      "item": "minecraft:bread",
+      "count": 4
+    }
+  ],
+  "presets": [
+    {
+      "id": "isekaiexpansion:traveler",
+      "icon": "minecraft:textures/item/stone_sword.png",
+      "color": "#CFA36C",
+      "items": [
+        {
+          "item": "minecraft:stone_sword",
+          "nbt": "{Damage:0}"
+        }
+      ]
+    }
+  ]
+}
+```
+
+## Fields
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `supplies` | `array<object>` | required | Shared stacks awarded with any choice. May be empty. |
+| `presets` | `array<object>` | required | Between 1 and 5 selectable outfits, in display order. Choose one. |
+| `presets[].id` | `identifier` | required | Unique within this bag. Supplies the translation stem `lootbag.<namespace>.<path>` for the .title and .description keys. |
+| `presets[].icon` | `identifier` | required | Client texture path including textures/ and .png. |
+| `presets[].color` | `string` | required | Card accent in #RRGGBB. |
+| `presets[].items` | `array<object>` | required | At least one stack. All entries are delivered together. |
+| `item` | `identifier` | required | Registered item for either stack list. Air is invalid. |
+| `count` | `integer` | `1` | 1–64 items. Quantities above the item’s stack limit split across stacks. |
+| `nbt` | `string` | absent | SNBT compound copied onto each stack, including inscribed spells. |
+
+## Validation
+
+A missing item, malformed compound, duplicate preset ID, empty outfit, or invalid colour disables the affected bag and logs its file. Trying to open it leaves it in hand.
+
+## Reloading
+
+After a data reload, reopen any outstanding offer. The server checks the held bag and personal `isekaiexpansion:chapter_01/departed` milestone at claim time. Overflow drops beside the player.
+
+## Related
+
+[Start here](/en/wiki/getting-started/) · [Spell catalog](/en/wiki/spell-catalog/)

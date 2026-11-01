@@ -3,7 +3,7 @@ title: "身份进阶图数据"
 description: "身份图字段、前置关系、消耗、校验与重载行为。"
 category: data
 order: 135
-updated: 2026-09-19
+updated: 2026-10-22
 ---
 
 进阶图将一个 Origins 身份层中的身份映射为稳定节点，并用有向边定义前置关系。它决定玩家可以解锁和重返哪些身份；节点位置与阶位标签只影响展示。
@@ -15,6 +15,20 @@ updated: 2026-09-19
 不同图 ID 之间，同一身份层的同一目标只能归属一张图。系统按图 ID 的字典序处理，后遇到的冲突图会整张被拒绝。同一目标出现在不同身份层中则不冲突。
 
 内置文件为 `isekaiexpansion:origin`、`isekaiexpansion:class` 与 `isekaiexpansion:profession`。修改内置分支时应替换对应图文件；另加一个包含相同身份层与目标的文件会发生归属冲突。
+
+### 内置龙族进化
+
+`isekaiexpansion:origin`中的七种进化龙族均要求玩家等级100，并在首次取得时消耗下表材料。再次切换到已取得的节点不会重复付费；模组尚未定义这些材料的获取来源。
+
+| 目标 | 材料 | 数量 |
+| --- | --- | --- |
+| `isekaiorigins:stegonaut` | 镇岳脊鳞 · `isekaiexpansion:worldspine_scute` | 1 |
+| `isekaiorigins:cindervane` | 熔脉翼核 · `isekaiexpansion:caldera_wingheart` | 1 |
+| `isekaiorigins:varasuchus` | 折界龙髓 · `isekaiexpansion:riftfold_marrow` | 1 |
+| `isekaiorigins:volitans` | 蚀冠毒腺 · `isekaiexpansion:venomcrown_gland` | 1 |
+| `isekaiorigins:atroxiia` | 渊枪龙牙 · `isekaiexpansion:abyssal_lance_fang` | 2 |
+| `isekaiorigins:ignivorus` | 炼狱龙皇心核 · `isekaiexpansion:inferno_sovereign_heart` | 3 |
+| `isekaiorigins:raevyx` | 天劫龙皇冠髓 · `isekaiexpansion:tempest_sovereign_crown` | 3 |
 
 ## 最小示例
 
@@ -57,7 +71,7 @@ updated: 2026-09-19
 | `nodes[].rank` | `string` | `"base"` | 展示标签；空白也视为 `base`。最多 64 个字符。优先使用 `screen.isekaiexpansion.progression.rank.<小写 rank>` 翻译，否则显示整理后的文本。 |
 | `nodes[].position` | `array<number>` | 必填 | 恰好 2 个有限坐标 `[x, y]`，各为 −4–4。x 正方向向右，y 正方向向下；不影响前置关系。 |
 | `nodes[].hold_ticks` | `integer` | `30` | 客户端长按确认时长：10–200 刻（0.5–10 秒），默认 30 刻（1.5 秒）。越界拒绝，不截断。 |
-| `nodes[].icon` | `identifier` | `null` | 贴图资源；缺省显示头像占位图。加载时只检查 ID 语法，不检查贴图是否存在；使用完整 `textures/...png` 路径。 |
+| `nodes[].icon` | `identifier` | `null` | 贴图资源。触及方形边缘的图像由圆形外框裁切；最外圈像素至少 92% 透明的图像会缩小并完整绘制。缺省或缺失时在外框中显示奥术法印。加载时只检查 ID 语法，不检查贴图是否存在；使用完整 `textures/...png` 路径。 |
 | `nodes[].name` | `string` | `""` | 覆盖 Origin 名称的翻译键；空白使用身份名，无法解析时使用目标 ID。网络上限 256 个字符。 |
 | `nodes[].description` | `string` | `""` | 覆盖 Origin 描述的翻译键；空白使用身份描述或缺失描述提示。网络上限 256 个字符。 |
 | `nodes[].requirements` | `array<object>` | `[]` | 首次解锁必须满足全部条件；空数组无额外条件。网络兼容上限为 16 项。 |

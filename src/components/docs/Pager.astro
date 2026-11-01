@@ -49,6 +49,8 @@ const { prev, next, class: className } = Astro.props;
   }
 
   .pager__link {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
     display: flex;
     align-items: center;
     gap: var(--space-md);

@@ -1,0 +1,135 @@
+---
+title: "自然生成数据"
+description: "配置生成分组、环境条件、群体数量与局部密度限制。"
+category: data
+order: 100
+updated: 2026-10-18
+---
+
+自然生成定义控制服务端遭遇选择及有边界的分组间隔。Minecraft 的数量上限与实体限制仍然生效，增加权重并不保证生成成功。
+
+## 文件放在哪里
+
+使用 `data/<namespace>/natural_spawning/*.json`，支持子目录。每个文件定义一个分组设置或一条规则，相对资源路径就是 ID；相同 ID 由最高优先级数据包覆盖。不同定义按优先级升序，再按 ID 字典序执行。最后匹配的 group 定义提供整组设置，不从之前的定义逐字段继承。
+
+规则修改运行中的自然生成。新区块动物填充保留群系条目，只读取 group 设置中的 generation_probability。随包默认值面向 `minecraft:overworld`；每个定义都必须明确列出世界。
+
+## 最小示例
+
+```json
+{
+  "kind": "group",
+  "group": "creature",
+  "dimensions": ["minecraft:overworld"]
+}
+```
+
+这个有效的 group 定义继承间隔和填充概率，也不改变高度采样。随包动物文件在这一结构上填写了明确设置。
+
+## 字段
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `kind` | `enum(group, rule)` | 必填 | 选择间隔与采样设置，或候选条目规则。 |
+| `group` | `string` | 必填 | 可选 `monster`、`creature`、`ambient`、`axolotls`、`underground_water_creature`、`water_creature`、`water_ambient`。 |
+| `dimensions` | `array<identifier>` | 必填 | 非空世界 ID 列表，最多 128 项；重复 ID 去重。这里使用维度 ID，不是维度类型 ID。 |
+| `priority` | `integer` | `0` | 范围 −1000–1000，数值较大的后执行；同值按定义 ID 排序。 |
+| `interval_ticks` | `integer` | `-1` （继承） | 仅用于 group 的 creature 分组。填写时为 20–24000 ticks（1–1200 秒），调整运行中的动物尝试间隔；不填则继承。 |
+| `surface_chance` | `number` | `0` | 仅用于 group。现有尝试中改在最上方非树叶阻挡地表采样的比例，范围 0–1；仅 creature 或 monster 可填写非零值。 |
+| `generation_probability` | `number` | `-1` （继承） | 仅用于 group 的 creature 分组。填写时范围为 0–0.35，覆盖新区块种群填充概率，不替换该阶段条目。 |
+| `conditions` | `object` | `{}` | 仅用于 rule。全部条件通过后才执行移除、替换与添加，字段见共用条件表。 |
+| `mode` | `enum(merge, replace)` | `merge` | 仅用于 rule。merge 保留未指定的条目，replace 清空原群系池；两者均保留结构专用和外部替换池。 |
+| `remove` | `array<entity id>` | `[]` | 仅用于 rule。添加条目前先移除指定已注册实体类型的全部条目，最多 128 个 ID。 |
+| `entries` | `array<object>` | `[]` | 仅用于 rule，最多 64 项。replace 配合空列表会在条件匹配的位置主动禁用此群系池。 |
+| `entries[].entity` | `entity id` | 必填 | 已注册实体，生成分组必须与规则一致；实体自身的生成限制仍然生效。 |
+| `entries[].weight` | `integer` | `1` | 相对选择权重，范围 1–1000；不是百分比，也不保证生成率。 |
+| `entries[].min` | `integer` | `1` | 请求的最小群体数量，范围 1–8；原版实体群体限制仍生效。 |
+| `entries[].max` | `integer` | `min` | 请求的最大数量，范围 1–8，且不小于 min。位置验证失败时实际群体可能更小。 |
+| `entries[].slime_size` | `integer` | `0` （实体默认） | 填写时仅接受 1、2、4，且只能用于 `minecraft:slime`；自然生成加入世界前会以指定体型检查碰撞。不填使用实体默认行为。 |
+| `entries[].local_limit` | `integer` | `0` （关闭） | 填写时为局部盒状范围内同类型存活实体上限，范围 1–64；所有体型和持久化生物都计入。不填则关闭额外上限。 |
+| `entries[].local_radius` | `integer` | `32` | 范围 8–64 格，沿各轴扩展候选方块的盒体，不是球形半径。仅在启用 local_limit 时使用。 |
+| `entries[].conditions` | `object` | `{}` | 附加条目条件，与规则条件使用相同字段；不会放宽规则或实体限制。 |
+
+### 共用条件
+
+以下字段同时适用于 `conditions` 与 `entries[].conditions`，所有检查都需通过。cave 条件也会匹配有遮蔽的房间，并非地质洞穴识别器。原始天空光不表示昼夜，需要通过有效亮度或时段区分。
+
+| 字段 | 类型 | 默认值 | 说明 |
+| --- | --- | --- | --- |
+| `conditions.biomes` | `array<string>` | `[]` | 匹配任一群系 ID 或 `#namespace:tag` 即可，空列表接受所有群系；最多 128 项。 |
+| `conditions.excluded_biomes` | `array<string>` | `[]` | 匹配任一 ID 或标签便拒绝，即使同时命中包含列表；最多 128 项。 |
+| `conditions.habitat` | `enum(any, surface, cave, water, lava)` | `any` | surface：脚下位置无流体，且达到或高于最上方非树叶阻挡高度。cave：脚下无流体，原始天空光为零，也包括遮蔽房间。water/lava：脚下流体符合相应标签。 |
+| `conditions.min_y` | `integer` | `-2032` | 最低方块 Y，范围 −2032–2031。 |
+| `conditions.max_y` | `integer` | `2031` | 最高方块 Y，范围 −2032–2031，不小于 min_y。 |
+| `conditions.min_light` | `integer` | `0` | 最低有效亮度，范围 0–15，计入环境暗度。 |
+| `conditions.max_light` | `integer` | `15` | 最高有效亮度，范围 0–15，不小于 min_light。 |
+| `conditions.min_sky_light` | `integer` | `0` | 最低原始天空光，范围 0–15。 |
+| `conditions.max_sky_light` | `integer` | `15` | 最高原始天空光，范围 0–15，不小于 min_sky_light。 |
+| `conditions.min_block_light` | `integer` | `0` | 最低方块光，范围 0–15。 |
+| `conditions.max_block_light` | `integer` | `15` | 最高方块光，范围 0–15，不小于 min_block_light。 |
+| `conditions.time_start` | `integer` | `0` | 起始时刻（含），范围 0–23999 ticks；一天为 24000 ticks（1200 秒）。起始值大于结束值时跨越午夜。 |
+| `conditions.time_end` | `integer` | `23999` | 结束时刻（含），范围 0–23999 ticks。两端相等时每天仅匹配一个 tick。 |
+| `conditions.ground_tag` | `identifier` | `""` | 候选位置正下方方块的标签 ID，不带 #；空字符串关闭该检查。 |
+
+## 完整示例
+
+随包洞穴规则只在标签指定的黑暗洞穴栖息地中添加按体型加权的史莱姆，并在移除原群系史莱姆条目的随包规则之后执行。
+
+```json
+{
+  "kind": "rule",
+  "group": "monster",
+  "dimensions": [
+    "minecraft:overworld"
+  ],
+  "priority": 10,
+  "conditions": {
+    "biomes": [
+      "#isekaiexpansion:cave_slime_habitats"
+    ],
+    "habitat": "cave",
+    "max_light": 7
+  },
+  "entries": [
+    {
+      "entity": "minecraft:slime",
+      "weight": 10,
+      "slime_size": 1,
+      "local_limit": 4,
+      "local_radius": 48
+    },
+    {
+      "entity": "minecraft:slime",
+      "weight": 4,
+      "slime_size": 2,
+      "local_limit": 4,
+      "local_radius": 48
+    },
+    {
+      "entity": "minecraft:slime",
+      "weight": 2,
+      "slime_size": 4,
+      "local_limit": 4,
+      "local_radius": 48
+    }
+  ]
+}
+```
+
+## 校验
+
+缺少必填字段、未知字段、错误 JSON 类型、非有限数值、整数位置填写小数、无效标识符、未知实体、条目实体分组不符或超出范围，都会拒绝整个自然生成重载。空文件无效，空条目列表的规则有效。最多接受 256 个定义资源，不读取旧字段名或别名。
+
+群系与方块标签在查询时对照当前世界解析。语法合法但不存在的群系或标签不匹配任何内容；不存在的维度不会收到尝试。同一实体的多条条目分别参与加权，除非后续规则移除该类型。后执行的 merge 规则可以在 replace 规则之后继续添加条目。
+
+各项限制共同生效：水生条目仍需满足水生实体的生成条件，需要黑暗的敌对生物不会因为 max_light 允许高亮度就能白天生成。普通史莱姆使用重新设计的生成条件。局部上限只查询已加载实体，不加载区块，也不删除已有生物。结构专用池及外部替换池原样保留。
+
+## 重载
+
+服务端在资源重载及 `/reload` 时读取定义，全部验证后替换快照。客户端不选择条目，也不会收到该规则数据库。删除定义后，其效果会在下次成功重载时移除，已有实体保持原状态。无效定义会保留之前的自然生成快照，但不保证回滚其他模组的重载监听器。
+
+拥有权限等级 2 后，可用 `/ise ecology inspect creature` 或 `/ise ecology inspect monster` 查看当前规则和上限。群系标签通过数据包的常规标签重载生效。
+
+## 相关页面
+
+[自然生成](/zh-cn/wiki/natural-spawning/)列出默认值，[史莱姆](/zh-cn/wiki/slimes/)说明战斗遭遇，[自然生成运行时](/zh-cn/dev/natural-spawning/)说明实现边界。

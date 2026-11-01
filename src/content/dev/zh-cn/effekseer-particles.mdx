@@ -3,7 +3,7 @@ title: "Effekseer 粒子"
 description: "异界扩展通过 EffekFxBuilder 桥接 AAAParticles 的 Effekseer 运行时：按方块数定尺寸、用动态输入驱动、以及受控的发射器生命周期。"
 category: client
 order: 10
-updated: 2026-09-18
+updated: 2026-10-24
 tagline: "玩法代码和 Effekseer 运行时之间的那一层桥。"
 tags: ['特效', 'aaaparticles', 'effekseer', '客户端']
 ---
@@ -112,7 +112,8 @@ Effekseer 对外只开放四个输入，所以合法下标是 `0`、`1`、`2`、
 | `parameter(int, float)` | 无 | 一个 Effekseer 动态输入，下标 `0`–`3`。可重复调用。 |
 | `trigger(int)` | 无 | 生成时发一个 Effekseer 触发器，下标 `0`–`3`。可重复调用。 |
 | `named(Identifier)` | 匿名 | 给发射器命名，之后才能更新或替换它。 |
-| `force()` / `forceIf(boolean)` | 关 | 用远距离范围发送生成封包。 |
+| `range(double)` | `32` 方块 | 一次性生成封包的接收半径。必须为有限正数；无效值抛出 `IllegalArgumentException`。 |
+| `force()` / `forceIf(boolean)` | 关 | 将一次性特效的接收半径设为 `512` 方块。条件为假时保留当前范围。 |
 | `backingStatusEffect(Identifier)` | 无 | 被绑定实体上的该状态效果消失时，客户端注册表会停掉这个发射器。 |
 | `persistent(boolean)` | `false` | 之后才开始追踪该实体的玩家也会收到这个发射器。 |
 | `spawn()` | — | 生成发射器，没有返回值。 |
@@ -131,6 +132,22 @@ Effekseer 对外只开放四个输入，所以合法下标是 `0`、`1`、`2`、
 <Callout type="caution" title="同名发射器会互相顶掉">
 发射器类型、特效 ID 和名称三者一起才是一个发射器的身份。用同样的三者再生成一个，前一个会被悄悄替换掉。所以按实体区分的特效必须把实体写进名称里——`effek/example/release/<uuid>`——否则两个玩家放同一个技能时会抢同一个发射器。
 </Callout>
+
+## 远处的法术特效
+
+内部的 `SpellVisualAudience` 统一管理发送距离。固定坐标特效默认发送到 `32` 方块内，`force()` 扩大到 `512` 方块。`range(double)` 把指定半径交给 AAAParticles 2.2.3 的距离重载，该重载只向同一世界的玩家发送。寰宇崩毁和寰宇露滴的命中特效使用较大的半径。`ImpactEffekAPI.ray` 在从起点计算的 `512` 方块范围上，再加上向上取整的整段射线长度，让靠近末端的玩家也能收到。范围设置不改变实体绑定的 `spawnTracked()` 路径。
+
+蓄力法术投射物与持续光束实现内部的 `DistantSpellVisual` 契约。特效本体继续使用原版实体生成、元数据及移除封包，水平追踪半径为 `512` 方块；光束再加上配置的射程。`SpellVisualTrackingMixin` 只为这些实体替换地形视距带来的上限，不加载区块、不扩大服务端模拟范围，也不向全世界广播。普通实体仍按原版规则追踪。
+
+`EntityEffekController` 在 `END_WORLD_TICK` 推进表现状态。已追踪实体即使位于客户端停止 tick 的区块中，表现仍会更新；世界暂停时也会暂停。投射物的位置和蓄力快照不再依赖实体物理 tick。`EntityEffekAPI` 的默认定位器读取这些快照，自定义定位器仍自行提供渲染时的挂载坐标。连续快照没有变化时，特效停在当前姿态，不会在每帧反复重播上一段移动。
+
+光束发射器共用一条从服务端快照插值得出的线段及接触点。缓存的客户端碰撞箱只能缩短线段，不能延长。客户端缺少远处地形时，会保留服务端给出的终点，屏障接触也一样。这些表现计算不改变伤害或服务端碰撞。
+
+### 验证远距离特效
+
+运行 `./gradlew.bat -I tools/effek/verify.gradle checkSpellVisuals`，检查位置插值、光束接触点一致性、缺少地形时的裁切、接收范围，以及当前 Minecraft 映射中的追踪注入位置。
+
+多人游戏中，缩短地形视距，从客户端模拟距离外观察施法。检查投射物从飞行到命中的过程、转向中的光束、被屏障截断的光束，以及光束已存在时才进入接收范围的情况。停止施法、切换维度和断开连接，确认发射器清理正常。原生动画与资源重载需要在游戏内验证；无界面检查不渲染 Effekseer。
 
 ## 升级 AAAParticles
 

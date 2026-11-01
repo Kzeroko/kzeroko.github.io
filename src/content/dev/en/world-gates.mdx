@@ -3,7 +3,7 @@ title: "World Gates"
 description: "Authored portal anchors, persistent pairs and bounded destination discovery."
 category: systems
 order: 96
-updated: 2026-10-16
+updated: 2026-10-28
 ---
 
 `WorldGateAPI` is the server facade for permanent travel gates. Each invisible anchor owns its appearance and reconstructs one portal entity; the world's saved state owns reciprocal links. The shared portal renderer keeps its existing material layers while using a fixed world plane.
@@ -14,7 +14,7 @@ updated: 2026-10-16
 
 World Portal Ruins use the existing surface structure, terrain-aware placement and reservation services. The start pool selects equally among six native templates. Their Conquest masonry, broken arches, monoliths and rings surround a clear approach on both sides. The placement settings live in `worldgen/structure_set/world_portal_ruins.json`; the pool lives in `worldgen/template_pool/world_portal_ruins/start.json` under `data/isekaiexpansion/`. The biome tag limits natural placement to suitable Overworld land biomes.
 
-The six forms have separate architectural compositions: a weathered gatehouse, split monoliths, an overgrown temple dial, a Gothic wall fragment, a sanctuary court and a fractured ring with swept supports. The Atelier authoring source selects native Conquest columns, capitals, cornices and partial masonry shapes. `tools/worldgate/ruins-manifest.json` records revision 2, native template hashes, bounds and anchor settings; keep it with the exported templates when rebuilding the art. Portal material rendering is independent of these structure assets.
+The six forms have separate architectural compositions: a weathered gatehouse, split monoliths, an overgrown temple dial, a Gothic wall fragment, a sanctuary court and a fractured ring with swept supports. The Atelier authoring source selects native Conquest columns, capitals, cornices and partial masonry shapes. Portal material rendering is independent of these structure assets.
 
 The standalone ruins use jigsaw `size: 1`; the surface codec accepts `1–30` and rejects `0`, which would produce an empty start in Minecraft 1.20.1. Placement uses `spacing: 144` and `separation: 127` chunks: nominally 2304 blocks, with at least 2048 blocks between start centres and over 2000 blocks between the current rotated anchors. All 16 retries stay inside the same bounded region. Empty regions caused by terrain or exclusions increase the gap.
 
@@ -37,6 +37,8 @@ The block entity registers its position on the server and reconciles its unsaved
 The first use prefers an existing partner, then a registered unpaired gate, then searches natural ruins. Pair creation is one-to-one and persists in the world's `isekaiexpansion_world_gates` state. Search runs only for empty-channel gates in the Overworld. A named channel pairs registered gates in the same dimension without the natural distance limit; use a distinct channel for each intended pair and load both anchors before testing it. More than two anchors on a channel form separate pairs as they are used.
 
 Leaving the aperture, disconnecting, dying or changing dimension cancels destination work. Travel checks both approaches for supported, dry, unobstructed standing room. Blocked arrivals fail without changing terrain. Riding players cannot charge; the portal cooldown prevents immediate return travel. Contact also updates the player's World Gate attunement used by global portal magic.
+
+`WorldGateAPI.findOneWayDestination(world, source)` returns a server-thread `WorldGateDestination` lease for arrivals that do not create a pair. Tick it until `done()`, read `destination()`, validate `findArrival` for each traveller and call `rejectDestination()` to continue past an obstructed gate. Close the lease on cancellation or after the last arrival. The opening uses registered empty-channel anchors, including paired anchors, then natural ruins within 8192 blocks; it permits 2 chunk requests and 1 region decision per tick and expires after 2400 ticks (120 seconds). Existing pairs and named channels are not reassigned.
 
 ## Contracts
 
@@ -67,9 +69,9 @@ Atlas integration requires two resources in IsekaiTweaks: the server registratio
 
 For Atlas, install the rebuilt IsekaiTweaks jar on the client and server, then approach a naturally generated ruin in survival or creative mode and check its discovery toast and map pin. Spectators do not trigger discovery. Verify that the jar contains both resources above; updating IsekaiExpansion alone does not update Atlas registration or styling.
 
-Run `./gradlew.bat -I tools/worldgate/verify.gradle checkWorldGates checkWorldGateGeneration`. The offline harness covers settings rejection, pair persistence and release, orientation, aperture contact, mirror transforms and the six shipped NBT anchors. The generation check assembles every shipped template through Minecraft’s real jigsaw code, covers four rotations, confirms nonempty starts and verifies minimum anchor spacing. In the Atelier checkout, run `python -m unittest discover -s tests -p test_world_gates.py` for typed editor payloads and exported ruin geometry.
+In the Atelier checkout, run `python -m unittest discover -s tests -p test_world_gates.py` for typed editor payloads and exported ruin geometry.
 
-Run `./gradlew.bat -I tools/terrain/verify.gradle -I tools/worldgate/terrain.gradle checkWorldGateTerrain` for shared placement decisions against real ReTerraForged columns, with and without KTM2 landforms. The fixture checks three seeds, Guild/village/vanilla hostile exclusions, relocated locate candidates, dry foundations and KTM2 earthwork levels. It supplies offline world bindings; optional third-party structure sets and full server mixin startup still require an in-game check.
+In a test world, check rejected settings, pair persistence and release, orientation, aperture contact and mirror transforms. Compare placement with and without KTM2 landforms, including nearby structure exclusions, dry foundations and earthwork heights.
 
 In a new disposable world, run `/locate structure isekaiexpansion:world_portal_ruins` and the mod locate command, then discover ruins through ordinary generation, inspect terrain transitions and nearby structure exclusions, and traverse a pair in both directions. Restart with each end unloaded, repeat travel with two players, obstruct every landing, leave during destination loading and inspect chunk-ticket release. Rotate and mirror a captured anchor, test both faces, then compare its material against sky, terrain and water in the intended Sodium/Iris setup. Offline checks do not establish game rendering or terrain acceptance.
 

@@ -3,7 +3,7 @@ title: "Spell integration"
 description: "Registration, delivery contracts, energy payment, item data and dependency bridges."
 category: systems
 order: 30
-updated: 2026-10-16
+updated: 2026-10-29
 ---
 
 Spell integration uses Spell Engine's world registry and custom-delivery handlers. IsekaiExpansion's types under `spell` and `internal.spell` are internal integration points, not public API facades; [Spell data](/en/wiki/spell-data/) is the pack-author reference.
@@ -62,7 +62,33 @@ Release, cancellation or replacement removes the cast constraint as soon as the 
 
 `SpellCastHudOverlay` reads the current Spell Engine cast on the game thread and publishes immutable snapshots to ModernUI. The centred strip combines the ability-slot frame, spell icon and name, remaining seconds and a school-coloured status-style meter. Charging fills the meter; channeling drains it. The strip follows the morph HUD's actual height, or occupies its top position when that HUD is hidden.
 
-`SpellHudMixin` suppresses the upstream slot and cast-bar drawing while retaining target and error feedback. The cast view fades and scales on entry and exit, interpolates placement changes and refreshes images after resource reload. Progress extrapolation is limited to one game tick; it does not continue across a paused client. Screens, hidden HUD state and disconnect clear the readout. The window takes no input and participates in `HudAPI` visibility suppression.
+`SpellHudMixin` suppresses the upstream slot, cast-bar and target drawing; upstream error feedback remains. The target name or count and the localised switching hint share the retained cast strip. Obstruction uses amber text. Only detached strings and flags cross to ModernUI; no entity or world reference enters the UI thread. The cast view fades and scales on entry and exit, interpolates placement changes and refreshes images after resource reload. Progress extrapolation is limited to one game tick; it does not continue across a paused client. Screens, hidden HUD state and disconnect clear the readout. The window takes no input and participates in `HudAPI` visibility suppression.
+
+### Cast target ownership
+
+See [Spell targeting](/en/wiki/spell-targeting/) for controls. `SpellTargetLockMixin` attaches one `SpellTargetLock` to each `ClientCastController`. It wraps the pinned five-argument `SpellTarget.findTargets` calls in `startSpellCast` and `tick`. A successful timed cast's predicted process owns the lock; an instant cast has no lock. Replacing the process or calling `endPrediction` resets its entity reference, obstruction clock and gesture state. The lock is transient; the separate acquisition preference is persisted by `SpellTargetingComponent`.
+
+`SpellTargetEligibility` admits `AIM` and `BEAM`, using the upstream delivery/impact intents and entity relations. Initial selection prefers the precise ray, then ranks eligible visible candidates by screen angle, distance and entity ID. The current target stays selected while valid. Assistance stops after a lost lock until a new cast; a precise ray or deliberate wheel selection can acquire again. Self fallback and other spell shapes keep their native semantics. Beam selection still uses the full ray after facing is applied.
+
+| Policy | Value |
+| --- | --- |
+| Initial screen-angle assistance | 12° |
+| Switching screen-angle region | 70° |
+| Assistance search radius cap | 64 blocks |
+| Obstruction grace | 6 ticks (0.3 seconds) |
+| Net mouse gesture | 18° within 220 ms |
+| Wheel and gesture cooldown | 250 ms |
+| Smooth handoff duration | 160 ms |
+| Assisted acquisition retry interval | 4 ticks (0.2 seconds) |
+| Candidate visibility checks per search | 32 |
+
+`TargetScreenSpace` projects into the view basis and excludes rear targets. Wheel order follows horizontal screen position and wraps within the visible group; mouse gestures prefer alignment and never wrap. `TargetSwitchGesture` consumes sensitivity-adjusted angular input, accumulates fractional wheel movement and shares a debounce clock across input methods. Searches run during acquisition or deliberate switching; ordinary locked frames only update facing. Spell range and caster scale still bound eligibility. Each search projects candidates once and keeps a bounded priority queue before checking visibility. Crowds can therefore exclude less central candidates from assistance; the precise ray and current lock do not share that candidate budget.
+
+`TargetLockTransition` eases the initial angular offset to zero over the handoff duration, independent of frame rate. It restarts when switching targets or recovering sight. Once settled, frame interpolation follows the target without exponential tracking lag. Frame updates perform no entity search, visibility raycast or network send. Range, intent and visibility checks run in controller updates; a mouse gesture refreshes targeting only if selection changes. These bounds are implementation limits, not a measured zero-overhead guarantee.
+
+`SpellTargetingClient` gives cast scrolling priority over skill, spell and hotbar selection. It yields to screens, lost focus, pause, death, spectator mode, sleep, detached or directed cameras, dialogue control, command widgets, tutorial editing and mental action disruption. Player yaw, pitch and body facing track interpolated target positions. The camera corrects third-person parallax before the director applies its higher-priority pose. Translation remains governed by the existing movement constraints.
+
+Camera ownership stays on the client; the shared harmful-target policy adds server validation and a preference packet. The native target stream carries selection changes, with a final refresh before charge release or cancellation. An obstructed lock sends an empty entity selection during its grace period and stops steering. Spell Engine owns server timing, charge-scaled range validation and the wire format; these hooks are checked against [the pinned controller source](https://github.com/ZsoltMolnarrr/SpellEngine/blob/1.10.10%2B1.20.1-fabric/common/src/main/java/net/spell_engine/client/casting/ClientCastController.java). The client does not add server visibility validation or eliminate network latency.
 
 ### Learning and the binding desk
 
@@ -70,7 +96,7 @@ Release, cancellation or replacement removes the cast constraint as soon as the 
 
 The mergeable item tag includes `isekaiexpansion:spell_scroll`. Additive `trinkets:spell/book` and `trinkets:spell/scroll` item tags admit that same item to the upstream slots. Other Spell Engine vessels preserve upstream pool, library, capacity, same-tier and material checks. The binding hook removes experience cost and level requirements; before adding a spell, `FormulaBinding.mayInscribe` checks school talent through `SpellTalentUtil.shouldSpellPass` for a plain manuscript, or the guard and formula affinity for a woven one, while an already bound spell may still be removed. Successful binding writes the manuscript's formula onto the vessel from Spell Engine's synthetic `lambda$onButtonClick$4`, and unbinding erases it from `lambda$onButtonClick$2`; both are unmapped targets of Spell Engine 1.10.10, so recheck them on a dependency bump. Creative players and schools without a talent mapping follow the shared bypass policy.
 
-Miku's assignment uses pool `isekaiexpansion:all_spells`, 8 slots, `extra_tier_binding` 7 and an empty initial list. This pool marks a universal vessel: offers contain its bound spells plus valid spells on the inserted mergeable scroll, regardless of namespace. It does not offer the whole registry for free. The current server material and native handler remain authoritative; a successful bind consumes one manuscript. Unbinding follows the upstream setting and does not refund material. Installed Wizards and other Spell Engine spells use this same contract without a namespace allowlist.
+Miku's assignment uses pool `isekaiexpansion:all_spells`, 8 slots, `extra_tier_binding` 7 and an empty initial list. This pool marks a universal vessel: offers contain its bound spells plus valid spells on the inserted mergeable scroll, regardless of namespace. It does not offer the whole registry for free. The current server material and native handler remain authoritative; a successful bind consumes one manuscript. Unbinding follows the upstream setting and does not refund material. Installed third-party Spell Engine spells use this same contract without a namespace allowlist.
 
 `SpellScrollLoot` adds independent, built-in chest pools referencing `spell_scrolls/grade_1` through `grade_3`. Those loot tables emit the native scroll item with `spell_engine:spell_bind_randomly`, the local all-spells tag and the grade's range: 1–4, 5–8 or 9–13. Native scroll styling runs after that function binds the spell. The creative group instead builds manuscripts from world-registry learnable entries, including other mods.
 
@@ -82,7 +108,7 @@ Minecraft's thread captures detached `BindingSnapshot` data, including item copi
 
 `ScrollItemMixin.appendTooltip` inserts the first bound spell’s tier and grade immediately after the item name through `SpellScrolls.appendTier`, using the binding desk’s translation and grade mapping. Missing worlds, empty containers and unresolved spells add no line. The runtime dependency now requires Spell Engine `>=1.10.10`. Its resolved `1.10.10+1.20.1` beam helper uses `COLLIDER`; local `BeamBlocks` uses entity-context block collision shapes, while aim and visibility rays use `COLLIDER`. Outline-only plants do not obstruct beams.
 
-Local channel beams and spell rays stop terrain travel at the centre-line collision. The damage radius remains active for entity selection and each target still requires visibility; a slab touching only the beam's outer width does not shorten the beam. Client interpolation clips the same centre line against cached collision boxes, placing contact FX at the resulting endpoint with the hit-face normal.
+Local channel beams and spell rays stop terrain travel at the centre-line collision. The damage radius remains active for entity selection and each target still requires visibility; a slab touching only the beam's outer width does not shorten the beam. Client interpolation keeps the server segment as its maximum length and can shorten its centre line against cached collision boxes. Missing terrain preserves the server contact, including barriers; contact FX stay at the interpolated endpoint. The [distant presentation contract](/en/dev/effekseer-particles/) covers the separate visual clock and audience.
 
 ### Items, cooldowns and resistance
 
@@ -135,7 +161,23 @@ final class ExampleSpell implements IIsekaiSpell {
 
 Builder `build()` returns the same mutable spell, not a defensive copy. Construct the builder inside `createSpell()`. Use the `Spell` received in a delivery or tooltip when reading the world's current definition.
 
+### Harmful target policy
+
+`SpellTargetPolicy` is internal. `SpellRelationsMixin` vetoes harmful `EntityRelations.actionAllowed` calls; helpful intents keep their existing behaviour. The guard is shared by `EntityUtil.canHarmSpellTarget`, custom barrage/beam/attachment delivery and Spell Engine targeting and impacts. `SpellProjectileTargetMixin` filters native projectile contacts before collision selection and clears a protected followed target before motion. It does not bypass block collision.
+
+`SpellTargetingComponent` registers as `isekaiexpansion:spell_targeting`, copies across respawns and synchronises only to its owner. Save data contains one `mode` string: `enemies` by default, or `non_allies`; missing or invalid values resolve to `enemies`. There is no legacy format. The empty `cycle_spell_targeting` request changes only the sender's mode on the server thread, then sends a keyed 2500 ms caption through `NPC_FEEDBACK`. Disabled captions use the existing action-bar fallback.
+
+The component retains only entities tracked by that player. A dirty tracking set is checked on the next component tick; other relation checks run every 10 ticks (0.5 seconds). It sends a compact mode/disposition snapshot only when changed. These transient entity IDs are never saved. The client treats unknown IDs as protected, so friendship and faction information need not be inferred locally. Server damage and homing checks always evaluate current relations. Mode acknowledgements reset and refresh the active lock; ordinary disposition changes are picked up by its next eligibility check.
+
+`ENEMIES` admits monsters, hostile factions and mobs targeting the player or an allied entity. `NON_ALLIES` also admits neutrals. Both reject team/ownership allies, scoreboard teammates, friendly NPCs, friendly factions and Spell Engine `ALLY`/`FRIENDLY` relations before considering hostility. Spell Engine's own action rules can reject additional targets. Healing and mixed helpful impacts retain their existing intent behaviour.
+
 ## Verifying
+
+Verify both modes with a villager, hostile mob, teammate, teammate-owned pet and friendly NPC. Switch during a barrage and while a projectile is homing; protected targets must be passed through while walls still stop the projectile. Check healing, reconnect, respawn and two players using different modes.
+
+Run `./tools/spell/check-targeting.ps1` for deterministic gesture, direction and view-projection checks, then `./gradlew.bat compileJava assembleLanguageFiles`. In game, verify moving and airborne targets, crossing targets, wheel wrap, fractional scrolling, upward/downward flicks, inverted mouse input and sensitivity extremes. Repeat with helpful, aimed, beam, self, area, instant and charged spells. Confirm beams retain multiple hits and charged release respects the server's actual range.
+
+Test short and long occlusion, death, despawn, range exits, invisible targets, riding, player replacement, dimension changes, screen entry, focus loss, cinematic takeover and server rejection. On a dedicated server with latency, verify the empty selection update on obstruction and the last-frame switch on release under the existing server rules. Check first/third-person crosshair alignment, morph camera offsets, hidden HUD, resource reload, long names and both languages at small UI sizes. Compare client frame-time and allocation profiles with and without an active lock in dense crowds. Compilation and the standalone checks do not establish in-game camera feel, performance or multiplayer acceptance.
 
 Use `/ise dev clearSpellCooldowns` (or `/isekaiexpansion dev clearSpellCooldowns`) as a player with permission level 2 to clear your spell cooldown entries, including shared groups. The command uses Spell Engine's `reset(null)` to synchronise the cleared state to your client and reports the number of entries removed. Cast spells with individual and shared cooldowns, run the command and confirm both become ready; run it again to check the zero-count feedback.
 
@@ -145,7 +187,11 @@ After Java changes, run `./gradlew.bat compileJava`, then load an actual world: 
 
 Run `./gradlew.bat test --tests net.kzeroko.isekaiexpansion.internal.beam.BeamCollisionTest` for centre-line geometry and interpolation checks. In game, test Conquest 1/8 slabs on Arona smooth terrain, narrow openings, oblique wall hits and targets near the damage radius; check contact centring while steering and moving the caster.
 
-Check binding at narrow and wide window sizes, hover/press feedback, filtering, repeated clicks, talent changes, blocked pools, full vessels, same-tier limits, unbinding and Wizards scrolls, plus binding, re-inscribing and unbinding a woven manuscript. Test spell registry JSON and network codec round trips, binding-table pool resolution and per-stack container persistence. Check client prediction, tooltip energy, hotbar and projectile visuals with matching dependency versions. These are verification procedures, not claims of an in-game test run.
+Check binding at narrow and wide window sizes, hover/press feedback, filtering, repeated clicks, talent changes, blocked pools, full vessels, same-tier limits, unbinding and third-party scrolls, plus binding, re-inscribing and unbinding a woven manuscript. Test spell registry JSON and network codec round trips, binding-table pool resolution and per-stack container persistence. Check client prediction, tooltip energy, hotbar and projectile visuals with matching dependency versions. These are verification procedures, not claims of an in-game test run.
+
+
+
+The `STORM` form supports one infused storm partner. Shared charge-release support maps the authoritative hold ratio into custom payload damage and size; see [elemental storms](/en/dev/elemental-storms/).
 
 ## Related
 

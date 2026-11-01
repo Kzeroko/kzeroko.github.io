@@ -3,7 +3,7 @@ title: "Morph client presentation and compatibility"
 description: "Pulse-driven model swaps, first-person arms, cameras, input, HUD, textures and client extension hooks."
 category: client
 order: 115
-updated: 2026-10-06
+updated: 2026-10-25
 ---
 
 Morph presentation is a client state machine layered over the server component. It coordinates the visible form with Particlize coverage while input, collision dimensions and native species simulation retain their own authority.
@@ -123,6 +123,10 @@ Test first/third person, manual perspective changes, mounted carrier cameras, ca
 Hold primary, tap/hold secondary, open a screen mid-hold, change key bindings and reconnect. Compare client input cadence with server acceptance. Verify a `PRESS` travel form's entry and double-tap exit independently.
 
 Inspect HUD at empty/full progress and different refresh rates, timed expiry, long translations and compact player-rig mode. Check texture overrides with distinct feature textures and with a feature deliberately sharing the base ID. Compare Presence Footsteps authored and unauthored forms.
+
+### Soul-form NPC interaction
+
+An active `SoulOrbEntity` explicitly permits right-clicking a `BaseNpcEntity` through `MorphControlPolicy.allowsNpcInteraction`. The client leaves that mouse edge to ordinary interaction instead of sending the secondary morph ability. Keyboard use follows the same target check. The soul remains a non-player rig: attacks, block breaking and other form controls retain their existing restrictions. Scene readiness, dialogue ownership and scene playback gates still apply at the NPC handler.
 
 ## Related
 

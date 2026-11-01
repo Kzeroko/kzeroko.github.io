@@ -456,6 +456,7 @@ a:hover .link-slide::after {
 }
 
 .card__title {
+  overflow-wrap: anywhere;
   font-family: var(--font-display);
   font-size: var(--fs-lg);
   font-weight: var(--weight-semibold);

@@ -1,57 +1,63 @@
 ---
 title: "Forgery"
-description: "Bind a blueprint, supply ordered materials and forge equipment or strengthen it with smithing stones."
+description: "Shape hot components, finish their material and assemble equipment while retaining smithing-stone upgrades and scrapping."
 category: crafting
 order: 10
-updated: 2026-09-26
+updated: 2026-11-01
 ---
 
-import forging from '../../../assets/images/ktm2/wiki/forgery/r_forgery_forging1.gif';
-import putIngredients from '../../../assets/images/ktm2/wiki/forgery/r_forgery_put_ingredients.gif';
+Forge individual components from their material, then assemble equipment on the Forgery Anvil. Work stays in the world or in its portable workpiece: cuts, heat and defects remain when you change stations.
 
-The Forgery Anvil holds a blueprint and 9 material slots. It supports both step-by-step recipes and smithing-stone upgrades; the finished item stays on the anvil until you collect it.
+The weaponsmith stocks the crucible forge, anvil, quench trough, honing wheel, tongs and hammer. The leatherworker stocks the tanning stations and finishing tools. In KTM2, workstation construction uses Hearthfire nails, trestles and sawn timbers. Finish the opening woodworking lesson to reach The First Billet.
 
-## What a strike does
+## Workmanship and material loss
 
-| Operation | Progress |
+| Result | Effect |
 | --- | --- |
-| Recipe, bundled `isekaiexpansion:forgery_hammer` | 20 strength per accepted strike. |
-| Recipe, Hundredfold Hammering active | Hammer strength × 1.5, rounded down: 30 for the bundled hammer. |
-| Smithing-stone upgrade | 1 strike of progress, regardless of hammer strength. |
-| Upgrade completion | 10 strikes; 5 with Hundredfold Hammering active on the recorded smith. |
+| Clean shaped component | Starts at 0.8 before honing. |
+| Quenched and tempered component | +0.1 quality. |
+| Clean honing pass | +0.025 quality, at most 4 passes. |
+| Process defect | −0.15 quality; 3 defects ruin the workpiece. |
+| Completed assembly | Component-count-weighted quality; unmarked materials contribute 0.8. |
 
-Recipe steps set their own strength requirement. Hammer strength is an item property; rarity separately affects smithing-stone outcome chances.
+## Heat and shape the parts
 
-## Bind, supply and forge
+1. Load material into a Crucible Forge. Sneak-use with an empty hand to open the pattern folio. Search compatible parts, inspect their material and heat requirements, then confirm a pattern. The translucent preview shows that selection in the same orientation as the workpiece. Add coal or charcoal to consume its material charge and light the forge.
+2. Watch the metal pass from its natural colour through faint red, red, wheat and gold. Red is workable. Wheat gives the widest cut for that material. Gold warns that the melting point is close. Use Smithing Tongs to move metal above 60 °C.
+3. Place the rectangular billet on an empty, unbound anvil. With a forging hammer in hand, aim at the anvil within 3.5 blocks. Remaining stock pulses gently. The brighter patch shows the excess within one circular blow. A misplaced strike preserves both the silhouette and its quality. Right-click the top with your hammer or an empty hand to rotate the piece.
+4. Temperature falls slowly in air. Iron takes about 6.5 seconds of heating to reach wheat and stays workable for about 100 seconds after leaving the fire at that temperature. Other metals have their own rates. Taking a piece out of the fire stops active heating. Leaving it at its melting point adds defects.
+5. Fit an Ember Crystal or Rime Crystal by using it on the anvil. Installing the crystal or placing a piece starts a 40-tick (2-second) pulse if needed. Ember aims for wheat, rime for 20 °C. Each useful pulse costs 1 of 48 charges in survival. Tap the side empty-handed to repeat. Swap by using the other crystal, or sneak-use with an empty hand after removing the workpiece to recover the installed one.
+6. Carry the cold, shaped workpiece to the Treadle Honing Wheel. It needs 2 clean passes to become a finished part. Quenched work must first be tempered. At 3 process defects the piece becomes Metal Scale.
 
-1. Reveal a [blueprint](/en/wiki/blueprints/), then use it on an unlocked anvil. The anvil stores the paper and consumes 1 held blueprint outside creative mode.
-2. Insert exactly the current step's materials, in the listed order. Equal items can merge into an existing stack, so counts matter as much as item types.
-3. Attack with a forging hammer while aiming at the anvil's top face. The attack checks a 1.5-block raycast and a hit at least 0.9 blocks above the anvil base.
-4. When the required progress is reached, the step's inventory is consumed and progress resets. Supply the next step.
-5. Use the completed anvil with an empty main hand to collect the result. The anvil keeps its blueprint for another batch.
+Craft either crystal with an amethyst shard. Rime also needs blue ice and a snowball. Ember takes blaze powder and magma cream. Both recipes are shapeless. Jade and workpiece tooltips show the temperature and current stage.
 
-<Clip src={putIngredients} alt="Placing materials on the forgery anvil" caption="Place the listed materials in order, with exact counts." />
-<Clip src={forging} alt="Striking the top of a forgery anvil" caption="Aim at the upper face and strike with a forging hammer." />
+## Shared fluid barrels
 
-### Interact controls
+Sneak-use a held barrel on a still fluid source to store exactly 1 bucket. A barrel holds up to 8 buckets of one fluid. Ordinary barrels accept water, lava and modded bucketable fluids; reinforced lining adds fire protection. In the inventory, right-click a bucket on a single barrel to transfer 1 bucket in either direction.
 
-These controls read the main hand.
+Use the barrel on a compatible alchemy crucible, Quench Trough or Tanning Vat to pour only whole buckets that fit. The remainder stays in the barrel. The trough and vat accept water; each bucket adds 3 water uses and the capacity is 9. A vat's occupied soak reserves its water use until the hide is lifted. A tank with less than 3 free uses rejects a water bucket without consuming it.
 
-| Holding or condition | Top face | Other face |
-| --- | --- | --- |
-| Materials | Add 1 to the first available or compatible slot. | Add as much as fits in that slot; overflow stays in hand. |
-| Empty hand or forging hammer | Remove 1 from the last occupied slot. | Remove that whole stack. |
-| Valid blueprint on an unlocked anvil | Bind the blueprint. | Same. |
-| Completed result and empty hand | Collect the result. | Same. |
-| Sneaking, empty hand, no materials, no step or progress | Retrieve the stored blueprint. | Same. |
-| Sneaking, empty hand, no materials, after a step has advanced | Open the stored plan's read-only review while unfinished. | Same. |
-| Dissolve Potion·Alpha | Reset the batch while keeping materials and the bound blueprint. | Same. |
+## Quench, temper and hone
 
-A completed result takes priority over blueprint retrieval. Timed inventory items are not accepted as ordinary materials. Outside creative mode, resetting consumes 1 potion and returns its bottle; creative insertion and blueprint binding preserve the held item.
+Quenching is optional. Insert the shaped metal while it is inside its material’s quench window. The trough lowers the point into the water and leaves the grip above it, regardless of the last turn on the anvil. The metal cools progressively to 60 °C. Iron takes 57 ticks (2.85 seconds). Inserting hot metal spends 1 water use. Pulling it out early preserves its current temperature and earns no hardening bonus. A complete, correctly timed immersion requires tempering. Immersing an unfinished shape or entering outside the window adds a defect on contact.
+
+Return a quenched piece to the lit forge. Its low draft holds the material at its faint-red point while tempering; 100 ticks (5 seconds) at sufficient heat complete tempering and sound a chime. Retrieve promptly: a tempered piece resumes ordinary heating if left in the fire.
+
+Stand within 1.5 blocks of the treadle and right-click with an empty hand to start the wheel. Only the operator can handle the mounted work while the treadle turns. Leaving stops it and frees it for the next smith. Listen for the treadle click, then use again as the brass tooth reaches the pointer. Ticks 14–25 of each 40-tick turn accept a clean pass. A missed pass adds a defect. You can attempt once per revolution. At 2 clean passes, lift the finished part with tongs or sneak-use empty-handed. Staying for 3 or 4 passes improves the finish.
+
+## Assemble the equipment
+
+Reveal and bind the required blueprint, then insert the current assembly stage's components in order with exact counts. Strike with a forging hammer: the bundled hammer supplies 20 work, or 30 with Hundredfold Hammering. Completed stages consume their inputs. Collect the final item with an empty hand; the blueprint stays bound for the next batch.
+
+Two smiths can share the hammer work. Changing the current stage’s materials clears that stage’s unfinished strikes. Once the stage has enough work, further blows cannot change its originality. If two players open the same crucible pattern book, the first accepted choice stands. Reopen the book to choose again.
+
+Finished parts and assembled equipment show a workmanship grade and score out of 100. An original blacksmith with Blacksmith Craftsmanship rolls an affix using the quantity-weighted quality of the components. With all three bundled tiers eligible at mastery 1, a score of 80 gives a 10% chance of Unique. A score of 100 gives about 28%. Gem Atelier imprints and rerolls also read the finished item’s score. See [equipment affix data](/en/wiki/equipment-affixes/) for pack tuning.
+
+Materials used on the top face insert 1 at a time; side use inserts the fitting stack. Empty-hand or hammer use removes the last material, with top use taking 1 and side use taking the stack. Sneak-use can recover an unused blueprint or review an advanced plan when its material slots are empty.
 
 ## Smithing-stone upgrades
 
-Place exactly 1 eligible piece of equipment and at least 1 smithing stone on the anvil. No blueprint is required. This combination takes priority over recipe forging, including when a blueprint is already stored.
+Place exactly 1 eligible piece of equipment and at least 1 smithing stone on the anvil. Use an anvil with no bound blueprint. Smithing stones select the upgrade operation; scrap recipes reject stones.
 
 | Stone | ID | Base experience per item |
 | --- | --- | --- |
@@ -70,13 +76,19 @@ Armour, shields, trinkets, bows, crossbows, tridents, tools and guns qualify. It
 
 The warning begins at 9 failures. Success does not clear previous failures. More committed stone material, hammer rarity, luck and Hundredfold Hammering affect outcome chances; no combination guarantees success. Great success yields 1–256 stacks per batch, with a stored cap of 1000000.
 
-Removing the upgrade combination clears its strike progress on the server tick. Changing smiths does not transfer recorded ownership to the latest striker, so finish the batch with the intended smith available.
+Changing the upgrade inputs clears their strike progress immediately. Changing smiths does not transfer recorded ownership to the latest striker, so finish the batch with the intended smith available.
+
+## Scrapping equipment
+
+Use an anvil with no bound blueprint and supply exactly the quantity specified by a scrap recipe. The ingredients may occupy any slots, and worn equipment qualifies. Extra items or too many copies prevent matching. Strike with a forging hammer; each accepted strike adds 1 progress, regardless of hammer strength. The recipe sets the required strike count. Completing a batch consumes its inputs and leaves its output on the anvil.
+
+Scrapping takes no smithing stones and does not roll an upgrade outcome. Adding or removing inputs resets the batch’s progress. Recipe data determines the available materials and yields; see [scrap recipe fields](/en/wiki/forgery-recipes/).
 
 ## Resetting and recovering items
 
 Dissolve Potion·Alpha (`isekaiexpansion:typea_potion_dissolve`) resets step, progress and smith attribution while retaining the blueprint and current materials. Previously completed steps have already consumed their materials. Remove the remaining stacks, then sneak-use the empty reset anvil to recover the blueprint.
 
-Breaking the anvil drops its current inventory and stored blueprint. Drinking the potion instead applies damage equal to 10 times the drinker's maximum health; use it on the anvil to reset crafting.
+Breaking or replacing the anvil drops its current inventory, stored blueprint and unfinished metalwork. Drinking the potion instead applies damage equal to 10 times the drinker's maximum health; use it on the anvil to reset crafting.
 
 ## Where the data lives
 

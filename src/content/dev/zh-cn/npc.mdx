@@ -3,7 +3,7 @@ title: "NPC 基础"
 description: "市民与具名同伴共用的实体分层、可保存状态、物品栏与生命周期。"
 category: systems
 order: 60
-updated: 2026-10-14
+updated: 2026-10-29
 ---
 
 NPC 行为以 `entity.BaseNpcEntity` 为基础，通过角色子类与 `internal.ai` 管理器组合。这些属于项目实现及扩展类型，并非公开 NPC 门面。城市与复活集成应使用各自的公开门面。
@@ -29,7 +29,7 @@ NPC 行为以 `entity.BaseNpcEntity` 为基础，通过角色子类与 `internal
 
 内部任务`NpcRestTask`通过临时记忆`NPC_REST_TRAVEL`统一管理回家和找床时的移动。该记忆存在时，STAY与游荡让出导航控制，原停留位置保持不变；NPC回家后等待发现床位，不会反复走回停留位置。IDLE结束时，POI活动也随之结束。路径不可达时释放控制权；移动停滞200刻（10秒）后放弃本次寻路，等待80刻（4秒）再试。
 
-`NpcRestPolicy`只允许夜间REST，并排除FOLLOW、战斗意图、对话、表情、使用物品、正在使用POI、飞行、骑乘、随从指令、水中与熔岩中的状态。NPC位于保护区或结构空间内时不会寻找休息地点；回家目的地以及候选床的两半也不能位于这些区域，玩家的所有权与权限不构成例外。床位搜索、前往休息地点和唤醒共用这套规则，条件改变会中止移动或唤醒睡眠中的NPC。
+`NpcRestPolicy`只允许夜间REST，并排除FOLLOW、已归属的等待STAY、独特NPC待回家状态、战斗意图、对话、表情、使用物品、正在使用POI、飞行、骑乘、随从指令、水中与熔岩中的状态。NPC位于保护区或结构空间内时不会寻找休息地点；回家目的地以及候选床的两半也不能位于这些区域，玩家的所有权与权限不构成例外。床位搜索、前往休息地点和唤醒共用这套规则，条件改变会中止移动或唤醒睡眠中的NPC。
 
 服务端 `mobTick` 先协调无效跟随归属，更新闪避、空闲、表情及角色状态，再处理物品使用。目标效果未暂停脑控制时，继续更新脑与随从指令。POI 冷却仍然递减；被暂停的战斗会中断。骑乘兼容仅在未暂停时更新。因此，暂停脑并不等于暂停所有 NPC 管理器。
 
@@ -73,12 +73,13 @@ NPC 行为以 `entity.BaseNpcEntity` 为基础，通过角色子类与 `internal
 | `NpcBehavior.Mode` | `int` | DefaultMode | 序号 STAY=0、FOLLOW=1、WANDER=2、WANDER_BY_RADIUS=3；无效值使用默认模式。 |
 | `NpcBehavior.DefaultMode` | `int` | WANDER | 持久非跟随模式；FOLLOW 转为 WANDER。 |
 | `NpcBehavior.FollowReturnMode` | `int` | DefaultMode | 开始跟随前保存的非跟随模式；无效值使用默认模式。 |
-| `NpcBehavior.FollowOwner` | `UUID` | `absent` | 仅 FOLLOW 且有持有人及正会话号时保存。 |
+| `NpcBehavior.FollowOwner` | `UUID` | `absent` | FOLLOW 或已归属 STAY 且有正会话号时保存。 |
 | `NpcBehavior.FollowSession` | `long` | `absent` | 必须匹配持有人当前服务端会话；仅有持有人不够。 |
 | `NpcOutfit` | `string` | 预设默认 | 解析后的服装 ID，在基础角色恢复后应用。 |
 | `HumanoidProfile` | `compound` | 生成或预设 | 仅当预设未声明角色外观时保存及恢复此值；手工角色外观来自 NPC 类。 |
 | `StayAnchor` | `compound` | 缺失 | 停留或范围游荡的可选维度与方块位置。 |
 | `HomeAnchor` | `compound` | 缺失 | 可选住所位置，与停留锚点分别保存。 |
+| `ReturningHome` | `boolean` | false | 仅独特实体：解除分配后等待安全返回岗位或家园，再次跟随时取消。 |
 | `StayAnchor.Dim` | `string` | 必需 | 世界 ID；此读取器不捕获无效 ID 异常。 |
 | `StayAnchor.X` | `int` | 0 | 方块 X 坐标。 |
 | `StayAnchor.Y` | `int` | 0 | 方块 Y 坐标。 |
@@ -108,7 +109,7 @@ NPC 行为以 `entity.BaseNpcEntity` 为基础，通过角色子类与 `internal
 
 ### 跟随会话与死亡
 
-使用 `beginFollowing(ServerPlayerEntity)`、`releaseFollowerOwnership()` 或 `stopFollowingAndSetMode(...)`。仅设置 FOLLOW 序号不构成归属。加入要求记分板中存在有效会话且队伍未满，上限为 4；失败时回滚模式、持有人、会话与返回行为。
+使用 `beginFollowing(ServerPlayerEntity)`、`releaseFollowerOwnership()` 或 `stopFollowingAndSetMode(...)`。仅设置 FOLLOW 序号不构成归属。加入会检查信任、玩家连接会话与队伍容量，上限为 4。`NpcFollowerStartResult` 区分拒绝、状态不可用与满员。停留保留当前分配，再次跟随恢复原名额，满员也可恢复。游荡解除分配，独特居民随后返回保存的岗位或重新指定的家园。详见 [NPC 跟随者](/zh-cn/dev/npc-followers/)。
 
 记分板组件保存 `SessionEpoch` 与 `Players`，后者以玩家 UUID 字符串映射到有序 UUID 整数数组列表。活动会话映射、移动方向与聚拢状态不持久化。加入服务器分配新 epoch 并清除旧队伍；断线使会话失效，并在所有世界释放已加载随从。之后加载的 NPC 同样核对持有人与会话，释放过期归属。同步包发送接收者的完整有序列表，包括未加载成员。
 
@@ -121,7 +122,7 @@ NPC 行为以 `entity.BaseNpcEntity` 为基础，通过角色子类与 `internal
 - **服务端权威：** 行为、物品栏、关系、生成与 AI 修改在服务端线程执行。同步状态供客户端显示，不允许从渲染代码发起服务端修改。
 - **身份：** 普通 NPC 身份由类型和持久化的 `NpcIdentityId` 标识组成，首次访问后缓存，恢复 NBT 时清除缓存。同名、切换语言或改名不会合并好感与墓地。唯一 NPC 使用类型身份。复活保留此标识，同时更换实体 UUID。完整复制实体快照也会复制身份；独立角色须使用新标识。不迁移旧的名称身份键。
 - **关系：** Friendly、Trust 与好感查询按身份委托给 IsekaiCore，数字等级门槛由依赖负责。婚姻是单独保存的绑定；自定义界面检查 `isMarriedTo` 或隶属归属，不猜测等级阈值。
-- **模式变化：** STAY 与 WANDER_BY_RADIUS 捕获当前位置为停留锚点。离开 FOLLOW 清除跟随归属；默认和返回模式将 FOLLOW/null 转为 WANDER。
+- **模式变化：** STAY 与 WANDER_BY_RADIUS 捕获当前位置为停留锚点。FOLLOW 转为 STAY 保留归属，进入游荡模式才清除；默认和返回模式将 FOLLOW/null 转为 WANDER。
 - **世界范围：** 城市绑定保存 ID，不把路线或菜单复制到实体。住所与停留锚点带维度，应在 NPC 所在环境解析世界级城市数据。
 - **恢复顺序：** 先基础 profile、后服装，再行为、锚点、物品栏／角色状态及临时管理器。服务端加载后重建脑并协调跟随归属。
 - **物品插入：** 保留或处理 `addStack` 返回的剩余物品，不把 `canInsert` 当作整栈容量事务检查。
@@ -143,9 +144,11 @@ static <T extends BaseNpcEntity> Optional<T> spawnResident(
 }
 ```
 
-builder 使用方块底面中心位置，默认生成原因为 STRUCTURE，默认在 16 格内找床。只选择球形距离内、未占用的床头，并应用可选谓词；不预订床，也不证明道路可达。负半径限制为 0。手动住所跳过搜索，`withoutHome` 关闭住所分配。两个模式 setter 都拒绝 FOLLOW。
+builder 使用方块底面中心位置，默认生成原因为 EVENT，默认在 16 格内找床。只选择球形距离内、未占用的床头，并应用可选谓词；不预订床，也不证明道路可达。负半径限制为 0。手动住所跳过搜索，`withoutHome` 关闭住所分配。两个模式 setter 都拒绝 FOLLOW。
 
 顺序为创建 → 定位 → 初始化 → configure 回调 → 住所 → 城市／模式 → 加入世界 → afterSpawn 回调。多个回调按注册顺序组合。创建结果为空或加入失败返回 Optional.empty；加入失败会丢弃创建的实体，并跳过 afterSpawn。回调异常向外传播。依赖实体已成功加入世界的工作放在 `afterSpawn`。
+
+编写的 NPC 默认以 `SpawnReason.EVENT` 部署，因此庭院及 landmark 保护允许这些由系统管理的人物进入世界。调用方仍可通过 `spawnReason(...)` 明确指定来源；若指定 `STRUCTURE` 等非托管来源，该次生成仍受自然生成禁令约束。唯一 NPC 与公会接待员锚点共用此默认值。加入世界被拒绝时，新锚点仍保持未部署，原因修正后由已有的错峰 40 tick 检查重试。
 
 ## 验证
 

@@ -3,7 +3,7 @@ title: "附着弹体与发射模式"
 description: "通过可复用的附着组、追踪连射与高空弹雨组合投射物法术。"
 category: systems
 order: 35
-updated: 2026-10-15
+updated: 2026-10-22
 ---
 
 `AttachmentAPI`管理环绕施法者的弹体组，`ProjectilePatternAPI`通过既有的`MagicProjectileAPI`投递路径组合延迟连射与弹雨。美术、伤害策略、目标筛选、召唤位置和发射时序分别配置。
@@ -102,7 +102,7 @@ static int attachSpell(LivingEntity caster,
 
 ## 验证
 
-运行`gradlew.bat compileJava test assembleLanguageFiles`。回归测试覆盖发射预约、交错与同时释放、瞄准点和队列存档、合并数量、带种子的身后布置、圆盘采样、伤害衰减、有界转向与固定俯仰横扫。姿态测试覆盖不受帧数影响的采样、偏航跨界、完整原生特效旋转与世界坐标飞行变换；这些检查不运行Minecraft世界。
+运行 `gradlew.bat compileJava assembleLanguageFiles`。在测试客户端检查发射预约、瞄准点与队列存档、同时释放、带种子的身后布置、伤害衰减、有界转向与固定俯仰横扫。再检查不同帧率的姿态采样、偏航跨界及切入世界坐标飞行。
 
 在游戏中让狐火环绕超过8秒，再测试零个、一个、两个和多个敌人，以及友方与受保护NPC，确认静置备弹不会自行发射。分别空手、持普通物品和Better Combat武器挥动，瞄准敌人、地形与天空。确认每发在预定释放前保持附着，其他弹体不换位，同时命中的每枚都能造成伤害。保存并重载已预约批次；将狐火能力激活的扣费检查与准星挥动分开验证。提前结束各类连射，检查按时长缩放的冷却、身后径向分布，以及仅已投递弹体继续飞行。
 

@@ -1,77 +1,115 @@
 ---
 title: "锻造配方数据"
-description: "锻造配方的顺序材料、步骤强度、输出 NBT 与校验边界。"
+description: "有序部件组装与拆解配方的字段。"
 category: data
 order: 182
-updated: 2026-09-26
+updated: 2026-11-01
 ---
 
-锻造配方将有序材料组转换为一个输出物品堆叠。装备锻造砧通过绑定图纸引用配方；编写配方本身不会自动让玩家解锁图纸。
+组装配方通过绑定蓝图，将有序部件组合成装备。金属成形使用独立的[金属加工配方](/zh-cn/wiki/metalworking-recipes/)。
 
 ## 文件放在哪里
 
-使用 `data/<namespace>/recipes/<path>.json`，类型为 `isekaiexpansion:forgery`。路径确定配方 ID；`ise_forgery/` 只是内置内容的目录惯例，不是强制前缀。Minecraft 的配方资源加载负责同 ID 覆盖，优先级较高的数据包取代较低者，不会合并步骤。
-
-内置示例为 `src/main/generated/data/isekaiexpansion/recipes/ise_forgery/minecraft_diamond_sword.json`。下例从其材料结构精简而来，仅展示一个步骤。
+使用 `data/<namespace>/recipes/<path>.json`，类型 `isekaiexpansion:forgery` 表示组装。同 ID 的高优先级配方整体覆盖原配方。蓝图必须引用该配方 ID，玩家才能进行组装。
 
 ## 最小示例
 
 ```json
 {
   "type": "isekaiexpansion:forgery",
-  "result": { "item": "minecraft:diamond_sword" },
-  "steps": [
+  "result": {
+    "item": "minecraft:iron_sword"
+  },
+  "assembly": [
     {
+      "work": 52,
       "ingredients": [
-        { "item": "minecraft:iron_ingot", "count": 2 },
-        { "item": "minecraft:stick" }
-      ]
+        {
+          "item": "isekaiexpansion:iron_blade",
+          "count": 1
+        },
+        {
+          "item": "isekaiexpansion:iron_connector",
+          "count": 1
+        },
+        {
+          "item": "isekaiexpansion:wood_grip",
+          "count": 1
+        }
+      ],
+      "should_render_ingredients": true
+    },
+    {
+      "work": 44,
+      "ingredients": [
+        {
+          "tag": "isekaiexpansion:haft_bindings",
+          "count": 1
+        }
+      ],
+      "should_render_ingredients": true
     }
   ]
 }
 ```
 
-未指定步骤强度时使用 200。若保存为 `data/example/recipes/demo_blade.json`，图纸应引用 `example:demo_blade`。
-
 ## 字段
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `type` | string | required | isekaiexpansion:forgery |
+| `group` | string | empty | 配方分组，不会解锁蓝图。 |
+| `result` | object | required | 最终物品堆。 |
+| `result.item` | identifier | required | 已注册物品。 |
+| `result.count` | integer | 1 | 使用物品堆叠上限内的正数。 |
+| `result.set_nbt` | string or object | absent | SNBT 或 JSON 复合标签；无效 SNBT 拒绝配方。 |
+| `assembly` | `array<object>` | required | 1–16 个有序阶段。 |
+| `assembly[].ingredients` | `array<object>` | required | 1–9 个有序材料堆。 |
+| `assembly[].ingredients[].item` | identifier | item/tag | 已注册物品，与 tag 互斥。 |
+| `assembly[].ingredients[].tag` | identifier | item/tag | 不带 # 的物品标签。 |
+| `assembly[].ingredients[].count` | integer | 1 | 1–64，精确数量；放入仍遵守物品堆叠上限。 |
+| `assembly[].display_item` | identifier | absent | 阶段后显示的一个已注册物品。 |
+| `assembly[].should_render_ingredients` | boolean | true | 显示材料；初始阶段始终显示。 |
+| `assembly[].work` | integer | 40 | 1–10000 累计锤击加工量，单位不是刻。 |
+
+### 拆解配方
+
+文件仍放在同一配方目录，类型改为`isekaiexpansion:scrap`。拆解要求砧上没有图纸和锻造石。以下整合包示例在4次敲击后消耗2顶锈蚀头盔：
+
+```json
+{
+  "type": "isekaiexpansion:scrap",
+  "ingredient": { "item": "magistuarmory:rustedchainmail_helmet" },
+  "count": 2,
+  "strikes": 4,
+  "result": { "item": "isekaiexpansion:rusted_iron_scrap" }
+}
+```
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `type` | `string` | 必填 | 固定为 `isekaiexpansion:forgery`。 |
-| `group` | `string` | `""` | 配方分组标签，不负责选择或解锁图纸。 |
-| `result` | `object` | 必填 | 所有步骤完成后的输出物品堆叠。 |
-| `result.item` | `string` | 必填 | 已注册的物品标识符。 |
-| `result.count` | `integer` | 1 | 输出数量。此读取器不检查正数或堆叠上限；应使用符合该物品上限的正数。 |
-| `result.set_nbt` | `string or object` | 缺省 | SNBT 复合标签字符串，或按复合标签解析的 JSON 对象，赋给输出物品。无效 SNBT 抛出异常；空输出跳过解析。需明确数字标签类型时使用 SNBT。 |
-| `steps` | `array<object>` | 必填 | 有序步骤。读取器不限制长度；至少提供 1 步。绑定空列表后，砧索引当前步骤会出错。 |
-| `steps[].ingredients` | `array<object>` | 必填 | 有序材料项。砧最多容纳 9 组可用材料。每项必须是对象，不能直接使用备选数组。 |
-| `steps[].ingredients[].item` | `string` | item/tag 二选一 | 已注册物品，由 Minecraft 材料解析器处理。 |
-| `steps[].ingredients[].tag` | `string` | item/tag 二选一 | 替代 `item` 的物品标签，不可同时指定。匹配检查成员关系，不比较 NBT。 |
-| `steps[].ingredients[].count` | `integer` | 1 | 要求的堆叠数量，必须完全一致。本地不校验范围；应处于 1 至所选物品最大堆叠数之间。 |
-| `steps[].display_item` | `string` | 缺省：空 | 首步骤之后显示的已注册物品标识符。显示数量固定为 1，不是材料或产物。 |
-| `steps[].should_render_ingredients` | `boolean` | true | 后续步骤是否渲染材料。首步骤即使为 false 也仍然显示。 |
-| `steps[].forgery_progress` | `integer` | 200 | 所需累计锻造强度，不是刻数。不做范围检查：0 或负值可能在材料匹配后立即完成。 |
+| `type` | `identifier` | 必填 | 固定为`isekaiexpansion:scrap`。 |
+| `ingredient` | `ingredient` | 必填 | 一个物品、标签或候选数组，不能为空。 |
+| `ingredient.item` | `item id` | 无tag时必填 | 已注册的输入物品，使用标准材料解析。 |
+| `ingredient.tag` | `tag id` | 无item时必填 | 不带`#`的物品标签，与`item`互斥。 |
+| `count` | `integer` | `1` | 任意槽位中的准确输入总数，1–9；不受耐久损耗和槽位顺序影响。 |
+| `strikes` | `integer` | `4` | 需要的有效敲击次数，1–100；锤的强度不会放大该值。 |
+| `result` | `object` | 必填 | 同上使用`item`、`count`与`set_nbt`，但产物必须非空且数量不超过物品堆叠上限。 |
+| `fabric:load_conditions` | `array<object>` | `[]` | 标准Fabric资源条件，在配方解析前处理。 |
+
+缺失必填字段、物品ID无效、数量或次数越界、未知顶层字段都会使配方被拒绝。材料和输出NBT沿用上文的解析方式；其他嵌套输出字段被忽略。每个非空槽位都必须符合材料条件，总数必须等于`count`，锻造石始终无法匹配。数据包同ID覆盖会替换整个配方；不同ID同时匹配时按完整ID顺序选取。
+
+这种类型随服务端配方重载和正常配方同步更新。改变输入或替换当前配方会重置敲击次数。原型只保存当前工作模式和拆解配方ID，不保留旧强化模式读取逻辑。
 
 
 ## 校验
 
-必填对象、数组或字符串缺失，结构类型错误，或输出及显示物品无法解析时，读取会抛出异常。此读取器没有捕获并保留旧配方的分支；外层的 Minecraft 配方加载器处理失败。未知扩展字段不被本地读取器检查，也不会改变锻造流程。
-
-材料对象交给 Minecraft 的材料解析器处理；空材料会被跳过。此层不校验步骤数、材料数、数量或强度的合理性，因此“能被读取”不等于“能够完成”。
-
-- **库存容量**：每步最多使用 9 个实际堆叠，数量必须与配方完全一致，不能多放。
-- **材料顺序**：初步匹配会跳过空槽，但最终完成检查按从首槽开始的连续槽位比较。按顺序放入材料，避免中间留空。
-- **相同材料**：兼容堆叠会自动合并。不要把本应合并的一组材料拆成多个相邻要求；超过物品堆叠上限的要求也无法正常满足。
-- **空步骤列表**：读取时不拒绝，但绑定后索引当前步骤会出错。不存在“最多 10 步”的读取器规则。
-- **非正强度**：匹配材料后可能无需敲击便推进步骤。常规制作应使用正强度。
-- **输出 NBT**：`set_nbt` 接受复合标签；解析失败会拒绝该配方。JSON 数字无法显式表达所有 NBT 数字类型。
+缺少必填字段、无效物品 ID、错误结构或越界组装数值会拒绝配方。未知字段被忽略；格式只读取 `assembly` 与 `work`。初始匹配跳过空槽，并要求材料顺序和数量准确；完成检查读取连续槽，因此放入时不要留空。相同材料会合并，不要将可堆叠材料拆成重复条目。
 
 ## 重载
 
-此类型加入 Minecraft 标准配方系统，随服务端配方重载更新；客户端通过配方同步接收分组、步骤、材料数量、显示物品、强度和完整输出堆叠。砧保存配方 ID 与当前步骤，而不是旧配方快照。
-
-不要在进行中的批次上缩短步骤列表。砧不会在重载后自动重置或迁移当前步骤；先重置批次，再用新配方重试。移除绑定配方会使普通锻造无法匹配，绑定的图纸仍留在砧内。
+配方通过 Minecraft 重载并同步。工作站保存配方 ID，并解析当前数据。更改阶段列表前应先重置正在组装的批次；删除配方会阻止继续加工。不转换旧格式。
 
 ## 相关页面
 
-[装备锻造](/zh-cn/wiki/forgery/)介绍操作，[图纸数据](/zh-cn/wiki/blueprint-data/)介绍计划与配方的关联。[锻造运行时](/zh-cn/dev/forgery-runtime/)说明保存状态及开发约定。
+[锻造](/zh-cn/wiki/forgery/)说明操作；[蓝图数据](/zh-cn/wiki/blueprint-data/)连接图纸；[锻造运行时](/zh-cn/dev/forgery-runtime/)说明完成回调。

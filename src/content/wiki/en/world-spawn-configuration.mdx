@@ -3,7 +3,7 @@ title: "World spawn configuration"
 description: "Every option in the spawn section of the server config, with defaults, ranges and failure behaviour."
 category: data
 order: 179
-updated: 2026-10-14
+updated: 2026-10-27
 tags: ["spawn", "config"]
 ---
 
@@ -46,14 +46,13 @@ Hub settings apply when a new reservation is prepared. Existing completed hubs k
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `spawn.skyGarden` | `object` | `defaults below` | Startup landmark settings. |
-| `spawn.skyGarden.enabled` | `boolean` | `true` | Prepare once before player entry; false leaves an existing hub intact. |
-| `spawn.skyGarden.minimumAltitude` | `integer` | `576` | Minimum arrival Y, 384–1800; rises to clear existing objects. |
+| `spawn.skyGarden.enabled` | `boolean` | `true` | Prepare or restore the garden at startup. Failure restores ordinary spawn handling. False disables the opening but leaves existing structure blocks intact. |
+| `spawn.skyGarden.preloadVoxyLod` | `boolean` | `true` | Prefetch garden LOD during nearby join warmup when compatible Voxy is present. Missing Voxy skips it; false does not change the structure. Skip or warmup timeout can leave partial scenery. |
+| `spawn.skyGarden.minimumAltitude` | `integer` | `576` | Preferred minimum arrival Y, 384–1800; rises to clear objects. Fresh worlds may lower this preference if the actual ceiling requires it. |
 | `spawn.skyGarden.terrainClearance` | `integer` | `64` | Vertical clearance below the lowest rock, 16–256 blocks. |
-| `spawn.skyGarden.offshore` | `boolean` | `true` | Require water beneath the complete footprint. Does not override shader shadows. |
-| `spawn.skyGarden.oceanBuffer` | `integer` | `128` | Coarse ocean survey margin, 0–512 blocks; 32-block spacing. |
-| `spawn.skyGarden.searchRadius` | `integer` | `8192` | Search rings around the ground selection, 512–16384 blocks; 512-block grid with up to 128 blocks of jitter. At most 4 exact generated-footprint checks. |
+| `spawn.skyGarden.searchRadius` | `integer` | `8192` | Search rings around the ground selection, 512–16384 blocks; 512-block grid with up to 128 blocks of jitter. At most 4 exact generated-footprint checks, independent of biome and surface material. |
 | `worldHeight` | `object` | `defaults below` | Separate World Height (Server) config category. |
-| `worldHeight.overworldTopY` | `integer` | `1024` | Minimum exclusive Overworld ceiling, 512–2032, multiple of 16. Never reduces the terrain preset height. |
+| `worldHeight.overworldTopY` | `integer` | `1024` | Minimum exclusive Overworld ceiling, 512–2032, multiple of 16. Automatically raised for the garden envelope and clearance before chunks load; never reduces the terrain preset height. |
 
 ### Search
 
@@ -120,7 +119,7 @@ The server checks the whole section each time a search runs. One bad value makes
 - **Missing keys and null sections.** A missing key takes its default. A null section is restored to its defaults when the file loads. A null list is an error.
 - **Unknown keys.** Ignored. A misspelt option is silently left at its default.
 
-Ground-mode arrival validates the loaded spawn snapshot and leaves vanilla in charge when it is invalid. Marker arrivals use their saved plane and radius independently of `spawn.arrival` and `spawnRadius`. Invalid height or enabled hub settings, missing block resources, a changed saved resource fingerprint or no valid hub site stop world loading with a diagnostic.
+Ground arrival validates the spawn snapshot and leaves vanilla in charge when invalid. Marker arrivals use their saved plane independently of `spawn.arrival` and `spawnRadius`. Invalid garden settings, missing resources, unsuitable sites or changed saved fingerprints disable the opening for that server session and restore ordinary spawn handling. Flat and debug worlds skip preparation. All terrain and biomes remain eligible; mandatory clearance and physical limits are never relaxed. Optional garden height reservation failures keep the configured world height.
 
 ## Reloading
 

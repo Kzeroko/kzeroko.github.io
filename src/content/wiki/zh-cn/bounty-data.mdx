@@ -3,7 +3,7 @@ title: "悬赏数据"
 description: "使用原生任务目标、奖励与告示板规则，编写按权重张贴的公会委托。"
 category: data
 order: 93
-updated: 2026-10-01
+updated: 2026-10-26
 ---
 
 悬赏任务使用 `tier: bounty`，并带有 `bounty` 元数据对象。目标、条件、冷却与奖励均采用[普通任务格式](/zh-cn/wiki/quest-data/)，告示板提供待签告示，签约与汇报由公会接待员办理。
@@ -20,6 +20,7 @@ updated: 2026-10-01
 
 ```json
 {
+  "scope": "team",
   "tier": "bounty",
   "prerequisites": [],
   "bounty": {"pool": "isekaiexpansion:guild", "kind": "supply", "grade": 1},
@@ -35,6 +36,7 @@ updated: 2026-10-01
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
+| `scope` | `string` | 必填 | 必须为 team；个人归属的悬赏契约会被拒绝。 |
 | `tier` | `string` | 必填 | 使用 `bounty`；可重复，任务簿「公会委托」类别仅供查看，签约须由接待员办理。 |
 | `prerequisites` | `array<object>` | 必填 | 原生前置任务要求；`[]` 不附加要求。 |
 | `bounty` | `object` | 必填 | 仅 `bounty` 层级必须填写；其他层级填写会被拒绝。 |
@@ -43,7 +45,7 @@ updated: 2026-10-01
 | `bounty.grade` | `integer` | 必填 | `1–5`；最低冒险者阶级依次为 `1`、`2`、`4`、`6`、`7`。 |
 | `bounty.weight` | `integer` | `1` | 张贴的相对权重，`1–1000000`；不会绕过签约要求。 |
 | `bounty.duration_ticks` | `integer` | `48000` | 从签约到结算的期限，`1200–1680000` 刻（`60–84000` 秒）；默认为 `2400` 秒。 |
-| `bounty.reputation` | `integer` | `1` | 基础冒险者声望，`0–100`。每低于签约人可接取等级一级，减半并向下取整。 |
+| `bounty.reputation` | `integer` | `1` | 基础冒险者声望，`0–100`。每低于签约人可接取等级一级，减半并向下取整。签约时固定数值，结算时原任务队伍的每位在线成员各领全额；离线成员不补发。它与普通奖励各自的分配方式独立。 |
 | `objectives` | `array<object>` | 必填 | 非空原生目标列表。 |
 | `objectives[].id` | `string` | 必填 | 唯一且非空白的目标 ID。 |
 | `objectives[].progress_type` | `string` | 必填 | `bounty_delivery` 必须使用 `numeric`。 |
@@ -56,7 +58,7 @@ updated: 2026-10-01
 
 图标类别为 `hunt`、`cull`、`supply`、`expedition`、`gather`、`defense`、`track`、`scout`、`research`。类别只决定外观，实际玩法由目标决定。
 
-此层级的 `client_visible` 默认为 `true`，不能设为 `false`。默认章节为 `isekaiexpansion:side_stories`，拒绝 `misc_picker_weight`、`misc_pools`、`mainstory_progress`。原生前置任务、领取条件和完成冷却仍可使用。交付仅在接待员确认汇报的过程中授权，不要求手持或携带文书。每个目标按剩余需求扣除匹配物资，分批进度会保留；实体条件以接待员为目标。
+此层级的 `client_visible` 默认为 `true`，不能设为 `false`。默认章节为 `isekaiexpansion:side_stories`，拒绝 `misc_picker_weight`、`misc_pools`、`story_order`。具名 `story_requirements`、原生前置任务、领取条件和完成冷却仍可使用。交付仅在接待员确认汇报的过程中授权，不要求手持或携带文书。每个目标按剩余需求扣除匹配物资，分批进度会保留；实体条件以接待员为目标。
 
 ### 告示板规则
 

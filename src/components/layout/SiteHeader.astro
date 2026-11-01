@@ -108,7 +108,10 @@ const socials = SOCIALS.filter((social) => social.primary);
 
 <div class="drawer" id="mobile-nav" data-mobile-nav>
   <div class="drawer__scrim" data-mobile-nav-close></div>
-  <div class="drawer__panel scroll-thin">
+  <div class="drawer__panel scroll-thin" role="dialog" aria-modal="true" aria-label={t('nav.menu')}>
+    <button type="button" class="drawer__close" data-mobile-nav-close>
+      {t('nav.close')} <Icon name="close" />
+    </button>
     <nav aria-label={t('nav.primary')}>
       <ul class="drawer__list" role="list">
         {
@@ -364,7 +367,7 @@ const socials = SOCIALS.filter((social) => social.primary);
     display: flex;
     flex-direction: column;
     gap: var(--space-lg);
-    padding: calc(var(--header-height) + var(--space-lg)) var(--space-lg) var(--space-xl);
+    padding: max(var(--space-md), env(safe-area-inset-top)) var(--space-lg) var(--space-xl);
     background: var(--c-surface);
     border-inline-start: 1px solid var(--c-line);
     box-shadow: var(--shadow-lg);
@@ -376,6 +379,16 @@ const socials = SOCIALS.filter((social) => social.primary);
 
   .drawer[data-open] .drawer__panel {
     transform: translateX(0);
+  }
+
+  .drawer__close {
+    display: inline-flex;
+    align-self: flex-end;
+    align-items: center;
+    gap: var(--space-xs);
+    min-block-size: 44px;
+    padding-inline: var(--space-sm);
+    color: var(--c-text);
   }
 
   .drawer__list {

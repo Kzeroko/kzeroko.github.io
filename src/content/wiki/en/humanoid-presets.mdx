@@ -3,7 +3,7 @@ title: "Humanoid presets"
 description: "The complete appearance format, player gallery presets and the shared unlock rules."
 category: data
 order: 100
-updated: 2026-10-14
+updated: 2026-10-18
 ---
 
 A player preset stores a reusable appearance that the character screen offers as a starting point. The same appearance fields and unlock rules are shared with the humanoid part catalogue. NPC characters and wardrobes are not data: each NPC declares its own in its class, as described in [NPC asset authoring](/en/dev/npc-assets/).
@@ -13,10 +13,42 @@ A player preset stores a reusable appearance that the character screen offers as
 | Path | Meaning |
 | --- | --- |
 | `data/<namespace>/humanoid_presets/<path>.json` | Player gallery preset `<namespace>:<path>`. |
+| `config/isekaiseries/humanoid_presets/` | Local player exports on the client computer. |
 
-These are server data-pack resources. Models and textures are separate client resources. A file is a complete definition, not a patch to another preset.
+Gallery entries are server data-pack resources. Local exports do not join the gallery automatically. Models and textures are separate client resources. A file is a complete definition, not a patch to another preset.
 
 Titles use `humanoid_preset.<namespace>.<path>` and descriptions add `.desc`. Slashes in preset paths become dots.
+
+### Import and export in game
+
+The character editor has **Import** and **Export** buttons before Undo. Export captures the current preview, including edits you have not confirmed. The status screen exports your saved character: click its player model 4 times within 2 seconds to open the same confirmation dossier. Opening the dossier does not write a file; choose Export to save it.
+
+Each export creates a unique `.zip` bundle in `config/isekaiseries/humanoid_presets/` inside the active game instance. Existing files are never overwritten. Windows opens Explorer with the new file selected; other systems keep the result in the dossier. If Explorer cannot start, the file is still saved and its path remains visible. The bundle includes every referenced painted overlay, stored once even when several parts share it. If paint is unavailable or exceeds its storage limit, export reports the problem without creating an incomplete bundle; wait for character textures to load and retry.
+
+To import, choose **Import → Choose ZIP**, select the exported bundle and open it. The chooser starts in the active instance's preset folder; you can browse elsewhere. Select the ZIP itself without extracting it. A file-chooser failure has its own message, separate from an unreadable bundle. The player importer accepts only the current ZIP format; raw JSON files are for data-pack authoring and developer commands.
+
+Import applies the character and its paint as one undoable preview edit, including name and age where the current screen permits them. Origin, class and profession choices are never imported. Only the current editing scope changes, unavailable catalogue parts are sanitised and the server validates the final submission. The server's parts and unlock rules still apply. Imports do not mark creation or identity choices complete. Bundles reference existing part models and base textures; those resources must be installed separately.
+
+### Local bundle format
+
+| Archive entry | Contents |
+| --- | --- |
+| `meta.json` | Required version, label, creation time and slot-to-paint bindings described below. |
+| `preset.json` | Required appearance object using the profile fields below, without gallery metadata (`sort`, `tags`, `unlock`). |
+| `paint/<id>.ispt` | One required binary payload per unique paint ID in the metadata; absent when nothing is painted. |
+
+| Metadata field | Type | Required / limits | Meaning |
+| --- | --- | --- | --- |
+| `format` | `string` | Required, `isekaiexpansion:humanoid_preset` | Identifies the bundle schema. Other values reject the import. |
+| `version` | `integer` | Required, `1` | Only the current schema is accepted. |
+| `name` | `string` | Required, at most 80 UTF-16 units | File label; export trims and limits it. Does not rename the character. |
+| `created_at` | `string` | Required, UTC instant | Export timestamp in ISO-8601 form. Invalid timestamps reject the import. |
+| `paints` | `object` | Required, `{}` when unpainted | Assigns a painted overlay to each listed part slot. |
+| `paints.<slot>` | `string` | Existing nonempty profile slot; 32 lowercase hexadecimal characters | Content ID matching `paint/<id>.ispt`; unknown slots, missing payloads or mismatched IDs reject the import. |
+
+The archive and its total expanded content are limited to 4 MiB. Each JSON entry is limited to 64 KiB and 16 nested containers; each paint payload is limited to 96 KiB and dimensions of 1–256 pixels. Only the entries above and an optional empty `paint/` directory are accepted. Entry count is bounded by the part-slot count plus 3. Duplicate entries, unexpected paths, damaged ZIP checksums, duplicate JSON keys, malformed UTF-8, unknown profile or metadata root fields, unsupported versions and unreferenced paint reject the import. All entries and paint content IDs are validated before cache installation or preview changes. The archive is never extracted into the game folder.
+
+The gallery schema below remains the format for data-pack resources. Local bundles use its appearance fields in `preset.json` and keep paint bindings in `meta.json`.
 
 ## Minimal example
 
@@ -55,7 +87,7 @@ A player gallery entry at `data/example/humanoid_presets/simple.json`, using bun
 | `tags` | `array<string>` | `[]` | Trimmed lowercase, empty entries removed and duplicates collapsed. Keep player-preset tags within 48 characters for network sync. |
 | `unlock` | `object` | `always` | Rule metadata in the format below; currently not enforced by the preset gallery. An unknown `type` rejects the preset. |
 
-A preset can load as an empty object, but it then contains the default profile with no explicit parts. Applying the whole preset replaces build, face, palette and parts, changes gender, and preserves the player's age, character name and origin. Applying selected part kinds overlays only those slots; body selection also copies build, face selection copies face, and **every partial application copies the entire palette**.
+A gallery preset can load as an empty object, but it then contains the default profile with no explicit parts. Applying the whole preset replaces build, face, palette and parts, changes gender, and preserves the player's age, character name and origin. Applying selected part kinds overlays only those slots; body selection also copies build, face selection copies face, and **every partial application copies the entire palette**.
 
 ### Body shape
 
@@ -157,7 +189,7 @@ The current preset gallery does not evaluate a preset's `unlock` rule: all loade
 
 ## Validation
 
-Unknown keys are ignored. A malformed field that throws during conversion rejects the entire preset; this includes an unknown `unlock.type` and a `preset_name` with invalid syntax. The loader logs that file and replaces the gallery with the successful files; a failed definition does not retain its previous version. Missing optional fields use the defaults above. Identifier syntax is checked separately from whether the referenced content exists.
+The data-pack loader ignores unknown keys. A malformed field that throws during conversion rejects the entire preset; this includes an unknown `unlock.type` and a `preset_name` with invalid syntax. The loader logs that file and replaces the gallery with the successful files; a failed definition does not retain its previous version. Missing optional fields use the defaults above. Identifier syntax is checked separately from whether the referenced content exists.
 
 Tags longer than 48 characters and unlock nodes longer than 64 characters can load but exceed their network writers. These bounds are not enforced by the JSON loader.
 
