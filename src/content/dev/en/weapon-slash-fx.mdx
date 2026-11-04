@@ -3,7 +3,7 @@ title: "Weapon slash FX"
 description: "Better Combat attack ribbons, complete resource-pack profiles, geometry, materials and client events."
 category: client
 order: 155
-updated: 2026-09-26
+updated: 2026-11-04
 ---
 
 Weapon slash FX builds a two-pass ribbon from the rendered weapon's motion. It observes Better Combat attack animations on players and mobs, classifies each attack, and draws only eligible slashes; the start event remains available even when the built-in ribbon is disabled.
@@ -22,7 +22,7 @@ Each animation start resolves the attacked hand's stack, Better Combat category,
 
 Starting an attack stops old collection for that entity, leaving its existing samples to fade. A ribbon requires a matched profile, kind `SLASH`, a non-excluded weapon, an enabled player/mob and a positive duration. The effective collection end must exceed the start. If the animation enables both `leftItem` and `rightItem`, the attack is not `TWO_HANDED`, and both held weapons have non-two-handed Better Combat attributes, each hand resolves its own profile and exclusion.
 
-World-render start captures the inverse view and camera; after entities it draws world ribbons, and render end closes that capture window. First-person hand ribbons use their own pass and direct main target; Player Animator's first-person player-model pass is distinguished from ordinary third-person rendering. Iris shadow passes are ignored. Join, disconnect and world change clear trails; disabling both entity groups clears the system.
+The renderer captures the inverse view and camera at the start of the world pass. It draws world ribbons after sky, water and shader composition. Solid blocks occlude the ribbon, while a water surface can sit in front of it. Fabulous graphics reuse the scene depth kept for particles. Other modes copy opaque depth on the GPU before translucent terrain draws, only when a world ribbon has enough samples to render. Vanilla hand ribbons draw at the end of the hand pass. When Iris renders hands inside the world pass, their ribbons draw once after composition with the captured hand projection and model-view. Player Animator’s first-person player model uses the world projection. Iris shadow passes are ignored. Join, disconnect and world change clear trails; disabling both entity groups clears the system.
 
 Capture respects the profile and local perspective flags and the smaller configured/profile distance. Humanoid morph render proxies resolve back to their host. World samples are stored relative to the moving entity anchor, so the retained ribbon moves with that entity rather than remaining behind in world space.
 
@@ -157,7 +157,7 @@ Hex colour accepts 6 RGB or 8 RGBA digits, optionally prefixed with `#`; RGB imp
 
 U runs from 0 at the visible tail to 1 at the live head, using cumulative swept distance divided by total visible distance. V is 0 at the pass's inner boundary and 1 at the weapon-tip boundary before flips. Scroll uses world time plus tick delta modulo 10000 ticks (500 seconds), multiplied by the per-tick scroll value. Author transparent regions in the PNG alpha channel; black RGB with opaque alpha is not a transparent mask.
 
-Final vertex alpha combines colour alpha, material opacity, smooth lifetime fade and local opacity percentage. Satin multiplies sampled RGBA by vertex colour and `ColorModulator`, discarding alpha below 0.003. Sheet and edge both disable culling. With an active Iris shader pack, even `shader: satin` takes the entity-format fallback, using full-bright light and camera-facing normals. This fallback routes through the item-entity target; the Satin world pass uses the translucent target. Texture filtering, depth test and depth write follow each material.
+Final vertex alpha combines colour alpha, material opacity, lifetime fade, local opacity and water attenuation. Water behind the blade leaves the ribbon at its authored strength. Between the camera and the blade, the first 1.5 blocks of water gradually reduce the sheet to 45% of its dry opacity and the cutting edge to 72%. Up to six sightlines sample the inner and outer ribbon at the tail, middle and head. Opacity interpolates between them as the swing crosses the waterline. Satin multiplies sampled RGBA by vertex colour and `ColorModulator`, discarding alpha below 0.003. Sheet and edge both disable culling. With an active Iris shader pack, even `shader: satin` takes the entity-format fallback, using full-bright light and camera-facing normals. Both paths draw into the finished scene colour. Texture filtering, depth test and depth write follow each material.
 
 ### Bundled profiles
 

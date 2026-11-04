@@ -3,7 +3,7 @@ title: "金属加工配方数据"
 description: "实体部件锻造的材料数量、像素轮廓与温度区间。"
 category: data
 order: 184
-updated: 2026-11-01
+updated: 2026-11-03
 ---
 
 部件配方描述从整块坯料中敲出的轮廓。金属的温区、升降温速度与韧性由材料文件统一定义。
@@ -48,7 +48,7 @@ updated: 2026-11-01
 | `result.item` | `identifier` | required | 已注册产物。 |
 | `result.count` | `integer` | 1; exactly 1 | 金属加工每次生成一件工件。 |
 | `result.set_nbt` | `string or object` | absent | 可选 SNBT/JSON 复合标签；无效 SNBT 拒绝。 |
-| `texture` | `identifier` | required | 客户端纹理，包含 textures/ 与 .png；纹理缺失不会拒绝服务端数据。 |
+| `texture` | `identifier` | required | 部件原图，路径包含 textures/ 与 .png。磨砺完成后按产物颜色显示。纹理缺失时服务端仍可加载配方。 |
 | `pixels` | `array<string>` | 必填，1–32 行与列 | 等宽矩形行。# 为部件像素，. 为余料。至少包含一个 #。 |
 | `material` | `identifier` | 必填 | 共用材料 ID。 |
 
@@ -64,7 +64,13 @@ updated: 2026-11-01
     "gold": 1446,
     "melting": 1538
   },
-  "heating_per_second": 179.08,
+  "heat_treatment": {
+    "quench_min": 800,
+    "quench_max": 880,
+    "temper_min": 190,
+    "temper_max": 240
+  },
+  "heating_per_second": 111.92,
   "cooling_per_second": 3.23,
   "toughness": 1.05,
   "palette": [
@@ -81,20 +87,25 @@ updated: 2026-11-01
 | --- | --- | --- | --- |
 | `base_color` | `string` | `ffffff` | 未加热坯料与部件预览使用的六位 RGB 色值。 |
 | `temperatures` | `object` | 必填 | 递增的温度，单位为 °C。 |
-| `temperatures.faint_red` | `integer` | 必填 | 大于 60，为微红温度及回火保持温度。 |
+| `temperatures.faint_red` | `integer` | 必填 | 大于 60，为锻打色阶的微红起点。 |
 | `temperatures.red` | `integer` | 必填 | 通红温度，即最低锻打温度。 |
 | `temperatures.wheat` | `integer` | 必填 | 麦色最佳锻温，也是火晶的目标。 |
 | `temperatures.gold` | `integer` | 必填 | 接近熔点的金黄色。 |
 | `temperatures.melting` | `integer` | 必填 | 最高 10000。在熔点停留会产生缺陷。 |
-| `heating_per_second` | `number` | 必填 | 炉内每秒升温 1–3000 °C。 |
+| `heat_treatment` | `object or null` | 必填 | 用对象分别指定淬火和回火温区（°C）。无需淬硬、冷却后直接磨砺的材料填 `null`。 |
+| `heat_treatment.quench_min` | `integer` | 对象内必填 | 有效淬火的最低入水温度，须高于回火温区。 |
+| `heat_treatment.quench_max` | `integer` | 对象内必填 | 有效淬火的最高入水温度，须高于下限、低于熔点。 |
+| `heat_treatment.temper_min` | `integer` | 对象内必填 | 回火保温下限，须高于 60 °C。 |
+| `heat_treatment.temper_max` | `integer` | 对象内必填 | 回火保温上限，须高于下限，同时低于通红温度和淬火温区。 |
+| `heating_per_second` | `number` | 必填 | 基础炉速为 1–3000 °C/秒。锻炉会控制淬火和回火的目标温度，越过麦色后也会放缓升温。 |
 | `cooling_per_second` | `number` | 必填 | 每秒降温 0.1–100 °C，小于升温速率。 |
 | `toughness` | `number` | 必填 | 0.5–3。越坚韧，锤击半径越小。 |
-| `mask` | `identifier` | `isekaiexpansion:textures/artisan/metal_heat.png` | 按色表着色的灰阶纹理。 |
+| `mask` | `identifier` | `isekaiexpansion:textures/artisan/metal_heat.png` | 磨砺完成前整块坯料共用的不透明灰阶表面。冷态取 `base_color` 着色，升温和冷却时均沿用相同蒙版与 UV。 |
 | `palette` | `array<string>` | 983f41, fa4930, ffda9c, ffb526 | 从微红至金黄依序填写四个六位 RGB 色值。 |
 
 ## 校验
 
-材料文件无效会导致重载失败。缺少材料文件时，锻炉里无法选择对应部件。轮廓无效会拒绝该配方，空标签无法匹配装料。锻炉限装 8 个材料，格式最多允许 64 个。淬火下限是通红与麦色的中点，上限是麦色与金黄的中点，均向下取整。
+材料文件无效会导致重载失败。缺少材料文件时，锻炉里无法选择对应部件。轮廓无效会拒绝该配方，空标签无法匹配装料。锻炉限装 8 个材料，格式最多允许 64 个。淬火与回火温区均包含上下限。缺少热处理字段或温区无效会拒绝本次材料重载。
 
 ## 重载
 

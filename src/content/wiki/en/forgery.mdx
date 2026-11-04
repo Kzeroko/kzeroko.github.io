@@ -3,7 +3,7 @@ title: "Forgery"
 description: "Shape hot components, finish their material and assemble equipment while retaining smithing-stone upgrades and scrapping."
 category: crafting
 order: 10
-updated: 2026-11-01
+updated: 2026-11-03
 ---
 
 Forge individual components from their material, then assemble equipment on the Forgery Anvil. Work stays in the world or in its portable workpiece: cuts, heat and defects remain when you change stations.
@@ -16,7 +16,7 @@ The weaponsmith stocks the crucible forge, anvil, quench trough, honing wheel, t
 | --- | --- |
 | Clean shaped component | Starts at 0.8 before honing. |
 | Quenched and tempered component | +0.1 quality. |
-| Clean honing pass | +0.025 quality, at most 4 passes. |
+| Clean honing pass | +0.025 quality on hardenable materials or +0.05 on direct-honed materials, up to 4 passes. |
 | Process defect | −0.15 quality; 3 defects ruin the workpiece. |
 | Completed assembly | Component-count-weighted quality; unmarked materials contribute 0.8. |
 
@@ -24,9 +24,9 @@ The weaponsmith stocks the crucible forge, anvil, quench trough, honing wheel, t
 
 1. Load material into a Crucible Forge. Sneak-use with an empty hand to open the pattern folio. Search compatible parts, inspect their material and heat requirements, then confirm a pattern. The translucent preview shows that selection in the same orientation as the workpiece. Add coal or charcoal to consume its material charge and light the forge.
 2. Watch the metal pass from its natural colour through faint red, red, wheat and gold. Red is workable. Wheat gives the widest cut for that material. Gold warns that the melting point is close. Use Smithing Tongs to move metal above 60 °C.
-3. Place the rectangular billet on an empty, unbound anvil. With a forging hammer in hand, aim at the anvil within 3.5 blocks. Remaining stock pulses gently. The brighter patch shows the excess within one circular blow. A misplaced strike preserves both the silhouette and its quality. Right-click the top with your hammer or an empty hand to rotate the piece.
-4. Temperature falls slowly in air. Iron takes about 6.5 seconds of heating to reach wheat and stays workable for about 100 seconds after leaving the fire at that temperature. Other metals have their own rates. Taking a piece out of the fire stops active heating. Leaving it at its melting point adds defects.
-5. Fit an Ember Crystal or Rime Crystal by using it on the anvil. Installing the crystal or placing a piece starts a 40-tick (2-second) pulse if needed. Ember aims for wheat, rime for 20 °C. Each useful pulse costs 1 of 48 charges in survival. Tap the side empty-handed to repeat. Swap by using the other crystal, or sneak-use with an empty hand after removing the workpiece to recover the installed one.
+3. Place the rectangular billet on an empty, unbound anvil. With a forging hammer in hand, aim at the anvil within 3.5 blocks. At working heat, remaining stock pulses gently. On a cold billet only the aimed patch is highlighted. The brighter patch shows the excess within one circular blow. A misplaced strike preserves both the silhouette and its quality. Right-click the top with your hammer or an empty hand to rotate the piece.
+4. Cold iron reaches wheat heat in 10.5 seconds. Listen for the chime and lift the billet with tongs. With fuel, the forge holds this ideal shaping temperature for 5 seconds, then takes at least 8 seconds to reach the gold warning and at least 6 more to reach melting. Iron lifted at wheat stays workable in air for about 100 seconds. The pattern book gives the warm-up time for each material.
+5. Fit an Ember Crystal or Rime Crystal to the anvil. Ember heats untreated stock towards wheat at twice its base forge rate. A cold iron billet takes 105 ticks (5.25 seconds). Rime cools to 20 °C in 40 ticks (2 seconds). Each effective pulse costs 1 of 48 charges in survival. Tap the side empty-handed to repeat. Swap by using the other crystal, or sneak-use with an empty hand after removing the workpiece to recover the installed one.
 6. Carry the cold, shaped workpiece to the Treadle Honing Wheel. It needs 2 clean passes to become a finished part. Quenched work must first be tempered. At 3 process defects the piece becomes Metal Scale.
 
 Craft either crystal with an amethyst shard. Rime also needs blue ice and a snowball. Ember takes blaze powder and magma cream. Both recipes are shapeless. Jade and workpiece tooltips show the temperature and current stage.
@@ -39,15 +39,17 @@ Use the barrel on a compatible alchemy crucible, Quench Trough or Tanning Vat to
 
 ## Quench, temper and hone
 
-Quenching is optional. Insert the shaped metal while it is inside its material’s quench window. The trough lowers the point into the water and leaves the grip above it, regardless of the last turn on the anvil. The metal cools progressively to 60 °C. Iron takes 57 ticks (2.85 seconds). Inserting hot metal spends 1 water use. Pulling it out early preserves its current temperature and earns no hardening bonus. A complete, correctly timed immersion requires tempering. Immersing an unfinished shape or entering outside the window adds a defect on contact.
+Finish shaping the iron part, then return it to a lit Crucible Forge. The forge holds it at 840 °C, ready for its 800–880 °C quench window. Use tongs to put it into a filled Quench Trough once. Contact spends 1 water use. Leave the piece in the bath for 57 ticks (2.85 seconds). When it chimes, lift the hardened piece. Picking up early shows the same immersion’s progress. An unfinished piece or an entry outside its window only cools and takes a defect.
 
-Return a quenched piece to the lit forge. Its low draft holds the material at its faint-red point while tempering; 100 ticks (5 seconds) at sufficient heat complete tempering and sound a chime. Retrieve promptly: a tempered piece resumes ordinary heating if left in the fire.
+Return the hardened piece to the lit forge. Forge iron needs 190–240 °C and steel needs 180–220 °C. The low draft aims for the middle of the material's band. Keep the piece in range under power for 100 uninterrupted ticks (5 seconds). The forge shows the hold progress. After the chime, check for **Tempered** on the piece or tongs. After tempering, you can air-cool the part or dip it to speed cooling. A Rime Crystal can also cool it for the wheel. The wheel accepts a shaped, tempered piece at 60 °C or below. The part then cools for honing, even if fuel remains. Hammering belongs to shaping.
+
+Copper, brass and other materials marked for direct honing can cool in air. A water dip speeds cooling and spends 1 water use. These parts earn their full workmanship through honing.
 
 Stand within 1.5 blocks of the treadle and right-click with an empty hand to start the wheel. Only the operator can handle the mounted work while the treadle turns. Leaving stops it and frees it for the next smith. Listen for the treadle click, then use again as the brass tooth reaches the pointer. Ticks 14–25 of each 40-tick turn accept a clean pass. A missed pass adds a defect. You can attempt once per revolution. At 2 clean passes, lift the finished part with tongs or sneak-use empty-handed. Staying for 3 or 4 passes improves the finish.
 
 ## Assemble the equipment
 
-Reveal and bind the required blueprint, then insert the current assembly stage's components in order with exact counts. Strike with a forging hammer: the bundled hammer supplies 20 work, or 30 with Hundredfold Hammering. Completed stages consume their inputs. Collect the final item with an empty hand; the blueprint stays bound for the next batch.
+Reveal and bind the required blueprint, then insert the current assembly stage's components in order with exact counts. Each strike with the default forging hammer adds 14 work. Hundredfold Hammering raises that to 21. Completed stages consume their inputs. Collect the final item with an empty hand. The blueprint stays bound for the next batch.
 
 Two smiths can share the hammer work. Changing the current stage’s materials clears that stage’s unfinished strikes. Once the stage has enough work, further blows cannot change its originality. If two players open the same crucible pattern book, the first accepted choice stands. Reopen the book to choose again.
 

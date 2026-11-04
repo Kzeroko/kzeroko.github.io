@@ -3,7 +3,7 @@ title: "Blueprint and knowledge data"
 description: "Evidence sources, discovery requirements, display metadata and mandatory blacksmith terms."
 category: data
 order: 70
-updated: 2026-11-01
+updated: 2026-11-02
 ---
 
 A knowledge file defines consumable evidence; a blueprint combines knowledge requirements with a forgery recipe and commission terms. Research belongs to each blueprint item, so pack changes are applied to its saved progress when it is normalised.
@@ -19,43 +19,44 @@ Higher-priority packs replace the same resource path. No field merge occurs. Dif
 
 ## Minimal example
 
-A minimal knowledge definition at `data/example/knowledge/metal.json`:
+A minimal knowledge definition at `data/example/knowledge/rubbing.json`:
 
 ```json
 {
   "sources": [
     {
       "ingredient": {
-        "item": "minecraft:iron_ingot"
+        "item": "minecraft:charcoal"
       },
-      "insight": 4
+      "xp_per_item": 2,
+      "insight": 2
     }
   ]
 }
 ```
 
-This minimal form loads but needs translation entries for its generated title and description. The next file is a trimmed version of the bundled diamond-sword blueprint; save it at `data/isekaiexpansion/blueprints/diamond_sword.json` to override that blueprint. Its knowledge IDs already exist in bundled data.
+The following example overrides the bundled lantern plan at `data/isekaiexpansion/blueprints/lamplighter_lantern.json`. Both studies ship with the mod.
 
 ```json
 {
-  "recipe": "isekaiexpansion:artisan/assembly/diamond_sword",
+  "recipe": "isekaiexpansion:artisan/assembly/lamplighter_lantern",
   "discovery": {
-    "item": "minecraft:diamond_sword"
+    "item": "minecraft:torch"
   },
   "requirements": [
     {
-      "knowledge": "isekaiexpansion:metallurgy",
-      "amount": 24
+      "knowledge": "isekaiexpansion:goldsmith_fold",
+      "amount": 2
     },
     {
-      "knowledge": "isekaiexpansion:weaponcraft",
-      "amount": 12
+      "knowledge": "isekaiexpansion:balance_point",
+      "amount": 2
     }
   ],
   "blacksmith": {
-    "work_days": 3,
-    "daily_work_hours": 4,
-    "cost": 24000
+    "work_days": 2,
+    "daily_work_hours": 2,
+    "cost": 650
   }
 }
 ```
@@ -63,6 +64,8 @@ This minimal form loads but needs translation entries for its generated title an
 ## Fields
 
 ### Knowledge definition
+
+Supply `knowledge.<namespace>.<path>.note` in the resource pack to give a study its own handwritten observation. If the key has no translation, the journal copies the translated `description_key` instead.
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
@@ -75,6 +78,7 @@ This minimal form loads but needs translation entries for its generated title an
 | `sources[].ingredient.item` | `item id` | required for item form | Exact evidence item, as in the bundled sources. |
 | `sources[].ingredient.tag` | `tag id` | `absent` | Alternative tag form; omit the leading # inside this ingredient object. |
 | `sources[].consume` | `integer` | `1` | Positive count required in a single main-inventory stack; consumed per transcription outside creative mode. |
+| `sources[].xp_per_item` | `integer` | required | Positive raw XP per item. Each study charges `consume × xp_per_item`. The product must fit a signed 32-bit integer. |
 | `sources[].insight` | `integer` | required | Positive insight per transcription, clamped to remaining progress after consumption. |
 
 ### Blueprint definition
@@ -85,7 +89,6 @@ This minimal form loads but needs translation entries for its generated title an
 | `discovery` | `ingredient` | required | Reference item predicate for the opposite hand. |
 | `discovery.item` | `item id` | required for item form | Exact reference item. |
 | `discovery.tag` | `tag id` | `absent` | Alternative reference tag without leading #. |
-| `discovery_consume` | `integer` | `1` | Positive count required in that hand; creative mode still needs it but does not consume it. |
 | `requirements` | `array<object>` | required | Knowledge requirements. Empty is accepted and becomes revealed on server normalisation. Keep knowledge IDs unique. |
 | `requirements[].knowledge` | `identifier` | required | Must exist in the successfully loaded knowledge catalogue. |
 | `requirements[].amount` | `integer` | required | Positive required insight. |
@@ -96,7 +99,7 @@ This minimal form loads but needs translation entries for its generated title an
 | `type` | `enum(EMPTY, UNKNOWN, WEAPON, ARMOR, TRINKET)` | `unknown` | Case-insensitive display type; whitespace is not trimmed. Does not choose the recipe implementation. |
 | `complexity` | `integer` | `1` | Display complexity, 1–5; does not calculate commission time. |
 | `decor` | `integer` | `0` | Display decoration index, 0–7. |
-| `creative_visible` | `boolean` | `true` | Include a bound unidentified variant in the creative catalogue. |
+| `creative_visible` | `boolean` | `true` | Include a named, revealed variant in the creative catalogue. |
 | `required_mods` | `array<string>` | `[]` | Blueprint only: every mod must be loaded; otherwise skip this file before parsing its other fields. |
 | `name_key` | `string` | `blueprint.<namespace>.<path>.name` | Revealed title; path slashes become dots. |
 | `description_key` | `string` | `blueprint.<namespace>.<path>.description` | Revealed description. |
@@ -117,7 +120,7 @@ Malformed or empty files, missing required keys, bad identifiers, invalid type n
 
 Unknown keys are ignored. Blueprint `required_mods` is a bespoke gate; the loader does not evaluate `fabric:load_conditions`. A knowledge file has no required-mod gate. A missing recipe is not a load-time error, but prevents commission quotes and usable forging.
 
-The blacksmith fields use exact integer parsing: strings, fractions, overflow and nonpositive cost are rejected. Other integer fields use the normal JSON integer reader; author them as integers. A missing/empty requirements array differs: missing fails, empty reveals on normalisation. Repeated knowledge IDs are not rejected, but differing required amounts can make completion unreachable because progress shares one key; use each ID once.
+The blacksmith fields and `xp_per_item` require exact integers. Strings, fractions, overflow and nonpositive cost are rejected. Other integer fields use the normal JSON integer reader; author them as integers. A missing/empty requirements array differs: missing fails, empty reveals on normalisation. Repeated knowledge IDs are not rejected, but differing required amounts can make completion unreachable because progress shares one key; use each ID once.
 
 Hex colour parsing strips an optional leading `#`. Invalid hexadecimal text fails the knowledge file. Numeric colours force opaque alpha; use an 8-digit ARGB string when transparency matters.
 

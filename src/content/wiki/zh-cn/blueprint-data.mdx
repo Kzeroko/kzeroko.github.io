@@ -3,7 +3,7 @@ title: "蓝图与知识数据"
 description: "证据来源、发现条件、显示元数据与必填的铁匠委托条款。"
 category: data
 order: 70
-updated: 2026-11-01
+updated: 2026-11-02
 ---
 
 知识文件定义可消耗的证据；蓝图组合知识要求、锻造配方及委托条款。研究进度属于每件蓝图物品，规范化时按当前数据包要求调整存档进度。
@@ -19,43 +19,44 @@ updated: 2026-11-01
 
 ## 最小示例
 
-最小知识定义，保存为 `data/example/knowledge/metal.json`：
+最小知识定义，保存为 `data/example/knowledge/rubbing.json`：
 
 ```json
 {
   "sources": [
     {
       "ingredient": {
-        "item": "minecraft:iron_ingot"
+        "item": "minecraft:charcoal"
       },
-      "insight": 4
+      "xp_per_item": 2,
+      "insight": 2
     }
   ]
 }
 ```
 
-这个最小格式可以加载，但生成的标题与描述仍需要翻译条目。下例是自带钻石剑蓝图的精简版，保存到 `data/isekaiexpansion/blueprints/diamond_sword.json` 可覆盖该蓝图。引用的知识 ID 已由自带数据提供。
+下例可覆盖模组自带的灯笼图纸，路径为 `data/isekaiexpansion/blueprints/lamplighter_lantern.json`。引用的两个研究项目均随模组提供。
 
 ```json
 {
-  "recipe": "isekaiexpansion:artisan/assembly/diamond_sword",
+  "recipe": "isekaiexpansion:artisan/assembly/lamplighter_lantern",
   "discovery": {
-    "item": "minecraft:diamond_sword"
+    "item": "minecraft:torch"
   },
   "requirements": [
     {
-      "knowledge": "isekaiexpansion:metallurgy",
-      "amount": 24
+      "knowledge": "isekaiexpansion:goldsmith_fold",
+      "amount": 2
     },
     {
-      "knowledge": "isekaiexpansion:weaponcraft",
-      "amount": 12
+      "knowledge": "isekaiexpansion:balance_point",
+      "amount": 2
     }
   ],
   "blacksmith": {
-    "work_days": 3,
-    "daily_work_hours": 4,
-    "cost": 24000
+    "work_days": 2,
+    "daily_work_hours": 2,
+    "cost": 650
   }
 }
 ```
@@ -63,6 +64,8 @@ updated: 2026-11-01
 ## 字段
 
 ### 知识定义
+
+资源包可用 `knowledge.<namespace>.<path>.note` 为每项研究提供一段手写札记。若该键没有译文，手记就抄录 `description_key` 对应的文字。
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
@@ -75,6 +78,7 @@ updated: 2026-11-01
 | `sources[].ingredient.item` | `item id` | 必填（物品形式） | 精确匹配的证据物品，与自带来源格式一致。 |
 | `sources[].ingredient.tag` | `tag id` | `absent` | 可改用标签形式；材料对象中的标签 ID 不带 #。 |
 | `sources[].consume` | `integer` | `1` | 单个主物品栏物品堆所需的正整数数量；非创造模式每次抄录消耗。 |
+| `sources[].xp_per_item` | `integer` | 必填 | 每件试样所需的原版经验点数，须为正整数。每次誊录扣除 `consume × xp_per_item`，乘积须在 32 位有符号整数范围内。 |
 | `sources[].insight` | `integer` | 必填 | 每次抄录的正整数领悟量；消耗材料后，按剩余进度截断。 |
 
 ### 蓝图定义
@@ -85,7 +89,6 @@ updated: 2026-11-01
 | `discovery` | `ingredient` | 必填 | 另一只手中参考物品的材料条件。 |
 | `discovery.item` | `item id` | 必填（物品形式） | 精确匹配的参考物品。 |
 | `discovery.tag` | `tag id` | `absent` | 可改用不带 # 的参考标签。 |
-| `discovery_consume` | `integer` | `1` | 该手中所需正整数数量；创造模式仍须满足数量，但不消耗。 |
 | `requirements` | `array<object>` | 必填 | 知识要求；允许空数组，服务端规范化时会立即揭示。知识 ID 应保持唯一。 |
 | `requirements[].knowledge` | `identifier` | 必填 | 必须存在于本次成功加载的知识目录。 |
 | `requirements[].amount` | `integer` | 必填 | 正整数所需领悟量。 |
@@ -96,7 +99,7 @@ updated: 2026-11-01
 | `type` | `enum(EMPTY, UNKNOWN, WEAPON, ARMOR, TRINKET)` | `unknown` | 不区分大小写的显示类型，不去除首尾空格；不决定配方实现。 |
 | `complexity` | `integer` | `1` | 显示复杂度，1–5；不用于计算委托耗时。 |
 | `decor` | `integer` | `0` | 显示装饰索引，0–7。 |
-| `creative_visible` | `boolean` | `true` | 在创造目录中加入已绑定的未鉴定变体。 |
+| `creative_visible` | `boolean` | `true` | 在创造目录中加入具名的已揭示变体。 |
 | `required_mods` | `array<string>` | `[]` | 仅蓝图：要求全部模组已加载，否则在解析其他字段前跳过文件。 |
 | `name_key` | `string` | `blueprint.<namespace>.<path>.name` | 揭示后的标题；路径斜杠变为点。 |
 | `description_key` | `string` | `blueprint.<namespace>.<path>.description` | 揭示后的描述。 |
@@ -117,7 +120,7 @@ updated: 2026-11-01
 
 未知键被忽略。蓝图的 `required_mods` 是专用条件；加载器不处理 `fabric:load_conditions`。知识文件没有模组前置条件。配方缺失不导致加载失败，但会阻止委托报价及有效锻造。
 
-铁匠字段使用精确整数解析，拒绝字符串、小数、溢出及非正价格。其他整数字段使用常规 JSON 整数读取器，应填写整数。requirements 缺失会失败，空数组则在规范化时直接揭示。重复知识 ID 不会被拒绝，但进度共用一个键，数量不同时可能无法完成；每个 ID 只填写一次。
+铁匠字段和 `xp_per_item` 使用精确整数解析，拒绝字符串、小数、溢出及非正价格。其他整数字段使用常规 JSON 整数读取器，应填写整数。requirements 缺失会失败，空数组则在规范化时直接揭示。重复知识 ID 不会被拒绝，但进度共用一个键，数量不同时可能无法完成；每个 ID 只填写一次。
 
 十六进制颜色允许开头的 `#`，非法文本导致知识文件失败。数字颜色强制不透明；需要透明度时使用 8 位 ARGB 字符串。
 

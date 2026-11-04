@@ -3,7 +3,7 @@ title: "Blueprint research and commissions"
 description: "Item-owned research, authoritative transcription, escrow persistence and attended villager labour."
 category: systems
 order: 50
-updated: 2026-10-31
+updated: 2026-11-02
 ---
 
 Research uses item NBT; blacksmith commissions use a server-wide escrow ledger. The research implementation under `item.blueprint` and the commission implementation under `internal.blacksmith` are implementation surfaces. The public villager integration facade is `api.blacksmith.BlacksmithAPI`.
@@ -46,9 +46,9 @@ Binding requires an unfinished anvil in `BLUEPRINT` mode, with neither a stored 
 
 `ResearchSystem.init()` registers the reload listener once. Data-pack content sync and successful reload send `BlueprintCatalogPacket`; server stop clears knowledge and blueprint registries. The catalogue contains display data for creative variants, not mutable research progress. The receive handler refreshes the creative group. `createCreative` creates revealed plans with distinct names; normalisation fills completed requirements for an already revealed plan.
 
-`BlueprintScreenPacket` carries a view of requirements, selected evidence, recipe steps and output. Recipe information is included even for unrevealed plans, so the UI's reveal state is not a secrecy boundary. Limits are 2048 catalogue entries, 32 requirements, 32 steps and 64 ingredients per step; keys use 256 characters and disciplines 64. Decode limits are not enforced by the JSON loader.
+`BlueprintScreenPacket` carries a view of requirements, selected evidence, XP cost, affordability, capped insight, recipe steps and output. Recipe information is included even for unrevealed plans, so the UI's reveal state is not a secrecy boundary. Limits are 2048 catalogue entries, 32 requirements, 32 steps and 64 ingredients per step; keys use 256 characters and disciplines 64. Decode limits are not enforced by the JSON loader.
 
-Both receiving handlers queue onto the Minecraft client executor. `ResearchScreenController` updates a matching active blueprint on the ModernUI thread instead of reopening it; a different blueprint creates a screen and plays its opening sound. Font order is ArchitectsDaughter, ZhiMangXing, then the selected ModernUI fallback families. Missing/broken custom fonts log and leave the remaining chain usable.
+Both receiving handlers queue onto the Minecraft client executor. `ResearchScreenController` updates a matching active blueprint on the ModernUI thread instead of reopening it; a different blueprint creates a screen and plays its opening sound. Journal headings and tabs use ArchitectsDaughter, ZhiMangXing and the selected ModernUI fallback families in that order. Costs and instructions use the UI font. Each leaf scrolls independently. An offer refresh preserves the ledger position. A confirmed gain appends the earned part of that study’s observation on the left leaf. The quill traces the character’s ordered pen-down strokes and lifts between them. The finished manuscript font uses the same paths. Characters outside the bundled stroke repertoire retain the active ModernUI fallback font and reveal along their measured advance. Completed studies receive a handwritten check beside their ledger entry. Reopening the item reconstructs the readable text from its saved insight. The active spread is rebuilt after ModernUI clears its image cache on resource reload.
 
 ### Commission persistence
 
@@ -78,7 +78,7 @@ Adding, removing, transferring, moving the tracked smith or advancing labour mar
 
 ### Labour and remote workshops
 
-`ForgeWorkProgress` accepts labour during `2000 <= timeOfDay % 24000 < 9000`, subject to the daily quota. `work` increments once for a distinct server tick. A later calendar day resets DailyWorked on the next actual work tick; a backwards day blocks work until the saved day is reached. Elapsed offline time and skipped days never generate labour.
+`ForgeWorkProgress` accepts labour during `2000 <= timeOfDay % 24000 < 9000`, subject to the daily quota. `work` increments once for a distinct server tick. Observing a later calendar day resets DailyWorked. Moving the clock backwards records the new day and retains the quota already spent. Elapsed offline time and skipped days never generate labour.
 
 `BlacksmithWorkTask` runs only for an eligible, alive, awake villager with AI, no conversation engagement or threat, and the matching claimed workstation. It temporarily owns the brain's exclusive `BLACKSMITH_WORK` activity. At the station it requires squared centre distance at most 4, vertical difference at most 1 and an unobstructed ray or a hit on the station. Otherwise it navigates at speed 0.5 with completion range 1, refreshing the walk request every 40 ticks (2 seconds). Work effects also run every 40 ticks; completion marks ready and notifies an online owner.
 
@@ -100,7 +100,7 @@ The lease refreshes the dimension idle timeout and follows the smith's recorded 
 
 Discovery tests the opposite hand; transcription searches main inventory by source order then slot order. Creative mode bypasses consumption, not matching. Transcription checks current hand, blueprint item, definition ID, requested knowledge membership, completion and evidence before mutation. The packet contains no unique stack token: another same-definition blueprint swapped into that hand can receive the operation. Repeated requests after completion consume nothing.
 
-Evidence is consumed before capped insight is added. Inventory dirtying and screen-handler content updates follow successful mutation, then a new snapshot is sent. A stored anvil review passes a supplied stack to the snapshot builder; transcription still resolves the player's held stack and cannot target an arbitrary stored anvil item.
+The server rebuilds the offer from the current item, count, raw XP cost, insight and field progress. A changed quote or insufficient spendable XP returns a fresh snapshot before any charge. A successful survival study spends the sample and XP before recording insight. Inventory dirtying and screen-handler content updates follow successful mutation, then a new snapshot is sent. A stored anvil review passes a supplied stack to the snapshot builder; transcription still resolves the player's held stack and cannot target an arbitrary stored anvil item.
 
 Run research and commission mutations on the server thread. These helpers do not lock or marshal arbitrary asynchronous callers. `TranscribeBlueprintKnowledgePacket.handle` invokes the service directly through the IsekaiCore packet framework; do not infer an extra executor hop from this handler.
 

@@ -3,7 +3,7 @@ title: "Naming API"
 description: "Immutable name catalogues, NPC context resolvers and translated player identities."
 category: api
 order: 115
-updated: 2026-10-28
+updated: 2026-11-02
 ---
 
 `NamingAPI` delegates to the naming runtime for server-side selection and NPC assignment. `ClientNamingAPI` exposes the independent client catalogue used by the creator. See [Character names](/en/wiki/character-names/) for player behaviour and [Name pool data](/en/wiki/name-pools/) for the content schema.
@@ -77,7 +77,7 @@ Name styles are `FEMALE`, `MALE`, `UNISEX` and `ANY`. A null query style becomes
 
 `DialogueNameProfile(role, trusted)` carries a role-only `Text` and a server-side trust decision. It copies the role on construction and access; `select(fullName)` returns a copy of the role when untrusted and the full name when trusted. Resolvers receive `(Entity, ServerPlayerEntity)`, run in registration order and return null to defer. Use this extension for third-party relationships or unique-character role labels; a role must not contain a hidden personal name.
 
-Without a resolver, `BaseNpcEntity.isTrust(viewer)` is the sole reveal gate. Ordinary entities use their entity-type label. Evelina uses the Magic Caster role; other unique NPCs use Traveler. Third-party entities without a trust resolver retain their type label. Ownership, a name tag and friendly status do not bypass Trust.
+Without a resolver, a trusted NPC shows its full name. Before Trust, Selene uses her public story title, Selene · The Azure Moon. Evelina appears as Magic Caster and Cecilia as Knight Commander. Other unique NPCs use Traveler. Ordinary entities use their entity-type label. Third-party entities without a trust resolver retain that label. Ownership, a name tag and friendly status do not bypass Trust.
 
 `DialogueNaming` registers the `isekaiexpansion:dialogue_name` session metadata as a `Text` payload through `writeText`/`readText`. It evaluates the current player and entity when either normal or parent dialogue opens. The client registers a Blabber speaker-name resolver (`DialogueClientAPI.setSpeakerName`) that reads this text locally, so both the speaker heading and `{name}` use it. The decision is a conversation-opening snapshot; reopening reevaluates trust. Entityless narrator sessions retain Blabber's speaker name. World nameplates and stored names are unaffected. Player forms of address use the separate rule below.
 

@@ -3,7 +3,7 @@ title: "NPC dialogue runtime and interaction menus"
 description: "Dialogue admission, route resolution, cached parent menus, gifts, relationship state and extension contracts."
 category: systems
 order: 120
-updated: 2026-10-29
+updated: 2026-11-02
 ---
 
 NPC conversations combine server-side admission and route selection with Blabber sessions. This reference covers the internal interaction hooks and transaction order; dialogue JSON and file lookup are documented separately.
@@ -121,7 +121,7 @@ Add a custom route to `isAdditionalMarriedAwareMenuRoute` if it should probe the
 
 ### Dialogue names
 
-The speaker heading and `{name}` token use the current player's Trust decision when the conversation opens. Before Trust, the label is a role/type; at Trust it is the full name. Parent and normal dialogue share this policy. Custom names and allegiance ownership do not bypass it. The [Naming API](/en/dev/naming/) supplies third-party role/trust resolvers and the translated metadata contract.
+Normal and parent dialogues resolve the speaker heading and `{name}` for the current player when the session opens. Before Trust, Selene uses her public story title and other NPCs use their role or type. Trusted NPCs show their full name. The [Naming API](/en/dev/naming/) describes the role and trust resolvers and the translated session metadata.
 
 ### Session metadata
 

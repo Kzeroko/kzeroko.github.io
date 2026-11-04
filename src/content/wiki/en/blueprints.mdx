@@ -3,7 +3,7 @@ title: "Blueprint research"
 description: "Discover a plan, transcribe evidence and carry its research into forging."
 category: crafting
 order: 20
-updated: 2026-11-01
+updated: 2026-11-02
 ---
 
 A blueprint stores its own discovery and research. Give the paper to another player, put it in a chest or save and reload: its recorded progress travels with the item.
@@ -22,24 +22,29 @@ Creative inventory provides the blank sheet and every visible blueprint as a nam
 
 ## Discover and transcribe
 
-1. Hold an empty `isekaiexpansion:blueprint` in one hand and a supported reference item in the other. Use the blueprint.
-2. Discovery consumes the definition's reference count and binds the sheet to that blueprint.
-3. Open the unidentified plan and choose an unfinished knowledge domain. Its evidence comes from the main inventory, including the hotbar.
-4. Transcribe. The server checks the currently held blueprint and evidence again, consumes the full source count and adds insight up to the domain's requirement.
-5. Complete every domain to reveal the plan. Use it normally to view the recipe, or sneak while using it to return to the research view.
+1. Craft a blank sheet from two pieces of paper, charcoal and string. Hold the sheet in one hand and a reference in the other, then use the sheet. You keep the reference.
+2. Open the draft. Each unfinished study lists the sample, the experience points needed and the insight you will gain. The number beside XP is measured in vanilla experience points.
+3. Select **Transcribe** to use the displayed sample and XP together. If the offer changes or you can no longer pay, the folio refreshes and you keep both.
+4. Finish every study to reveal the plan. Use the sheet to inspect its forge steps, or sneak-use to revisit your notes.
 
-Evidence sources have an authored priority: the first source with a sufficient stack wins, then the first matching main-inventory slot. The system does not combine partial stacks or search the offhand for evidence. It does not choose the most efficient source automatically.
+While the quill is moving, tap the left page to advance to the next writing or signing phase. Tap again to work through the entries you have already earned. Drag or use the wheel to scroll.
 
-**Creative mode** still requires matching reference items and evidence counts, but does not consume them. **A completed domain** consumes no further evidence. **A final transcription** still consumes the full source count even when only part of its insight is needed.
+While the quill is moving, tap the left page to advance to the next writing or signing phase. Tap again to work through the entries you have already earned. Drag or use the wheel to scroll.
 
-### KTM2 diamond-sword example
+The folio checks evidence sources in their listed order, then searches your main inventory and hotbar for one stack with the full count. The final trial still costs the displayed amount even if the field needs less insight. In creative mode you need the sample in hand or in your main inventory, but keep it and pay zero XP. The offhand is only checked for discovery when the sheet is in your main hand.
 
-| Requirement | Insight | Example evidence |
+### First workshop projects
+
+| Reference | Plan | What to try |
 | --- | --- | --- |
-| `isekaiexpansion:metallurgy` | 24 | Iron ingot: 4 per item. |
-| `isekaiexpansion:weaponcraft` | 12 | Flint: 2 per item; iron sword: 12 per item. |
+| Torch | Lamplighter’s Cage | Fold a paper strip for the cage and use a clay ball to balance the hanger. The two trials cost 5 XP in total. |
+| Redstone dust | Surveyor’s Compass | Mark the pivot with charcoal and prick sight holes in paper. |
+| Glass bottle | Dyer’s Cauldron | Lay out the rolled lip, test a seam with wax or slime and examine the heat marks. |
+| Barrel | Reinforced Cask Blueprint | Measure the hoops and test the seal. This plan requires Hearthfire and Epic Knights. |
 
-Discover this plan with a diamond sword. Evidence alternatives follow their configured priority, so an iron sword is not selected ahead of available flint. These are KTM2 pack values; a server data pack can change them.
+### Studying equipment in KTM2
+
+An equipment draft starts with the finished piece as a reference. For a diamond sword, trace the edge twice using charcoal or paper, find its balance with clay, then take a wax or clay impression of the crystal seat. A tanner’s hide offcuts work as stitch samples for armour. At the forge, keep flakes of metal scale to study the heat marks on advanced work.
 
 ## Using the plan at an anvil
 

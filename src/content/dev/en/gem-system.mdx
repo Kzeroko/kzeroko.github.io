@@ -3,7 +3,7 @@ title: "Gem runtime"
 description: "Snapshot loading, item state, the gem atelier session, proc routing and the public requirement query."
 category: systems
 order: 40
-updated: 2026-10-31
+updated: 2026-11-02
 ---
 
 Gem definitions are shared snapshots; rolls, sockets and curses are item state. Most implementation types live under `internal.gem`. The public query surface is `api.gem.GemRequirementAPI`; the similarly named `internal.gem.api` package contains implementation enums, not public facades.
@@ -96,7 +96,7 @@ Run `gradlew.bat -I tools/artisan/verify-runtime.gradle checkArtisanRuntime` for
 - **Action extension:** `GemConsumableActions.register` overwrites the function under an ID. Its built-in eligibility switch still rejects an unknown action path; add validation, eligibility and selection handling with the executor. An ordered branch is not a rollback transaction.
 - **Network boundary:** the packet encodes the full definition snapshot, including formulas and action NBT. Keep writer/reader changes paired; formula names and expressions have 64/512-character wire limits.
 
-`GemProcCooldownNbt` removes only proc cooldowns from comparison copies so cooldown updates do not look like equipment changes. Fabric item animation and Punchy hand-state hooks use it. The Punchy comparison also ignores durability and crossbow charge fields; it never edits the real stack.
+`GemProcCooldownNbt` excludes proc cooldowns from equipment comparisons so a cooldown update alone does not replay the equip animation. The Fabric item animation hook compares copies. Punchy 3.1a already copies and filters each tag, so its hand-state hook removes cooldowns from those copies just before Punchy compares them.
 
 ## Extending it
 

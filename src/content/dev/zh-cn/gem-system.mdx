@@ -3,7 +3,7 @@ title: "宝石运行时"
 description: "数据快照、物品状态、宝石工坊会话、触发路由与公开装备限制查询。"
 category: systems
 order: 40
-updated: 2026-10-31
+updated: 2026-11-02
 ---
 
 宝石定义是共享快照，随机词条、插槽和诅咒则属于物品状态。多数实现位于 `internal.gem`；公开查询入口为 `api.gem.GemRequirementAPI`。名称相近的 `internal.gem.api` 仅包含内部枚举，不是公开门面。
@@ -96,7 +96,7 @@ updated: 2026-10-31
 - **动作扩展：** `GemConsumableActions.register` 覆盖相同 ID 的执行函数，但内置适用性分支仍拒绝未知动作路径。需同步添加校验、适用性及选择处理。顺序执行的动作分支不是可回滚事务。
 - **网络边界：** 包含公式及动作 NBT 的完整定义快照会被编码。修改时保持读写对应；公式名／表达式有 64/512 字符传输限制。
 
-`GemProcCooldownNbt` 从比较副本中移除触发冷却，避免冷却更新被当作装备变化。Fabric 物品动画与 Punchy 手部状态钩子使用它。Punchy 比较还忽略耐久及弩装填字段；不会修改真实物品。
+`GemProcCooldownNbt` 在比较装备时排除宝石触发冷却，因此只更新冷却不会重播装备动画。Fabric 物品动画钩子比较的是副本。Punchy 3.1a 已经复制并过滤了两份物品标签，手部状态钩子会在 Punchy 比较前从这两份副本中移除冷却。
 
 ## 扩展方式
 

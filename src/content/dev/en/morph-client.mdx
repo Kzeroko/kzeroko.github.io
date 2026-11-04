@@ -3,7 +3,7 @@ title: "Morph client presentation and compatibility"
 description: "Pulse-driven model swaps, first-person arms, cameras, input, HUD, textures and client extension hooks."
 category: client
 order: 115
-updated: 2026-10-25
+updated: 2026-11-02
 ---
 
 Morph presentation is a client state machine layered over the server component. It coordinates the visible form with Particlize coverage while input, collision dimensions and native species simulation retain their own authority.
@@ -110,7 +110,7 @@ UI updates belong on ModernUI's UI thread; gameplay input sampling remains on th
 
 The bridge scopes sleeve visibility, arm poses and render buffers to the active draw. Biped draws restore prior visibility after completion or failure. `FirstPersonArmor.renderGeo` uses the current pass's buffers for GeckoLib's render lifecycle, while `poseGeoArm` attaches sleeve roots to the skin-arm pose. `GeoArmorSleeveGeometryMixin` filters cubes to the requested arm branches and permits traversal through their parents without changing shared bone visibility. The previous sleeve frame and Gecko pass are restored when the draw ends; morph bodies retain their equipment policy.
 
-`PunchyArmorSleeveMixin` wraps Punchy's sleeve pass. `PunchyArmorSleeves` dispatches custom chest armour through its Fabric or GeckoLib renderer using Punchy's posed arm. The fallback calls Punchy's original draw with a sleeve mask and restores its previous explicit arm transform afterward. Humanoid skin replacement preserves native model traversal; see [humanoid runtime](/en/dev/humanoid-runtime/).
+When Punchy 3.1a owns the armour pass, `PunchyArmorSleeves` draws custom chest armour through its Fabric or GeckoLib renderer using Punchy's posed arm. For ordinary chest armour, Punchy poses and draws a copy of the selected sleeve. See [humanoid runtime](/en/dev/humanoid-runtime/) for first-person skin replacement.
 
 In-game acceptance must cover idle and attacking arms, both hands, slim and standard players, dyed/trimmed vanilla armour, Fabric custom armour, GeckoLib sleeves, shaders and return to third person. Verify sleeve alignment in each view.
 
