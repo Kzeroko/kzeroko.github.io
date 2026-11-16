@@ -3,7 +3,7 @@ title: "Equipment skill runtime"
 description: "Item templates, upgrade flags, awakening, tooltip selection and manual skill-gem dispatch."
 category: systems
 order: 184
-updated: 2026-09-26
+updated: 2026-11-06
 ---
 
 Equipment skill templates are item-defined behaviour backed by per-stack unlock state. This page documents internal helpers in `item.IUpgradable` and `util.item`; manual skill gems remain a separate path in `internal.gem.proc.EquipmentSkillGemResolver`.
@@ -64,6 +64,8 @@ Selection happens before readiness checks. The first eligible gem blocks later o
 The cooldown is `max(0, round(baseTicks * max(0, 1 - cooldownMult * skillLevel)))`, with nonnegative base ticks and skill level. No chance roll occurs. Full gem NBT, proc routing and cooldown persistence are documented in [gem runtime](/en/dev/gem-system/).
 
 ## Contracts
+
+Pass the cooldown in the first argument slot and the description values after it. `SkillText.translated` marks each supplied value in aqua and preserves an explicitly styled argument. `SkillText.appendWrapped` measures the styled sentence with Minecraft’s text renderer and copies its style runs onto each tooltip line. Lore and ordinary item hints continue through their own tooltip helpers.
 
 - **Item arrays must match templates**: callers index the material array for displayed slots. Keep its length aligned with the template and validate skill indices.
 - **State is mutable ItemStack NBT**: perform gameplay writes on the owning inventory/server path. Helpers offer neither locking nor a transaction. Do not call them from rendering code.

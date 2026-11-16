@@ -3,7 +3,7 @@ title: "保护区域"
 description: "地标、受保护建筑及其中住所共用的保护层：玩家规则、破坏防护与客户端预测。"
 category: systems
 order: 96
-updated: 2026-10-26
+updated: 2026-11-04
 tags: []
 ---
 
@@ -64,6 +64,8 @@ tags: []
 
 区域内的家园用自己的授权代替区域的玩家规则，包括使用受限方块。在所有区域之外，家园照样按授权判定，空地则什么都允许。
 
+实体使用走独立判定：自己的有效 NPC 随从、驯养伙伴及绑定召唤物无需房产管理权限即可交互。其他 NPC 与村民按住所 `USE` 权限判定，租客已具备该权限。攻击、陈设及其他实体交互仍需 `ENTITIES`。客户端预测与服务端回调都遵循这一区别。
+
 ### 玩家钩子
 
 | 玩家输入 | 钩子 | 检查的操作 |
@@ -73,7 +75,7 @@ tags: []
 | `isekaiexpansion:protection/restricted_items`中的工具 | 两端的`ItemStack.useOnBlock`，检查点击的方块和点击面前方的一格 | `BUILD` |
 | 用桶放置、用桶舀起 | `BucketItem.placeFluid`，以及舀起前的`BucketItem.use` | `BUILD`、`BREAK` |
 | 使用方块 | `UseBlockCallback`，在默认监听器之前的`isekaiexpansion:protection`阶段 | `USE`，床则是`SLEEP` |
-| 攻击或使用实体 | `AttackEntityCallback`、`UseEntityCallback`，同一阶段 | `ENTITY` |
+| 攻击或使用实体 | `AttackEntityCallback`、`UseEntityCallback`，同一阶段 | 攻击为 `ENTITY`，NPC 使用遵循上述规则 |
 | 编辑、染色、发光或涂蜡告示牌 | `AbstractSignBlock` | `BUILD` |
 | 落在耕地上 | `FarmlandBlock.onLandedUpon` | `BUILD` |
 
@@ -142,7 +144,7 @@ ProtectionAPI.registerZoneSource(new ProtectionZoneSource() {
 });
 ```
 
-用自己的代码路径改方块的工具，动手前先问一声。`ProtectionAPI.allows`、`canBreak`、`canBuild`和`canInteract`在客户端做预测，在服务器做判定。`canEntityModify`用于实体自己发起的改动。客户端的挖掘或放置输入改查`api.client.protection.ProtectionClientAPI`。
+用自己的代码路径改方块的工具，动手前先问一声。`ProtectionAPI.allows`、`canBreak`、`canBuild`和`canUse`、`canAttack`在客户端做预测，在服务器做判定。`canEntityModify`用于实体自己发起的改动。客户端的挖掘或放置输入改查`api.client.protection.ProtectionClientAPI`。
 
 `GuildReceptionistEntity` 在服务器上按当前位置查询 `ProtectionAPI.isProtected`，并将结果同步给客户端的攻击判定。受保护时拒绝攻击、所有伤害、有害状态、推挤、击退及爆炸。基础服务大脑不安装平民威胁传感器与逃跑任务。实体仍可被准星选中以便右键交谈，移除标记仍会撤下接待员。这套服务规则独立于也会限制交互的陈设标签。
 

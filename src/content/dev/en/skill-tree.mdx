@@ -3,7 +3,7 @@ title: "Skill-tree Runtime"
 description: "The Puffish graph bridge, authoritative gates, learnable-power rewards and snapshot-based client screen."
 category: systems
 order: 70
-updated: 2026-09-30
+updated: 2026-11-06
 ---
 
 The skill-tree integration adds local unlock conditions and learnable-power rewards to Puffish Skills, then presents its state through a Modern UI screen. These are internal integration points under `internal.skills`, `util.skills`, `util.origins` and `client.screen.skilltree`; this subsystem does not expose an IsekaiExpansion public API facade.
@@ -63,7 +63,7 @@ Puffish's own reload hides old categories, resets their rewards, loads configura
 
 `LearnablePowerReward` registers `isekaiexpansion:learnable_power` through the dependency's `SkillsAPI`. Its data parser requires a `power` identifier and rejects unused data keys. `update` forwards the dependency's count; `dispose` itself is empty, so actual removal relies on the normal count-reset lifecycle.
 
-`SkillPowerUtil.editLearnablePowerFromId` resolves the power type and returns silently if it is missing. It uses the source `isekaiexpansion:learnables`, adds the power when the new count exceeds the stored skill level, and removes that source when the count reaches 0. For `IUpgradableSkillPower`, it updates the stored level against the power's maximum, synchronises the holder and reconciles the learned loadout. Intermediate rank reductions retain the power.
+`SkillPowerUtil.editLearnablePowerFromId` resolves the power type and returns silently if it is missing. A positive count grants the `isekaiexpansion:learnables` source. A count of 0 removes that source. Upgradable powers store their rank under the execution ID that activation, equipment scaling and inspection read. Intermediate refunds lower the rank and keep the power in the loadout. The `isekaiorigins:archery_active` factory uses the same rank tables and applies the current archery energy cost to activation and its preview.
 
 Do not reuse a shared learnable power across unrelated reward definitions and assume their counts will aggregate: each reward update supplies its own definition count to the same local power-level entry and source.
 
@@ -105,6 +105,10 @@ The screen does not pause or blur the world. Destruction removes refresh/search 
 
 ## Extending it
 
+Author the text once on the `description` key referenced by the power or archery definition. For Sevenfold Starfall, `powerdesc.isekaiexpansion.active_starfall_volley` contains `{radius}` and `{stars}`. The skill screen and hold caption fill those fields for the learned rank. The tree, Origins power list and Apoli item tooltip show the progression across ranks. A value shared by every rank appears once.
+
+The English and Simplified Chinese entries must use the same field names and may reorder or repeat them. Triggerable powers expose their rank table through names such as `{energy}` and convert the configured cooldown to seconds with `{cooldown_seconds}`. Use `descriptionValue` for values derived by the handler. Archery techniques supply fields from their training and hit profiles, including `{weapon_damage}`. Ordinary descriptions can remain plain text.
+
 ### Main-tree authoring
 
 The generator is `tools/puffish_main_tree/generate_main_tree.mjs`. Edit its branch specifications and construction rules, then run it from the repository root. It overwrites the generated category, graph definitions, node/connection data, requirement file, passive and active power files, and Puffish language category files. Review those diffs before accepting them; manual edits to those generated files are not a separate merge input.
@@ -123,7 +127,7 @@ The validator checks reachability, definitions, resource textures, power registr
 
 ### Active effect implementation
 
-The current handlers are `AegisDomainSkill`, `HeroicRushSkill`, `StarfallVolleySkill`, `ThousandfoldEdgeSkill`, `ProvidenceMarkSkill`, `AstralNovaSkill` and `SanctuarySkill`. Each extends `LearnableActiveSkillSkeleton`; each `execute(SkillTriggerContext)` body is empty.
+The current handlers are `AegisDomainSkill`, `HeroicRushSkill`, `ThousandfoldEdgeSkill`, `ProvidenceMarkSkill`, `AstralNovaSkill` and `SanctuarySkill`. Each extends `LearnableActiveSkillSkeleton`; each `execute(SkillTriggerContext)` body is empty.
 
 The base class assigns `isekaiexpansion:learnable_active_<path>` and forwards `onTrigger` to `execute`. The matching Origins resources use type `isekaiorigins:triggerable_skill`, side `ACTIVE`, category `LEARNED` and that handler ID. Their `meta` carries `max_level = 3`, `cooldown = "0"` and `energy = "0"`. Cooldown and energy expressions must evaluate as non-negative integers through `SkillUpgradeMeta`; the resource does not use legacy top-level upgrade keys.
 

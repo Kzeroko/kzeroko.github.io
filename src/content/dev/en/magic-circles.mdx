@@ -3,7 +3,7 @@ title: "Magic circles"
 description: "Layered magic seals, cast sequences and independent rendering."
 category: client
 order: 55
-updated: 2026-10-29
+updated: 2026-11-13
 ---
 
 Magic circles compose independently selected seal layers, plain stroke rings, luminous lines and cylindrical casting auras from immutable sequences. `MagicCircleAPI` is the client facade; the animation graphs and server circle builders remain internal project machinery.
@@ -171,5 +171,7 @@ Run `./gradlew.bat compileJava` after code changes. Inspect the edited effects i
 - [Spell integration](/en/dev/spell-integration/)
 
 ### Projectile emitters
+
+Archery uses its own `ARCHERY_RAIN` sequence and cancellable cast lifetime. Its circle covers the validated launch area. `MagicCircleDesigns.forSchool` selects the captured element for Elves. Archers without elemental resonance use the silver-white `isekaiexpansion:archery` design. Arrows descend vertically from that plane. See [Dynamic player modules](/en/dev/dynamic-player-modules/).
 
 `MagicProjectileAPI.Placement` positions standalone circles forward, beside or behind the caster with a bounded separation search. `ProjectilePatternAPI.Rain` uses `RAIN_DISK`, with radius matching the random emission disk and a pivot at its world position. See [Projectile attachments and patterns](/en/dev/projectile-attachments/) for height, angle, count and interval contracts.

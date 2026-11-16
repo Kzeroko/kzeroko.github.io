@@ -3,14 +3,14 @@ title: "队伍保护"
 description: "玩家归属、随从所有权、伤害来源归因与非增益效果过滤。"
 category: systems
 order: 140
-updated: 2026-10-07
+updated: 2026-11-15
 ---
 
-队伍保护比较每个战斗实体背后的玩家。有效随从与其主人属于同一方；伤害来源可将投射物或带所有者的实体解析到直接所有者，使伤害、效果和目标筛选共用同一判断。
+队伍保护比较每个战斗实体背后的玩家；无玩家归属的战斗怪物还可通过明确的社交族群或生成群组判断同盟。伤害、效果和目标筛选共用同一归属解析器。
 
 ## 它做什么
 
-内部类 `TeamAllegiance`、`TeamDamageGuard`、`TeamStatusEffectGuard` 位于 `internal.team`，不是公共 API 门面。同队关系委托给 IsekaiCore 的 `TeamLogic.server().areOnSameSide`；当前仓库使用 `isekaicore_version=0.4.0-build65`。
+内部类 `TeamAllegiance`、`TeamDamageGuard`、`TeamStatusEffectGuard` 位于 `internal.team`，不是公共 API 门面。同队关系委托给 IsekaiCore 的 `TeamLogic.server().areOnSameSide`；当前仓库使用 `isekaicore_version=0.4.0-build72`。
 
 集成不维护另一套队伍名册，也不保存联盟状态。NPC 跟随归属仍由有效随从会话管理，正式队伍语义归 IsekaiCore 所有。
 
@@ -23,17 +23,20 @@ updated: 2026-10-07
 | 玩家 | 自身 UUID。 |
 | 服务器上的 NPC | 仅当 `hasActiveFollowerOwnership()` 成立时使用跟随 UUID。 |
 | 客户端上的 NPC | 仅在 FOLLOW 模式使用追踪的跟随 UUID，不验证服务器会话。 |
+| 绑定或已登记的召唤物 | 召唤者 UUID。 |
+| 服务器上被魅惑的生物 | 继续解析魅惑施法者。 |
+| 投射物或 `Ownable` | 继续解析所有者。 |
 | 其他实体或 null | 无。 |
 
-输入为空、同一实体引用或任一方没有归属时，`areAllied` 返回 false。归属 UUID 相同则立即为 true；不同归属需要可用服务器并委托队伍比较。默认重载传入 `includeAllies=false`，调用方必须显式开启正式盟队处理。
+输入为空或为同一实体引用时，`areAllied` 返回 false。归属 UUID 相同则立即为 true；不同归属需要可用服务器并委托队伍比较。双方均无玩家归属时，解析来源后的 `IsekaiCombatMob` 可在同一世界通过 `socialAlly` 共享族群或生成群组保护。只有一方缺少归属时不视为同盟，因此玩家所有权优先于野生群组。默认重载传入 `includeAllies=false`。
 
 因此，客户端表现可以通过追踪状态识别同一主人，但不能在没有服务器时推断权威跨队关系。`arePlayersOnSameSide` 同样拒绝空值或相同玩家引用，并始终以 `includeAllies=false` 委托。
 
 ### 伤害与效果
 
-`responsibleFor` 只解析一层所有权：优先取投射物所有者，否则取 `Ownable` 所有者，否则返回原实体。所有者为空时也返回原实体。不会递归遍历嵌套所有权，`areAllied` 本身也不执行来源解析。
+`responsibleFor` 最多沿投射物或 `Ownable` 所有权解析八层，在所有者为空或指向自身时停止。玩家归属遍历使用相同深度上限，并识别魅惑、绑定召唤物、已登记召唤物和有效 NPC 随从。
 
-伤害先检查 `DamageSource.getAttacker()` 的责任实体，再在直接来源解析结果不同时检查该来源。任一方与受害者同盟就判定友军伤害。事件监听器对小于等于 `0` 的伤害原样返回；正伤害若为友军伤害则返回 `0`。
+伤害保留原始攻击者与直接来源，由归属解析器判断阵线，避免把所有者实体对主人的攻击误判为自伤。明确的自伤直接放行。魔法与持续投射物伤害还查询 `CombatTargetPolicy.blocksIndirectHarm`；任一来源与受害者同盟就判定友军伤害。事件监听器对小于等于 `0` 的伤害原样返回；正伤害若为友军伤害则返回 `0`。
 
 | 来源解析后的组合 | 队伍保护结果 |
 | --- | --- |
@@ -43,13 +46,14 @@ updated: 2026-10-07
 | 随从 → 主人、主人的队友或同队主人的随从 | 使用相同的归属/队伍规则。 |
 | 玩家/随从 → 无归属或会话过期的 NPC | 此解析器不提供队伍保护。 |
 | 责任实体 → 自己 | 此次比较不匹配同盟。 |
-| 来源无法识别为玩家/随从归属 | 此解析器不提供队伍保护。 |
+| 无归属战斗怪物 → 社交同伴 | 提供保护，包括带来源的投射物和法术目标筛选。 |
+| 其他无法识别归属或社交关系的来源 | 此解析器不提供队伍保护。 |
 
-普通自伤来源因此会通过此检查，但代码没有统一的“自伤直接放行”：若伤害来源另一端独立解析到其他友军，仍可由那一端阻止。其他战斗规则也可能拒绝本检查允许的伤害。
+明确的自伤来源通过此检查。其他战斗规则仍可能拒绝本检查允许的伤害。
 
 状态效果包装在服务器运行，并以 `!effect.getEffectType().isBeneficial()` 定义“有害”，因此也包含中性效果。队伍检查早于减益命中掷骰、韧性调整及原始效果应用。增益跳过队伍过滤；空来源没有归属，不会被阻止。调用方希望获得保护时必须提供来源归因。
 
-`TeamStatusEffectGuard.isBlocked` 自身只在一层所有权解析后判断同盟，不接收效果参数；非增益分类由包装器负责。不能把此方法当作能区分增益和减益的通用接口。
+`TeamStatusEffectGuard.isBlocked` 委托给共享的间接伤害策略，检查归属、原版队伍及玩家所有者的目标策略。它不接收效果参数；非增益分类由包装器负责。
 
 ### 接入点
 
@@ -57,6 +61,7 @@ updated: 2026-10-07
 | --- | --- |
 | `LivingEntityEvents.SHOULD_DAMAGE` | 注册的伤害监听器修改伤害量。 |
 | `BaseNpcEntity.damage` | 服务器友军伤害拒绝早于 NPC 尝试钩子、闪避检查和 `super.damage`。 |
+| `IsekaiCombatMob.damage` | 服务器友军伤害拒绝早于格挡消耗、复仇和受伤表现。 |
 | `BaseNpcEntity.tryAvoidProjectilePassThrough` | 友军伤害在避让处理前返回 false，本身并不请求投射物穿透。 |
 | `LivingEntity.addStatusEffect(effect, source)` 包装 | 服务器非增益效果可在应用前返回 false。 |
 | `EntityUtil.areBroadAllies` | 委托给 `TeamAllegiance.areAllied`，转交调用方的盟队标志。 |
@@ -68,7 +73,7 @@ NPC 的提前拒绝避免进入普通受伤流程。全局伤害量监听是另�
 
 通过所属系统在服务器修改跟随/队伍归属。这些工具查询当前状态，不提供缓存、注册生命周期或线程切换。从网络工作线程调用不会自动转入服务器线程。
 
-创建伤害时保留攻击者和直接来源。嵌套召唤物或投射物经当前单层解析后仍可能停在无归属实体。扩展遍历需要明确的循环/深度策略，现有解析器没有此策略。
+创建伤害时保留攻击者和直接来源。所有权遍历最多八层；异常或无法解析的所有权不能视为玩家归属。野生怪物通过社交族群或生成群组声明同盟。
 
 ## 扩展方式
 

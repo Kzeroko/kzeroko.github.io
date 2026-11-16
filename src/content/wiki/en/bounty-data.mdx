@@ -67,7 +67,7 @@ For this tier, `client_visible` defaults to `true` and cannot be `false`. The de
 | `offers` | `integer` | `6` | Maximum distinct postings, `1–6`. Fewer candidates leave slots empty. |
 | `restock_min_ticks` | `integer` | `1200` | Minimum random restock delay, `200–24000` ticks (`10–1200` seconds). Default `60` seconds. |
 | `restock_max_ticks` | `integer` | `2400` | Maximum random restock delay, from `restock_min_ticks` through `24000` ticks (`1200` seconds). Default `120` seconds. |
-| `daily_limit` | `integer` | `3` | Signatures per `24000` elapsed-world-tick day (`1200` seconds), `1–20`. |
+| `daily_limit` | `integer` | `5` | Signatures per `24000` elapsed-world-tick day (`1200` seconds), `1–20`. |
 | `active_limit` | `integer` | `2` | Outstanding contracts per signer or party, `1–6`, across pools. |
 | `signing_cooldown_ticks` | `integer` | `1200` | Delay between signatures, `0–24000` ticks (`0–1200` seconds). Default `60` seconds. |
 | `notice_limit` | `integer` | `2` | Unsigned reservations per reader or party, `1–6`. |
@@ -86,7 +86,7 @@ The bundled policy at `data/isekaiexpansion/bounty_pools/guild.json` explicitly 
   "offers": 6,
   "restock_min_ticks": 1200,
   "restock_max_ticks": 2400,
-  "daily_limit": 3,
+  "daily_limit": 5,
   "active_limit": 2,
   "signing_cooldown_ticks": 1200,
   "notice_limit": 2,

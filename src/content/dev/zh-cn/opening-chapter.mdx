@@ -3,7 +3,7 @@ title: "开场章节运行时"
 description: "用个人事实协调瑟怜、过场、肉体构筑、初始物资和离庭。"
 category: systems
 order: 97
-updated: 2026-11-01
+updated: 2026-11-13
 ---
 
 `internal.story.opening` 下的控制器只在真实效果完成后推进个人剧情。IsekaiCore 保存事实并负责初始授予。资源约定见[开场章节数据](/zh-cn/wiki/opening-chapter-data/)。
@@ -20,7 +20,7 @@ updated: 2026-11-01
 
 ## 运行时模型
 
-`OpeningMilestone` 在 `isekaiexpansion:chapter_01/` 下定义因果前置条件。活动开场要求 `enrolled`，排除 `bypassed`、`departed`。IsekaiCore 的 `StoryAPI.complete` 先检查前置条件再记录事实；仅向本人同步的持久化约定已对照 Core `0.4.0-build69` 核对。
+`OpeningMilestone` 在 `isekaiexpansion:chapter_01/` 下定义因果前置条件。活动开场要求 `enrolled`，排除 `bypassed`、`departed`。IsekaiCore 的 `StoryAPI.complete` 先检查前置条件再记录事实；仅向本人同步的持久化约定已对照 Core `0.4.0-build72` 核对。
 
 | 事实 | 必须完成的效果 |
 | --- | --- |
@@ -29,7 +29,7 @@ updated: 2026-11-01
 | `contact`、`briefing`、`approach` | 精确绑定的对话到达指定终点。 |
 | `construction_ready`、`creation_offered`、`creation_allowed` | 全员到达圆盘并完成镜头；玩家已回答邀请，另在构筑点确认开始创建。 |
 | `body_built` | 角色创建报告 COMPLETE；只打开界面不授予完成记录。 |
-| `supplies_allowed`、`supplies_received` | 接受物资，初始授予成功或已有成功记录。 |
+| `supplies_accepted`、`supplies_received` | 玩家在对话中确认收下物资。实际到账单独记录，以本人背包成功收到整批物资为准。 |
 | `supplies_explained`、`departure_briefed` | 物资说明与离庭决定完成。 |
 | `portal_ready`、`departed` | 仪式结束且门可用；本人实际穿门抵达。 |
 
@@ -71,7 +71,7 @@ NPC大脑在准确匹配的章节对话进行期间使用相同的12格距离限
 
 `MorphAPI.startInitial` 用章节专属来源和已有照明效果直接进入灵魂形态，清理只移除该来源。BASE、TRAIT、ORIGINS 和 FATE 创建路径共用门槛；打开界面不等于肉体完成。创建器使用不含灵魂变身的外观预览实体。
 
-初始物资在 `supplies_allowed` 后使用 IsekaiCore 注册的整批授予。失败可重试，成功只记录一次；章节任务不重复发装备，普通开局保留既有授予时序。
+每名玩家完成角色创建、起源选择和命运确认后，服务器会将 IsekaiCore 登记的整套初始物资放入本人的背包。若尚未到账，服务器每 20 刻（1 秒）重试一次。背包已满、重连或别的队伍先通关，都不会消耗本人的领取机会。全员确认收下且各自物资到账后，瑟怜才开始向全队说明用途。
 
 ### 恢复与离庭
 

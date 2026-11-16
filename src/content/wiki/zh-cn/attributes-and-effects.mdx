@@ -3,7 +3,7 @@ title: "属性与状态效果"
 description: "了解各项属性的用途、星能与盾势恢复，以及战斗百分比的适用范围。"
 category: combat
 order: 10
-updated: 2026-10-22
+updated: 2026-11-14
 ---
 
 属性描述当前能力；状态效果则临时改变属性或启用特殊行为。本页分别说明伤害、恢复、控制和社交属性，完整[状态效果目录](/zh-cn/wiki/status-effects/)另页列出。
@@ -35,6 +35,8 @@ updated: 2026-10-22
 | 魔法暴击伤害 · `isekaiexpansion:magic_crit_damage` | 以 ×100 加入 Spell Power 暴击伤害。 |
 | 远程暴击率 · `isekaiexpansion:range_crit_chance` | 以 ×1 加入 PlayerEx 远程暴击率。 |
 | 远程暴击伤害 · `isekaiexpansion:range_crit_damage` | 以 ×0.5 加入 PlayerEx 远程暴击伤害。 |
+| 学派魔法亲和力 · `isekaiexpansion:<school>_magic_affinity` | 每个整点使该学派的绑定与施法品阶提升一级，最高 S+。 |
+| 全系魔法亲和力 · `isekaiexpansion:all_magic_affinity` | 每点同时提升 12 个有天赋映射的学派各一级。 |
 | 元素力 · `isekaiexpansion:elemental_power` | 等量加入火、水、冰、风、土、雷法强。 |
 | 浊以太 · `isekaiexpansion:dys_aether` | 等量加入元素力、奥秘、灵魂与暗系法强。 |
 | 以太能量 · `isekaiexpansion:aether_power` | 等量加入浊以太、治疗、光与星界法强。 |
@@ -93,7 +95,7 @@ updated: 2026-10-22
 
 ## 百分比与伤害
 
-许多直接战斗属性内部同时接受比例和百分点：绝对值大于 1 时除以 100，从 -1 到 1 的值直接使用。因此 `0.25` 与 `25` 都表示 25%，但恰好为 `1` 时表示 100%，并非 1%。此规则不适用于全部属性：暴击属性采用上表明确的转交系数，技能急速采用自己的公式。
+背水与浑身按百分点计量。词条 +0.87 表示增加 0.87%，+150 表示增加 150%。满血时，150% 浑身使伤害乘以 2.5，再结算其他加成。可装备到多个部位的同值、同运算词条共用一行，槽位图标依次淡入淡出。
 
 设当前生命比例为 `h`，背水与浑身的伤害倍率为 `1 + Enmity × (1 - h) + Stamina × h`，其中两项属性先进行百分比归一化。满足条件时，破盾与奥义增伤分别乘算。
 
@@ -123,4 +125,4 @@ updated: 2026-10-22
 - [元素](/zh-cn/wiki/elements/)
 - [装备成长](/zh-cn/wiki/leveling/)
 
-附着物挥动按准星瞄准，距离取配置范围与“15格加魔剑感知”的较大值，上限64格。主手持任意物品或空手均可触发释放；关系与可见性检查决定准星下的有效目标，没有选中实体时仍向瞄准点发射。见[附着弹体与发射模式](/zh-cn/dev/projectile-attachments/)。
+附着物挥动按准星瞄准，距离取配置范围与“15格加魔剑感知”的较大值，上限64格。主手持可用物品或空手时均可触发释放；关系与可见性检查决定准星下的有效目标，没有选中实体时仍向瞄准点发射。见[附着弹体与发射模式](/zh-cn/dev/projectile-attachments/)。

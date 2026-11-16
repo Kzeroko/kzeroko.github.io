@@ -3,7 +3,7 @@ title: "战斗属性与状态运行时"
 description: "属性元数据、伤害阶段、星能与盾势存储，以及状态施加和生命周期约定。"
 category: systems
 order: 35
-updated: 2026-10-22
+updated: 2026-11-14
 ---
 
 本系统连接属性注册、Data Attributes 映射、PlayerEx 伤害函数和状态生命周期钩子。相关辅助类属于内部实现；[玩家属性指南](/zh-cn/wiki/attributes-and-effects/)与[效果目录](/zh-cn/wiki/status-effects/)说明玩法结果。
@@ -39,8 +39,8 @@ updated: 2026-10-22
 | `isekaiexpansion:armor_penetration` | 0 | 0–100 |
 | `isekaiexpansion:magic_penetration` | 0 | 0–100 |
 | `isekaiexpansion:tenacity` | 0 | 0–100 |
-| `isekaiexpansion:enmity` | 0 | 0–100 |
-| `isekaiexpansion:stamina` | 0 | 0–100 |
+| `isekaiexpansion:enmity` | 0 | 0–10000 |
+| `isekaiexpansion:stamina` | 0 | 0–10000 |
 | `isekaiexpansion:omnivamp` | 0 | 0–100 |
 | `isekaiexpansion:shield_power` | 0 | 0–100 |
 | `isekaiexpansion:aggro_generation` | 0 | -100–500 |
@@ -165,7 +165,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 
 元素分类优先解析已注册法术学派；其他伤害采用本地伤害键分类。只有拥有非空 Core 元素数据的生物受影响。弱点与抗性分别计数，并同时应用各自倍率；[元素表](/zh-cn/wiki/elements/)列出全部注册内容。重复的水元素/近战注册只是在集合中重复，不构成风元素/近战抗性。
 
-`normalizePercent(v)` 仅在 `abs(v) > 1` 时返回 `v / 100`，否则返回 `v`。边界不连续：1 表示完整比例，略大于 1 的值却按百分点解释。不要仅因界面显示百分号，就将此方法用于暴击转交或急速。
+`pointsToFraction(v)` 将战斗百分点统一除以 100。背水与浑身接受 0–10000 点，按当前生命比例加权。PlayerEx 暴击与闪避沿用原生比例。加算词条按 Data Attributes 的百分比属性换算显示；乘算词条以原始比例乘以 100 显示。
 
 | 消费端 | 公式或约定 |
 | --- | --- |
@@ -218,6 +218,22 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 
 [魔族回路](/zh-cn/dev/demon-circulation/)负责魔法付费后的余魔记账及其状态标记。在玩家完成减伤后的结算处，先由个人屏障吸收，再由回路对扣除原版伤害吸收后的生命伤害计算余魔消耗。收束将余魔转入返还，同一份能量不能再用于抵伤。
 
+### 空中位移与临时锁定
+
+先规划路线，再扣除招式消耗。`AerialManeuvers.vault` 接收目标、持续刻数和 `Vault` 参数，用于限制身高、抬升高度、头顶余量、落点间距和水平跨度。`backwardLeap` 通过 `Retreat` 设置首选、最短与最长距离及抬升高度。规划器会检查直线与斜向落点的地面支撑、附近实体的移动方向，以及角色碰撞箱扫过的空间。找到通路时返回 `AerialPath`，否则返回 `null`。
+
+动作确认后，`AerialFlight.launch` 在服务端开启闪避窗口，将路线和视线目标发给玩家。连射结束后继续推进飞行，直到服务端收到着地状态。到达弧顶时可调整一次落点，客户端在余下航程中平滑修正，沿用当前动画进度和锁定。途中新增的实体方块会提前结束受控位移。下落时仍保留闪避，着地宽限为12刻；动作取消或组件卸载时关闭句柄。每次放箭都应重新检查目标资格。飞行期间，角色与其他实体的碰撞及推挤豁免和闪避窗口同步。沿途检查地形，落点要避开生物和载具。
+
+招式需要角色注视目标时，可调用 `CombatTargetingClient.focusDuringAction`。目标可见且允许选中时，它会返回临时锁定句柄，动作结束或中断时应将其关闭。后来的句柄继承最初的手动锁定，关闭旧句柄不会解除当前锁定。镜头平滑接管与交还视角，角色自身的翻转由动作驱动。
+
+单次播放的玩家动作若有整圈翻转，在动作卡上设置 `full_body_turn=True`。最后一刻的 `pre` 关键帧收完这圈翻转，同刻的 `post` 关键帧扣除整圈角度，保持双脚着地时的姿势。Player Animator 从这个姿势过渡到待机或移动。验收时要分别从第一、第三人称观察，直到过渡结束。
+
+魔法箭尾迹与风灵命中特效的 `.efkefc.mcmeta` 启用了预加载，AAAParticles 会在重载资源时读入原生特效。风步射出的箭若在实体年龄达到 2 刻时仍在飞行，才启用持续尾迹。更近的命中由出箭与命中特效呈现。
+
+箭生成前即可指定击退规则。招式需要保留目标原有速度时，调用 `IArcheryProjectile.ise$setImpactKnockback(ImpactKnockback.NONE)`。规则随箭存档，每次命中都作用于物理伤害、附带的元素伤害和冲击附魔。普通箭默认使用 `ImpactKnockback.NORMAL`。伤害、无敌帧穿透与命中特效各自独立设置。
+
+需要可中断的闪避无敌帧时，在起跳时由服务端调用 `InvincibilityFrameUtil.openRollEvasion`，传入招式 ID 和最长持续刻数。着地、中断或能力被移除时关闭返回的句柄。伤害沿用战斗翻滚的判定、例外伤害类型和 PlayerEx 闪避事件。关闭句柄只会清除自身的授权。
+
 ## 扩展方式
 
 新增内部属性时，需要注册 ID、附加到对应实体、定义数据元信息与映射，并增加实际消费逻辑。应在消费端明确单位规则。新增效果时，分别选择原版类别、模组类别、可清除性与持久性，实现成对的施加/移除清理，并在相应目录注册 ID。
@@ -239,4 +255,4 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 - [法术集成](/zh-cn/dev/spell-integration/)
 - [成长运行时](/zh-cn/dev/leveling/)
 
-附着物挥动按准星瞄准，距离取配置范围与“15格加魔剑感知”的较大值，上限64格。主手持任意物品或空手均可触发释放；关系与可见性检查决定准星下的有效目标，没有选中实体时仍向瞄准点发射。见[附着弹体与发射模式](/zh-cn/dev/projectile-attachments/)。
+附着物挥动按准星瞄准，距离取配置范围与“15格加魔剑感知”的较大值，上限64格。主手持可用物品或空手时均可触发释放；关系与可见性检查决定准星下的有效目标，没有选中实体时仍向瞄准点发射。见[附着弹体与发射模式](/zh-cn/dev/projectile-attachments/)。

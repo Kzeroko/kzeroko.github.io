@@ -3,7 +3,7 @@ title: "精神效果"
 description: "点数制精神抵抗、保留施加者的魅惑控制与幻觉反馈。"
 category: systems
 order: 175
-updated: 2026-10-22
+updated: 2026-10-27
 ---
 
 精神干扰由服务端进行一次命中判定，控制状态归受影响实体所有。魅惑与幻觉共享抵抗和时长规则，独立客户端控制器负责移动输入与画面扭曲。
@@ -49,7 +49,7 @@ updated: 2026-10-22
 
 `MentalSourcePacket` 只在解析出的实体 ID 或维度改变时，向受影响玩家发送施加者实体 ID。到期、死亡、旁观模式、切换世界及断线时，客户端释放独立的 `MENTAL` 移动占用。对话与演出占用保持更高优先级。幻觉锁定输入；魅惑靠近时每刻最多转向 `6` 度，使用 `0.65` 移动输入。
 
-`MentalDistortionController` 通过 Satin 合成 `shaders/post/mental_distortion.json`。幻觉使用紫／青色波纹和重影；魅惑加入玫瑰色周边辉光与向内聚焦。强度每刻变化不超过 `0.1`。游戏时钟随暂停冻结；世界或玩家替换会清空采样状态；断线在客户端线程释放帧缓冲；跳过 Iris 阴影阶段。仅合成颜色，保留场景深度。着色器位于 `assets/isekaiexpansion/shaders/program/mental_distortion.fsh`，效果图标为 `textures/mob_effect/hallucination.png` 和 `textures/mob_effect/charm.png`。
+`MentalDistortionController` 通过 Satin 合成 `shaders/post/mental_distortion.json`。幻觉使用紫／青色波纹和重影；魅惑加入玫瑰色周边辉光与向内聚焦。强度每刻变化不超过 `0.1`。动画时钟在扰乱开始时从零起步，只随未暂停的游戏刻推进，每600刻（30秒）循环一次；所有定时运动在一个循环内都走完整数周期，所以持续较久的扰乱也能无缝重复。世界或玩家替换会清空采样状态；断线在客户端线程释放帧缓冲；跳过 Iris 阴影阶段。仅合成颜色，保留场景深度。着色器位于 `assets/isekaiexpansion/shaders/program/mental_distortion.fsh`，效果图标为 `textures/mob_effect/hallucination.png` 和 `textures/mob_effect/charm.png`。
 
 ## 约定
 

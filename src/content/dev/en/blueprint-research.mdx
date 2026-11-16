@@ -3,7 +3,7 @@ title: "Blueprint research and commissions"
 description: "Item-owned research, authoritative transcription, escrow persistence and attended villager labour."
 category: systems
 order: 50
-updated: 2026-11-02
+updated: 2026-11-04
 ---
 
 Research uses item NBT; blacksmith commissions use a server-wide escrow ledger. The research implementation under `item.blueprint` and the commission implementation under `internal.blacksmith` are implementation surfaces. The public villager integration facade is `api.blacksmith.BlacksmithAPI`.
@@ -12,7 +12,7 @@ Research uses item NBT; blacksmith commissions use a server-wide escrow ledger. 
 
 `ResearchDataLoader` loads knowledge before blueprints, skips invalid files and replaces each catalogue with successful definitions. [Blueprint data](/en/wiki/blueprint-data/) owns the JSON contract; [Research](/en/wiki/blueprints/) and [Commissions](/en/wiki/blacksmith-commissions/) own the player workflow.
 
-`BlueprintResearchService` validates discovery and transcription on the server. It does not create a player or team knowledge ledger. `BlacksmithService` snapshots a revealed plan, its recipe output and terms into a commission; accepted work no longer resolves those terms from the catalogue.
+`BlueprintDiscovery` handles the IsekaiCore item-click event; `BlueprintResearchService` opens inventory drafts and validates transcription on the server. It does not create a player or team knowledge ledger. `BlacksmithService` snapshots a revealed plan, its recipe output and terms into a commission; accepted work no longer resolves those terms from the catalogue.
 
 ## Runtime model
 
@@ -98,9 +98,11 @@ The lease refreshes the dimension idle timeout and follows the smith's recorded 
 
 ### Authoritative research
 
-Discovery tests the opposite hand; transcription searches main inventory by source order then slot order. Creative mode bypasses consumption, not matching. Transcription checks current hand, blueprint item, definition ID, requested knowledge membership, completion and evidence before mutation. The packet contains no unique stack token: another same-definition blueprint swapped into that hand can receive the operation. Repeated requests after completion consume nothing.
+Discovery claims a left click with an unbound cursor blueprint on a nonempty slot on both sides. The server validates slot access, a single sheet, the reference predicate and an empty main-inventory slot before binding a copy. It clears the cursor, stores the draft, closes the container, synchronises inventory and opens research. A failed validation does not move, consume or modify either item. The reference is never consumed.
 
-The server rebuilds the offer from the current item, count, raw XP cost, insight and field progress. A changed quote or insufficient spendable XP returns a fresh snapshot before any charge. A successful survival study spends the sample and XP before recording insight. Inventory dirtying and screen-handler content updates follow successful mutation, then a new snapshot is sent. A stored anvil review passes a supplied stack to the snapshot builder; transcription still resolves the player's held stack and cannot target an arbitrary stored anvil item.
+Both research packets carry an inventory slot, not a hand. Transcription accepts main-inventory slots 0–35 or offhand slot 40, rechecks the blueprint and definition ID, and searches evidence by source order then main-inventory slot order. Creative mode bypasses consumption, not matching. The packet contains no unique stack token: another same-definition blueprint swapped into that slot can receive the operation. Repeated requests after completion consume nothing.
+
+The server rebuilds the offer from the current item, count, raw XP cost, insight and field progress. A changed quote or insufficient spendable XP returns a fresh snapshot before any charge. A successful survival study spends the sample and XP before recording insight. Inventory dirtying and screen-handler content updates follow successful mutation, then a new snapshot is sent. A stored anvil review passes a supplied stack to the snapshot builder; stored review sends slot -1, which transcription rejects, and cannot target an arbitrary stored anvil item.
 
 Run research and commission mutations on the server thread. These helpers do not lock or marshal arbitrary asynchronous callers. `TranscribeBlueprintKnowledgePacket.handle` invokes the service directly through the IsekaiCore packet framework; do not infer an extra executor hop from this handler.
 
@@ -139,7 +141,7 @@ static int recordInsight(NbtCompound owner, Identifier knowledge) {
 
 ## Verifying
 
-- Discover and transcribe in survival and creative mode. Check reference hand, insufficient single stacks, evidence priority, offhand exclusion and full consumption on the final insight.
+- Discover and transcribe in survival and creative mode. Check cursor discovery, a full inventory, inaccessible/invalid reference slots, two-handed references, arbitrary main-inventory draft slots, evidence priority, offhand evidence exclusion and full consumption on the final insight.
 - Move a researched item through a chest, trade/drop and save/reload. Change definitions, remove knowledge, add requirements and test malformed files; verify normalisation and successful-catalogue replacement.
 - Swap to a different blueprint definition before a queued transcription, then test a same-definition replacement. Repeated completion requests must not consume more evidence.
 - Reject an unrevealed plan at the anvil; bind a revealed plan, retrieve it before progress, review it after a completed step with empty ingredient slots, and collect finished output first.

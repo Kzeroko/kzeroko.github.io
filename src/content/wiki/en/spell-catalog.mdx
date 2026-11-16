@@ -3,16 +3,28 @@ title: "Spell catalog and combat roles"
 description: "Default spell costs, payloads, casting commitments and elemental roles."
 category: combat
 order: 24
-updated: 2026-11-01
+updated: 2026-11-14
 ---
 
-The learnable pool contains 74 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
+The learnable pool contains 79 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
 
 Most baseline elemental shots cost 5 energy; Magic Missile costs 4 and Shooting Star costs 6 for its small impact area. Flame Arrow and Thunder Lance share `2 + 1.2P`; Aqua Cutter carries more damage in its initial hit, while Ice Needle trades some damage for frost control. Wind Blade has lower damage per hit and can pierce 3 targets. Shooting Star deals its astral damage once in a 1.75-block impact radius on entity or terrain contact, with no extra direct hit. Its volley and rain variants share that impact rule. Fireball, Fireball: Summon and Crimson Starfall also burst within 1.75 blocks on entity or terrain contact, applying fire damage and Ignite once with no extra direct-hit damage. Summoning is a Style on the same spell: the 7 summonable baseline shots use a ×1.8 cast multiplier, giving Magic Missile a 1.08-second cast and the others 1.26 seconds, followed by circle reveal; Fireball keeps its 1.25-second cast in either Style.
 
 A bound magic scroll shows its spell tier and scroll grade directly below the item name, before the spell description and binding hint. The same tier and grade appear at the binding desk. Beams pass through grass, flowers and other blocks without collision; solid collision shapes still stop them.
 
 The tables give authored spell settings and named Styles. Summon and Trinity rows use the same registered ID as their base spell; the tier shown is the Style's rated tier, while its manuscript grade stays tied to the registered spell. [Spell formulas](/en/wiki/spell-formulas/) explains tuning and weaving. Search Magic, Summon Clone, Portal and Global Portal are sealed and always cast as listed.
+
+## Geomancy
+
+Aim at exposed ground within 24 blocks. Gaia’s Refuge forms around the caster. Walls and golems copy local ground materials. On other solid ground they use a biome palette, with different stone at higher Potency or Magnitude. Mining a wall opens a breach without yielding items. Formations avoid protected landmarks, structure spaces and protected areas. On layered ground, the spells draw material from the full block below. The dome extends downhill to meet the ground. Quicksand covers masonry with a temporary sand layer. When the trap expires, it restores the original surface.
+
+| Spell and ID | Tier | Cast (s) | Cooldown (s) | Energy | Effect |
+| --- | --- | --- | --- | --- | --- |
+| Earthfang · `isekaiexpansion:earthfang` | 3 | 1 | 5 | 12 | Launches foes pierced by a rising spire, including airborne targets, for `(5 + 0.8P) × Potency`. At 2× Potency, the ground shockwave deals half damage between spires. Each foe is hit once. |
+| Wall of Sighs · `isekaiexpansion:wall_of_sighs` | 4 | 1.25 | 9 | 14 | Raises a mineable wall across your line of sight |
+| Gaia’s Refuge · `isekaiexpansion:gaia_refuge` | 6 | 1.75 | 16 | 22 | Closes a hollow dome around the caster |
+| Quicksand Snare · `isekaiexpansion:quicksand_snare` | 3 | 1.25 | 8 | 12 | Turns one surface layer into sand that catches and slows entities |
+| Summon Golem · `isekaiexpansion:ochre_colossus` | 7 | 2.5 | 24 | 30 | Summons 1–3 golems on solid ground. Each takes one summon slot and obeys the command wheel. Smaller golems move faster. Larger ones step higher and strike farther. |
 
 ## Elemental storms
 
@@ -135,7 +147,7 @@ Volleys deliver 12 paid shots, 2 ticks (0.1 seconds) apart, at 2 energy each. Sh
 
 Rain pays 30 energy once for 12 projectiles. A 4-block circle appears at a preferred height of 16 blocks and can lower to 6 blocks; insufficient clear space fails the cast. After 20 ticks (1 second) of reveal, shots leave 3 ticks (0.15 seconds) apart on a 45-degree descent. Crimson Starfall preserves the ordinary fireball intro and ground impacts, but uses its own smaller per-shot payload.
 
-Prepared spells add 1 shot in their Sigil Style or 3 in their Trinity Style to the same elemental set, capped at 3. Thunder Lance, Ice Needle and Flame Arrow sets coexist. A Trinity needs 3 free slots; a full set fails the cast. Shots wait up to 600 ticks (30 seconds), then expire. Swing the main hand with any item or empty-handed to aim at the cursor. The first shot releases after 3 ticks (0.15 seconds), the others 2 ticks (0.1 seconds) apart, remaining attached until their turn. A selected enemy can be tracked; a miss fires toward the cursor point. Shots do not fire automatically. Each hit bypasses hurt cooldown. A Sigil costs 4 and a Trinity 12; damage is per projectile.
+Prepared spells add 1 shot in their Sigil Style or 3 in their Trinity Style to the same elemental set, capped at 3. Thunder Lance, Ice Needle and Flame Arrow sets coexist. A Trinity needs 3 free slots; a full set fails the cast. Shots wait up to 600 ticks (30 seconds), then expire. Swing the main hand with a usable item or empty-handed to aim at the cursor. The first shot releases after 3 ticks (0.15 seconds), the others 2 ticks (0.1 seconds) apart, remaining attached until their turn. A selected enemy can be tracked; a miss fires toward the cursor point. Shots do not fire automatically. Each hit bypasses hurt cooldown. A Sigil costs 4 and a Trinity 12; damage is per projectile.
 
 Astral Requiem pays 48 energy for a circle with a 20-tick (1-second) reveal and 97-tick (4.85-second) active window. The beam charges for 12 ticks (0.6 seconds), extends for 4 ticks (0.2 seconds), then accepts damage pulses every 5 ticks (0.25 seconds). It tracks during charge, commits its aim, and sweeps across 48 degrees at 0.6 degrees per tick for 80 ticks (4 seconds), keeping the same pitch before ending. Aiming at the ground keeps the pass at that ground distance. The beam pierces eligible entities and stops at terrain. Moving more than 64 blocks from the circle ends it.
 
@@ -151,7 +163,7 @@ Elemental effects retain both their major and minor reactions, each capped at 3 
 
 ## Learning and manuscripts
 
-The 70 pooled spells are learnable on the 1–13 tier scale. School affinity advances one rank per two tiers, with S+ required for tier 13.
+The 79 pooled spells are learnable on the 1–13 tier scale. School affinity advances one rank per two tiers, with S+ required for tier 13.
 
 | Spell tiers | Required affinity |
 | --- | --- |

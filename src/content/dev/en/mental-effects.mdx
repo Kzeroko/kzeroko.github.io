@@ -3,7 +3,7 @@ title: "Mental effects"
 description: "Point-based resistance, source-aware charm control and hallucination feedback."
 category: systems
 order: 175
-updated: 2026-10-22
+updated: 2026-10-27
 ---
 
 Mental disruption uses one server landing roll and entity-owned control state. Charm and Hallucination share resistance and duration policy, while separate client controllers handle steering and screen distortion.
@@ -49,7 +49,7 @@ Removing the effect releases movement and targeting state. Natural goal/brain sc
 
 `MentalSourcePacket` sends only the resolved caster entity ID to the affected player when that ID or dimension changes. The client releases its dedicated `MENTAL` locomotion claim on expiry, death, spectator mode, world change and disconnect. Dialogue and cinematic claims retain higher priority. Hallucination holds input; Charm approach turns by at most `6` degrees per tick and uses `0.65` movement input.
 
-`MentalDistortionController` composites `shaders/post/mental_distortion.json` through Satin. Hallucination uses violet/cyan ripple and split vision; Charm adds rose peripheral bloom and inward focus. Intensity changes by at most `0.1` per tick. The game-time clock freezes when paused, world/player replacement clears sampled state, disconnect releases framebuffers on the client thread and Iris shadow passes are skipped. Colour-only compositing preserves scene depth. The shader lives under `assets/isekaiexpansion/shaders/program/mental_distortion.fsh`; the effect icons are `textures/mob_effect/hallucination.png` and `textures/mob_effect/charm.png`.
+`MentalDistortionController` composites `shaders/post/mental_distortion.json` through Satin. Hallucination uses violet/cyan ripple and split vision; Charm adds rose peripheral bloom and inward focus. Intensity changes by at most `0.1` per tick. The animation clock starts from zero when a disruption begins, advances only with unpaused ticks and wraps every 600 ticks (30 seconds); every timed motion completes whole cycles in that loop, so a long disruption repeats without a seam. World/player replacement clears sampled state, disconnect releases framebuffers on the client thread and Iris shadow passes are skipped. Colour-only compositing preserves scene depth. The shader lives under `assets/isekaiexpansion/shaders/program/mental_distortion.fsh`; the effect icons are `textures/mob_effect/hallucination.png` and `textures/mob_effect/charm.png`.
 
 ## Contracts
 

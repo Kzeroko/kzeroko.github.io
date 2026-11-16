@@ -3,7 +3,7 @@ title: "Protected zones"
 description: "One protection layer for landmarks, listed structures and the homes inside them: player rules, griefing guards and client prediction."
 category: systems
 order: 96
-updated: 2026-10-26
+updated: 2026-11-04
 tags: []
 ---
 
@@ -64,6 +64,8 @@ A creative player with permission level `2` bypasses every rule. Everyone else g
 
 A home inside a zone replaces the zone's player rules with its own grants, including use of restricted blocks. Outside every zone, a home still applies its grants and open ground allows everything.
 
+Entity use has its own decision path: your active NPC follower, owned tameable or bound summon remains accessible without property-management rights. Other NPCs and villagers require home `USE`, which renters already hold. Attacks, fixtures and other entity interactions still require `ENTITIES`. Both client prediction and server callbacks apply this distinction.
+
 ### Player hooks
 
 | Player input | Hook | Action checked |
@@ -73,7 +75,7 @@ A home inside a zone replaces the zone's player rules with its own grants, inclu
 | Tools in `isekaiexpansion:protection/restricted_items` | `ItemStack.useOnBlock` on both sides, for the clicked block and the cell in front of its face | `BUILD` |
 | Bucket placement, bucket pickup | `BucketItem.placeFluid`, `BucketItem.use` before draining | `BUILD`, `BREAK` |
 | Using a block | `UseBlockCallback`, in the `isekaiexpansion:protection` phase before default listeners | `USE`, or `SLEEP` for a bed |
-| Attacking or using an entity | `AttackEntityCallback`, `UseEntityCallback`, same phase | `ENTITY` |
+| Entity attack / use | `AttackEntityCallback`, `UseEntityCallback`, same phase | `ENTITY`; NPC use follows the rule above |
 | Editing, dyeing, glowing or waxing a sign | `AbstractSignBlock` | `BUILD` |
 | Landing on farmland | `FarmlandBlock.onLandedUpon` | `BUILD` |
 
@@ -142,7 +144,7 @@ ProtectionAPI.registerZoneSource(new ProtectionZoneSource() {
 });
 ```
 
-A tool that edits blocks through its own code path asks before acting. `ProtectionAPI.allows`, `canBreak`, `canBuild` and `canInteract` predict on the client and decide on the server. `canEntityModify` covers changes an entity makes on its own. Client mining or placement input queries `api.client.protection.ProtectionClientAPI` instead.
+A tool that edits blocks through its own code path asks before acting. `ProtectionAPI.allows`, `canBreak`, `canBuild`, `canUse` and `canAttack` predict on the client and decide on the server. `canEntityModify` covers changes an entity makes on its own. Client mining or placement input queries `api.client.protection.ProtectionClientAPI` instead.
 
 `GuildReceptionistEntity` queries `ProtectionAPI.isProtected` at its current position on the server and tracks the result for client attack checks. While protected it rejects attacks, all damage, harmful status effects, pushing, knockback and explosions. Its base service brain omits civilian threat sensors and fleeing tasks. Entity targeting stays enabled for right-click conversation; marker removal still dismisses the NPC. This service policy is separate from the fixture tag, which also restricts use.
 

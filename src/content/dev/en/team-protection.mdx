@@ -3,14 +3,14 @@ title: "Team protection"
 description: "Player anchors, follower ownership, damage attribution and non-beneficial effect filtering."
 category: systems
 order: 140
-updated: 2026-10-07
+updated: 2026-11-15
 ---
 
-Team protection compares the player behind each combatant. A live follower shares its owner's side, while damage attribution can resolve a projectile or owned entity to its immediate owner; this keeps the same rule available to damage, effects and targeting.
+Team protection compares the player behind each combatant, or an explicit social family/cohort shared by unowned combat mobs. Damage, effects and targeting use the same allegiance resolver.
 
 ## What it does
 
-The internal `TeamAllegiance`, `TeamDamageGuard` and `TeamStatusEffectGuard` classes live under `internal.team`. They are not public API facades. Same-team membership delegates to IsekaiCore's `TeamLogic.server().areOnSameSide`; this checkout consumes `isekaicore_version=0.4.0-build65`.
+The internal `TeamAllegiance`, `TeamDamageGuard` and `TeamStatusEffectGuard` classes live under `internal.team`. They are not public API facades. Same-team membership delegates to IsekaiCore's `TeamLogic.server().areOnSameSide`; this checkout consumes `isekaicore_version=0.4.0-build72`.
 
 The integration does not define a second party roster or persist alliance state. NPC follower ownership remains governed by the live follower session, and formal team semantics belong to IsekaiCore.
 
@@ -23,17 +23,20 @@ The integration does not define a second party roster or persist alliance state.
 | Player | Its UUID. |
 | NPC on the server | Following UUID only while `hasActiveFollowerOwnership()` succeeds. |
 | NPC on the client | Tracked following UUID only in FOLLOW mode; no server-session validation. |
+| Bound summon or registered summon | Summoner UUID. |
+| Charmed living entity on the server | Continue through its charm caster. |
+| Projectile or `Ownable` | Continue through its owner. |
 | Other entity or null | None. |
 
-`areAllied` returns false for null inputs, the same entity reference, or either missing anchor. Equal anchor UUIDs return true immediately. Distinct anchors require an available server and the delegated team comparison. The default overload passes `includeAllies=false`; callers must explicitly opt into formal allied-team handling.
+`areAllied` rejects null inputs and the same entity reference. Equal player anchors return true; distinct anchors require an available server and the delegated team comparison. When both anchors are absent, attributed `IsekaiCombatMob` sources in the same world can share `socialAlly` protection through a family or cohort. A single missing anchor rejects the pairing, so player ownership takes precedence over wild-pack membership. The default overload passes `includeAllies=false`.
 
 Client presentation can therefore recognise the same owner from tracked state, but should not infer authoritative cross-team membership without a server. `arePlayersOnSameSide` also rejects null or identical player references and always delegates with `includeAllies=false`.
 
 ### Damage and effects
 
-`responsibleFor` resolves exactly one ownership step: a projectile's owner first, otherwise an `Ownable` owner, otherwise the original entity. A missing owner also returns the original entity. It does not recursively traverse nested ownership, and `areAllied` itself does not perform this resolution.
+`responsibleFor` follows projectile or `Ownable` ownership for at most eight steps, stopping at a missing or self owner. Player-anchor traversal has the same depth bound and also recognises charm, bound summons, registered summons and live NPC followers.
 
-Damage checks the responsible entity from `DamageSource.getAttacker()`, then the responsible direct source when it differs. An allied result from either side marks friendly fire. The event listener returns the original value for damage at or below `0`, otherwise returns `0` for friendly fire.
+Damage preserves the original attacker and direct source, allowing allegiance to resolve their anchors without mistaking an owned attack on its owner for self-damage. Explicit self-damage passes. Magic and persistent-projectile damage also consult `CombatTargetPolicy.blocksIndirectHarm`; either allied source marks friendly fire. The event listener returns the original value for damage at or below `0`, otherwise returns `0` for friendly fire.
 
 | Pair after source resolution | Team guard result |
 | --- | --- |
@@ -43,13 +46,14 @@ Damage checks the responsible entity from `DamageSource.getAttacker()`, then the
 | Follower → owner, owner's teammate or allied-owner follower | Same anchor/team rule. |
 | Player/follower → unowned or expired-session NPC | No team protection from this resolver. |
 | Responsible entity → itself | No allied match for that comparison. |
-| Source without an identifiable player/follower anchor | No team protection from this resolver. |
+| Unowned combat mob → social packmate | Protected, including attributed projectiles and spell targeting. |
+| Other source without an identifiable anchor or social relationship | No team protection from this resolver. |
 
-An ordinary self-inflicted source therefore passes this guard. There is no blanket early return for self-damage: if the damage source's other independently resolved end identifies a different ally, that end can still block it. Other combat rules can reject damage that this guard permits.
+An explicit self-inflicted source passes this guard. Other combat rules can still reject damage that this guard permits.
 
 The status-effect wrapper runs on the server and defines “harmful” as `!effect.getEffectType().isBeneficial()`. This includes neutral effects as well as harmful ones. It calls the team guard before debuff-accuracy rolls, tenacity adjustment and the original application. Beneficial effects bypass team filtering. A null source has no anchor and is not blocked; callers must supply attribution if they want protection.
 
-`TeamStatusEffectGuard.isBlocked` itself only checks allegiance after one ownership step. It takes no effect parameter, so the wrapper is responsible for the non-beneficial classification. Do not call that method as though it distinguishes buffs from debuffs.
+`TeamStatusEffectGuard.isBlocked` delegates to the shared indirect-harm policy, which checks allegiance, vanilla teams and player-owner targeting policy. It takes no effect parameter; the wrapper supplies the non-beneficial classification.
 
 ### Integration points
 
@@ -57,6 +61,7 @@ The status-effect wrapper runs on the server and defines “harmful” as `!effe
 | --- | --- |
 | `LivingEntityEvents.SHOULD_DAMAGE` | Registered damage listener changes the damage amount. |
 | `BaseNpcEntity.damage` | Server friendly-fire rejection occurs before NPC attempt hooks, dodge checks and `super.damage`. |
+| `IsekaiCombatMob.damage` | Server friendly-fire rejection occurs before guard expenditure, revenge and hurt presentation. |
 | `BaseNpcEntity.tryAvoidProjectilePassThrough` | Friendly fire returns false before avoidance handling; this does not itself request projectile pass-through. |
 | `LivingEntity.addStatusEffect(effect, source)` wrapper | Server non-beneficial effects can return false before application. |
 | `EntityUtil.areBroadAllies` | Delegates to `TeamAllegiance.areAllied`, forwarding the caller's allied-team flag. |
@@ -68,7 +73,7 @@ Early NPC rejection avoids entering its ordinary damage path. The global amount 
 
 Mutate follower/team ownership through its owning system on the server. These helpers query current state and provide no caching, registration lifecycle or thread marshalling. Calling them from a packet worker does not move work onto the server thread.
 
-Preserve attacker and direct-source attribution when creating damage. For nested summons or projectiles, the current one-step resolver may still end at an entity with no anchor. Extending ownership traversal requires an explicit cycle/depth policy; there is no such policy in the present resolver.
+Preserve attacker and direct-source attribution when creating damage. Ownership traversal is bounded to eight steps; malformed or unresolved ownership must not be treated as a player anchor. Declare wild monster alliances through their social family or spawn cohort.
 
 ## Extending it
 

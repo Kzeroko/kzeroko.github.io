@@ -3,7 +3,7 @@ title: "人形部件制作"
 description: "共享骨架、模型、目录字段、染色遮罩、附加动画与资源验证。"
 category: assets
 order: 100
-updated: 2026-10-14
+updated: 2026-11-13
 ---
 
 人形部件由服务端目录条目与客户端模型、纹理共同组成。本指南说明共享骨架约定，以及让部件可选、可渲染所需的资源。
@@ -118,6 +118,7 @@ Blockbench 验证器检查名称、唯一根骨骼、必需锚点及锚点旋转
 | `gender` | `enum(male, female)` | `unisex` | 部件面向的性别。生成的 NPC 只会抽到自己性别或通用的部件，除非没有适合的身体；玩家仍可自由选择。其他值会让文件失败。 |
 | `gender_locked` | `boolean` | `false` | 为 `true` 时，部件还被限制在 `gender` 所写的性别：另一性别的角色既不能选择，也不能保留它。缺少 `gender` 时文件失败。 |
 | `chain` | `string` | `none` | 部件链 ID，由跨槽位作为一件衣物穿戴的部件共用；不带命名空间时取部件自身的命名空间。无法解析的 ID 会让文件失败。部件链规则见下文。 |
+| `attributes` | `array<object>` | `[]` | 玩家穿戴此单件时的属性加成，各项字段见下表。 |
 | `origins` | `array<identifier>` | `[]` | 允许的种族；空列表允许全部。无效 ID 被丢弃，因此全部无效的列表等同于不限制。 |
 | `suppressed_by` | `array<string>` | `slot defaults` | 装备槽位；识别 `head`、`chest`、`legs`、`feet`、`mainhand`、`offhand`，渲染只检查护甲。空列表或全部无效时恢复槽位默认值。 |
 | `audience` | `enum(player, npc)` | `player` | 谁可以选择该部件。`npc` 表示专供 NPC，见[专属部件](#专属部件)。忽略首尾空格与大小写；其他值会让文件失败。 |
@@ -202,6 +203,20 @@ Blockbench 验证器检查名称、唯一根骨骼、必需锚点及锚点旋转
 - **验证**：部件链只穿了一部分时，如果每个缺少成员的槽位都为空、角色也能穿戴该成员，验证流程会补齐整条链；否则卸下已穿的成员。成员因 `requires` 不满足而被移除时，整条链随之移除，此后不会再补齐。
 
 目录加载时，一条部件链至少要有两个成员，同一槽位不能有两个成员，所有成员的性别锁定、`origins`、`audience` 与 `unlock` 必须相同。违反任一规则的部件链会被解散并记录警告，其部件按普通部件加载。
+
+### 服饰属性加成
+
+如需整套加成，将同样的 `attributes` 数组写入 `data/<namespace>/humanoid_outfit_sets/<chain>.json`。文件 ID 必须与通过校验的部件链一致。找不到对应部件链时，目录记录错误并跳过该套装。穿齐后结算一次套装加成，同时保留各单件的独立加成。玩家通过[隐琉封印](/zh-cn/wiki/armor-transmogrification/)激活这些效果。
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `attribute` | identifier | 必填 | 属性注册 ID。穿戴者没有对应属性时跳过该项。同一来源中每种属性限填一次。 |
+| `operation` | string | `addition` | 支持 `addition`、`multiply_base` 和 `multiply_total`。乘法加成使用小数比例。 |
+| `base` | 有限数值 | 必填 | 1 级时的加成。 |
+| `per_level` | 有限数值 | 0 | 从 1 级起，每升一级增加的数值。 |
+| `max_level` | 整数 ≥ 1 | 1 | 成长值非零时必填。超过上限时按上限等级计算。 |
+
+计算式为 `base + (clamp(level, 1, max_level) - 1) * per_level`。成长曲线或运算类型无效、同一属性重复时，整个定义加载失败。
 
 ### 失败与重载行为
 

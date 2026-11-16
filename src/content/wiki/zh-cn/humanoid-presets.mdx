@@ -170,8 +170,8 @@ null、空白字符串、`none`（忽略首尾空格与大小写）或无效部�
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `type` | `enum` | `always` | `always`、`level`、`advancement`、`progression`、`granted`；忽略首尾空格与大小写。其他任何值都会拒绝该文件。 |
-| `id` | `identifier` | `absent` | 进度 ID 或成长图 ID；格式错误等同于缺失，对应条件不成立。 |
+| `type` | `enum` | `always` | `always`、`level`、`advancement`、`progression`、`granted`、`wardrobe`。忽略首尾空格与大小写。其他任何值都会拒绝该文件。 |
+| `id` | `identifier` | `absent` | 进度、成长图或服饰解锁 ID。`wardrobe` 必须使用有效 ID。其他依赖 ID 的规则在缺少 ID 时不成立。 |
 | `node` | `string` | `""` | 成长图节点；去除首尾空格后须非空，该条件才可能成立。网络限制为 64 个字符。 |
 | `level` | `integer` | `0` | 最低冒险者等级；负数改为 0。仅供 `level` 使用。 |
 
@@ -181,7 +181,8 @@ null、空白字符串、`none`（忽略首尾空格与大小写）或无效部�
 | `level` | 玩家在 IsekaiCore 中的冒险者等级达到 `level`；读取等级失败时使用 0。 |
 | `advancement` | 服务端存在对应进度，且该玩家已完成。 |
 | `progression` | 玩家已解锁成长图 `id` 中的 `node`。 |
-| `granted` | 只有记录奖励的系统才能满足。部件与预设没有奖励来源，因此该规则对它们永远不成立；NPC 衣柜换装按玩家的衣柜奖励记录判断。 |
+| `granted` | NPC 衣柜按已记录的服装奖励判断。玩家部件目录不为此规则提供奖励查询。 |
+| `wardrobe` | 玩家已取得 `id` 对应的服饰解锁记录。使用对应套装物品后，会解锁共享该记录的全部玩家部件。 |
 
 规则只决定玩家何时可以选择，从不决定玩家能否选择。只供 NPC 使用的部件应在部件目录中声明 `"audience": "npc"`，详见[部件制作](/zh-cn/dev/humanoid-parts/)。
 

@@ -3,7 +3,7 @@ title: "Weapon slash FX"
 description: "Better Combat attack ribbons, complete resource-pack profiles, geometry, materials and client events."
 category: client
 order: 155
-updated: 2026-11-04
+updated: 2026-11-15
 ---
 
 Weapon slash FX builds a two-pass ribbon from the rendered weapon's motion. It observes Better Combat attack animations on players and mobs, classifies each attack, and draws only eligible slashes; the start event remains available even when the built-in ribbon is disabled.
@@ -15,6 +15,10 @@ Weapon slash FX builds a two-pass ribbon from the rendered weapon's motion. It o
 `api.client.fx.WeaponAttackFxEvents.ATTACK_ANIMATION_START` is the public event. The implementation classes `WeaponSlashFx`, `WeaponSlashPoseCapture` and the registry are not public API facades. Better Combat supplies player attack animation data; the Better Mob Combat bridge calls the same path for mobs. This checkout uses Better Mob Combat 1.3.1 and Satin 1.14.0.
 
 ## Runtime model
+
+### GeckoLib monster bones
+
+Monsters can also open an authored bone-capture window through `MobAnimationAPI`. This path selects `isekaiexpansion:default_hybrid` directly and feeds rendered root/tip positions into the same ribbon renderer. It needs neither a held item stack nor Better Combat animation metadata, and does not fire `ATTACK_ANIMATION_START`. The remaining attack-start lifecycle below describes the Better Combat path. See [Mob combat and presentation](/en/dev/mob-combat/) for the timeline grammar and renderer contract.
 
 ### Attack and render lifecycle
 
@@ -139,6 +143,9 @@ Apply each row under `sheet` or `edge`. Both materials draw the same sampled rib
 | `texture` | `identifier` | minecraft:textures/misc/white.png | Full texture path. Invalid identifier falls back; existence is not validated by the profile loader. |
 | `color` | `string or array<number>` | sheet #BDEBFF8F; edge #ECFAFFFF | RGB/RGBA hex or 3–4 component array; colour rules below. |
 | `opacity` | `number` | sheet 1; edge 0.92 | Clamp 0–1; non-finite becomes 0. |
+| `emission` | `number` | 0 | Additional additive energy, clamped to 0–4; non-finite values become 0. Zero adds no pass. |
+| `glow_width` | `number` | 0 | Halo expansion on each side as a fraction of that pass's ribbon width, clamped to 0–1. |
+| `glow_opacity` | `number` | 0 | Halo strength, clamped to 0–1. Non-finite glow values become 0. |
 | `blend` | `enum(translucent, additive)` | sheet translucent; edge additive | Case-insensitive; unknown string uses material default. |
 | `shader` | `enum(auto, vanilla, satin)` | auto | Vanilla forces entity shader; auto and satin use Satin only without an active Iris shader pack. |
 | `blur` | `boolean` | true | Texture filtering flag. |
@@ -158,6 +165,8 @@ Hex colour accepts 6 RGB or 8 RGBA digits, optionally prefixed with `#`; RGB imp
 U runs from 0 at the visible tail to 1 at the live head, using cumulative swept distance divided by total visible distance. V is 0 at the pass's inner boundary and 1 at the weapon-tip boundary before flips. Scroll uses world time plus tick delta modulo 10000 ticks (500 seconds), multiplied by the per-tick scroll value. Author transparent regions in the PNG alpha channel; black RGB with opaque alpha is not a transparent mask.
 
 Final vertex alpha combines colour alpha, material opacity, lifetime fade, local opacity and water attenuation. Water behind the blade leaves the ribbon at its authored strength. Between the camera and the blade, the first 1.5 blocks of water gradually reduce the sheet to 45% of its dry opacity and the cutting edge to 72%. Up to six sightlines sample the inner and outer ribbon at the tail, middle and head. Opacity interpolates between them as the swing crosses the waterline. Satin multiplies sampled RGBA by vertex colour and `ColorModulator`, discarding alpha below 0.003. Sheet and edge both disable culling. With an active Iris shader pack, even `shader: satin` takes the entity-format fallback, using full-bright light and camera-facing normals. Both paths draw into the finished scene colour. Texture filtering, depth test and depth write follow each material.
+
+Emission adds up to 4 full-strength additive draws, with a fractional last draw. A nonzero glow width and opacity add 3 expanded shells beneath the material. These passes reuse the material texture, tint, UV and water attenuation, always test opaque-scene depth and never write depth. They provide a local luminous halo after scene composition, independently of shader-pack bloom; they do not illuminate terrain. All new fields default to zero, preserving the default weapon appearance. Demon sword and spear sheets use emission 0.85, width 0.28 and opacity 0.32; their edges use emission 1.65, width 0.65 and opacity 0.6.
 
 ### Bundled profiles
 

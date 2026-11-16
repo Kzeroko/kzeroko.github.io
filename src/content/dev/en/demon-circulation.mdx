@@ -3,7 +3,7 @@ title: "Demon circulation runtime"
 description: "Paid-energy accounting, shared reserve ownership, activation transitions and owner-only HUD synchronisation."
 category: systems
 order: 36
-updated: 2026-10-21
+updated: 2026-11-05
 ---
 
 The Demon circuit is an internal race subsystem. `DemonCirculationState` owns the accounting; the player component advances it on the server and projects it into status markers and the HUD. Gameplay values are listed in the [Demon guide](/en/wiki/demon/).
@@ -16,7 +16,7 @@ The Demon circuit is an internal race subsystem. `DemonCirculationState` owns th
 
 ## Runtime model
 
-`DemonCirculationComponent` is registered as `isekaiexpansion:demon_circulation` with `RespawnCopyStrategy.NEVER_COPY`. The live Ancient Blood power enables it. Death or power loss clears the state; ordinary save/load retains it. Server ticks advance timers, pay whole energy through `ASEnergyUtil` and maintain status markers.
+`DemonCirculationModule` is hosted under `isekaiexpansion:dynamic_player` with `RespawnCopyStrategy.NEVER_COPY`. Live Ancient Blood enables it; death, power loss or a different race identity detaches it and clears its markers. Ordinary save/load restores the module only when the saved identity matches. See [dynamic player modules](/en/dev/dynamic-player-modules/) for the host envelope.
 
 The saved state has these fields. Missing numeric fields read as zero; negative and non-finite amounts are rejected. Timers are clamped to their state-machine bounds, credit stays below one energy point, and loading an open circuit clears any simultaneous committed recovery.
 
@@ -30,9 +30,9 @@ The saved state has these fields. Missing numeric fields read as zero; negative 
 | `recoveryTicks` | int | `0` | Remaining committed recovery ticks. |
 | `overloadTicks` | int | `0` | Remaining Overload ticks. |
 
-Capacity is derived from the current maximum Astral Energy and is never saved as a second authority. Reducing capacity clamps stored amounts; increasing it does not create energy. Returns pass through the normal energy cap, so overflow is discarded.
+`capacity` is saved as a double with default `0` for restoration and the owner snapshot. The next server update derives it again from current maximum Astral Energy; it is not an independent capacity authority. Reducing capacity clamps stored amounts, and normal energy caps discard overflow.
 
-Owner-only sync sends visibility, capacity, reserve, committed recovery and the two active timers. Moving state synchronises every 4 ticks (0.2 seconds); explicit activation and absorption changes synchronise immediately. Fractional accounting and the passive timer stay server-side.
+The dynamic host sends the complete module payload only to its owner every 4 ticks (0.2 seconds) while dirty. Activation and absorption mark the host dirty; they use the same cadence. Module presence supplies HUD visibility, and fractional accounting stays server-authoritative.
 
 ## Contracts
 
@@ -84,7 +84,7 @@ Keep transitions and conservation in `DemonCirculationState`. Add a runtime adap
 
 The component owns ticking, persistence and projection. Rendering consumes its synchronised view. Keep race identity in Origins powers and spell legality in the spell runtime.
 
-For another resource display, append an `AuxiliaryHudGauge` in `PlayerHudSnapshotFactory.captureAuxiliaryGauges`. Give each entry a unique stable ID, translated label, palette, normalised fill, dot count from 0 to 8 and fractional charge count. List order determines placement from the base upwards. Gameplay stays in the producer; the shared renderer owns atlas drawing, clipping and item-progress avoidance.
+For another resource display, append an `AuxiliaryHudGauge` in `ModuleHudSnapshot`. Give each entry a unique stable ID, translated label, palette, normalised fill, dot count from 0 to 8 and fractional charge count. List order determines placement from the base upwards. Gameplay stays in the producer; the shared renderer owns atlas drawing, clipping and item-progress avoidance.
 
 ## Verifying
 

@@ -3,7 +3,7 @@ title: "Attributes and effects"
 description: "What each attribute changes, how energy and shields recover, and where combat percentages apply."
 category: combat
 order: 10
-updated: 2026-10-22
+updated: 2026-11-14
 ---
 
 Attributes describe your current capabilities; status effects temporarily change them or enable special behaviour. This guide separates damage, recovery, control and social stats, with the complete [status-effect catalogue](/en/wiki/status-effects/) on its own page.
@@ -35,6 +35,8 @@ These IDs identify the Expansion attributes. PlayerEx and Spell Power own the do
 | Magic Crit. Damage · `isekaiexpansion:magic_crit_damage` | Adds to Spell Power critical damage at ×100. |
 | Range Crit. Chance · `isekaiexpansion:range_crit_chance` | Adds to PlayerEx ranged critical chance at ×1. |
 | Range Crit. Damage · `isekaiexpansion:range_crit_damage` | Adds to PlayerEx ranged critical damage at ×0.5. |
+| School Magic Affinity · `isekaiexpansion:<school>_magic_affinity` | Each whole point adds one casting rank for that school, up to S+. Applies to binding and casting. |
+| All Magic Affinities · `isekaiexpansion:all_magic_affinity` | Each point adds one rank to each of the 12 mapped schools. |
 | Elemental Power · `isekaiexpansion:elemental_power` | Feeds Fire, Water, Frost, Wind, Earth and Lightning spell power equally. |
 | Dys-Aether · `isekaiexpansion:dys_aether` | Feeds Elemental Power, Arcane, Soul and Dark equally. |
 | Aether Power · `isekaiexpansion:aether_power` | Feeds Dys Aether, Healing, Light and Astral equally. |
@@ -93,7 +95,7 @@ Shield recovery can temporarily overshoot capacity by a pulse, then be clamped o
 
 ## Percentages and damage
 
-Many direct combat stats accept a ratio or percentage-point representation internally: an absolute value greater than 1 is divided by 100; values from -1 through 1 are used directly. Thus `0.25` and `25` both mean 25%, but exactly `1` means 100%, not 1%. This convention does not apply to every attribute: critical-stat forwarding uses the explicit factors above, and Ability Haste uses its own formula.
+Enmity and Stamina store percentage points. A +0.87 roll adds 0.87%, and +150 gives 150%. At full health, 150% Stamina gives a ×2.5 damage multiplier before other bonuses. Matching item modifiers share one tooltip row across eligible slots. The slot icons fade in turn.
 
 With current-health fraction `h`, the Enmity/Stamina multiplier is `1 + Enmity × (1 - h) + Stamina × h`, after percentage normalisation. Shield-break and Ultimate Burst bonuses multiply separately when their conditions hold.
 
@@ -123,4 +125,4 @@ Elves and Slimes are immune to fall damage through their existing Elven Harmony 
 - [Elements](/en/wiki/elements/)
 - [Equipment growth](/en/wiki/leveling/)
 
-Attachment swings aim at the cursor using the larger of the configured range and 15 blocks plus Magic Sword Sense, capped at 64 blocks. Any main-hand item or an empty hand can trigger release. Relation and visibility checks determine eligible cursor targets; a miss still releases toward the aimed point. See [Projectile attachments and patterns](/en/dev/projectile-attachments/).
+Attachment swings aim at the cursor using the larger of the configured range and 15 blocks plus Magic Sword Sense, capped at 64 blocks. An empty main hand or a usable item can trigger release. Relation and visibility checks determine eligible cursor targets; a miss still releases toward the aimed point. See [Projectile attachments and patterns](/en/dev/projectile-attachments/).

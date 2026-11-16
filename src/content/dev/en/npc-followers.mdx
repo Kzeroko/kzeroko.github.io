@@ -3,7 +3,7 @@ title: "NPC followers"
 description: "Session-bound squads, formation, commands, ladder queues, parkour and safe follower transfers."
 category: systems
 order: 62
-updated: 2026-10-29
+updated: 2026-11-13
 ---
 
 Followers belong to a connected player's current session, with at most `4` members. Persistent entity references and scoreboard lists support loading within that session; they do not keep a follower assignment active across disconnect and reconnect.
@@ -20,7 +20,7 @@ Use `BaseNpcEntity.beginFollowing(ServerPlayerEntity)` for admission. It checks 
 
 ### Membership and sessions
 
-Joining opens a new positive session epoch and clears that player's old membership. Disconnect closes the session, clears the scoreboard membership and releases loaded followers across worlds. Unloaded NPCs carrying an old session fail reconciliation when loaded. Respawn preserves the connected session, reconciles loaded followers and requests transfer to the new player.
+Joining opens a new session epoch. Disconnect removes the owner’s roster and releases loaded members. A loaded NPC must match both its owner’s epoch and the roster entry for its UUID. Respawn keeps the session and sends the current roster to the replacement player.
 
 Membership is keyed by entity UUID, not stable NPC identity. The component keeps both owner-to-followers and follower-to-owner indexes. Capacity checks can prune known loaded dead/removed/invalid followers; unknown unloaded UUIDs still occupy membership until explicitly removed. Tactical ordering covers the owner's whole escort in their world: loaded, alive, active squad members plus the owner's companion summons. It sorts by role, then squad slot, then UUID; a summon has no squad slot and lines up after every possible one, in calling order.
 
@@ -32,13 +32,13 @@ Death clears squad ownership after death handling without waiting for the corpse
 
 Stay changes an assigned member to `STAY` at its current position and retains its owner, session and squad slot. Follow resumes that assignment. Waiting members do not follow dimension transfers or seek beds. Wander dismisses. A bound unique NPC returns to its saved duty position and exact deployment mode, even with no home or bed. If its home differs from the home recorded at deployment, the current home takes precedence and the old duty and idle gaze are not restored. An unbound resident with a home resumes stationary or radius-limited local behaviour there.
 
-Dismissal clears the previous fight. Homecoming waits for dialogue, new combat targets and emotes to finish. It acquires one asynchronous home-chunk ticket, searches for a safe standing position within 3 blocks of home, and releases the ticket on completion, timeout or removal. A failed attempt retries without an unchecked teleport. `ReturningHome` is a boolean on the unique entity, defaults to `false`, persists the pending intent and is cancelled by following again. The binding persists duty independently of home; see [unique NPC deployment](/en/dev/unique-npc-deployment/) for its current NBT fields.
+Dismissal clears the previous fight. Homecoming waits for dialogue, new combat targets and emotes to finish. A temporary source ticket gives the NPC up to 200 ticks (10 seconds) to finish its departure if the owner leaves. It also acquires an asynchronous home-chunk ticket, searches for a safe standing position within 3 blocks of home, and releases the ticket on completion, timeout or removal. A failed attempt retries without an unchecked teleport. `ReturningHome` is a boolean on the unique entity, defaults to `false`, persists the pending intent and is cancelled by following again. The binding persists duty independently of home; see [unique NPC deployment](/en/dev/unique-npc-deployment/) for its current NBT fields.
 
 Exercise gift admission, Stay then Follow at full capacity, Wander from another dimension, disconnect while waiting, and an obstructed or unloaded home.
 
 ### Cohesion and formation
 
-Nearby followers hold their present position before trying to regain a formation slot. Cohesion uses horizontal distance and requires absolute vertical separation no greater than `1.5` blocks on land. Airborne escort enters within `0.55` blocks vertically and releases beyond `1.0` block. Nearby squadmates do not release a cohesive hold; separation adjusts active formation targets only. Followers separated vertically by more than their body heights do not contribute lateral repulsion.
+Nearby followers can hold their current position when their bounding boxes leave at least `0.5` blocks of horizontal clearance from the owner and overlapping-height escorts ahead of them in tactical order. The hold range measures horizontal edge-to-edge distance. Feet height must be within `1.5` blocks on land. Airborne escort enters within `0.55` blocks vertically and releases beyond `1.0` block.
 
 ```text
 base = clamp(max(0, followRange) × 0.125, 2.5, 4.5)
@@ -65,16 +65,16 @@ The formation heading is sampled once per player per world tick. Initial heading
 | `SUPPORT` | `4` | `4.35` | `0.75` |
 | `FLEX` | `5` | `3.0` | `1.1` |
 
-Open formation adds owner-speed spacing capped at `0.65` blocks. Lanes alternate by tactical index; the leading tank uses the centre. Other stationary side offsets scale by `0.9`. Extra back spacing is `order × 0.62` for `FLEX`, otherwise `max(0, order - role.order) × 0.28`. Nearby squadmates within `1.15` blocks contribute separation capped at `0.42`.
+NPCs and summoned companions share one tactical order and one set of resolved targets per owner per tick. Open and compact formations use paired rows. A leading tank takes the centre of its own row. Each row reserves the depth of its largest body along the heading, with `1.1` blocks between rows. Lanes reserve each member's half-width projected onto the lateral axis. Movement adds up to `0.65` blocks of rear spacing.
 
 | Mode | Clearance / target rule | Arrival radius |
 | --- | --- | --- |
 | `COHESIVE` | Hold current position while the latch is set. | `0.9` blocks |
 | `OPEN` | Both side lanes at ±`1.05` blocks clear at `1.25` and `2.4` blocks behind owner. | `0.9` blocks |
 | `COMPACT` | Both ±`0.7` lanes clear at the near probe; role width scales by `0.52`. | `0.72` blocks |
-| `SINGLE_FILE` | Compact clearance fails; follow the immediate loaded tactical predecessor with `1.45` spacing. | `0.58` blocks |
+| `SINGLE_FILE` | In a narrow passage each member follows the preceding body with a projected edge gap of `1.1` blocks. The owner leads the file. | `0.58` blocks |
 
-The first single-file target starts `1.55` blocks behind the owner. Later followers yield only while within `1.0` block vertically of their predecessor: below `1.45` blocks of horizontal separation, or below `0.35` forward progress while still within `2.9` blocks horizontally. Other slots try scaled offsets and local alternatives. Ground targets snap at most `1.0` block vertically and require support/body clearance; airborne escort targets keep the owner's altitude and require body clearance without floor support. Open/compact candidates also require a collider ray to the owner's space. If all candidates fail, the final target can fall back to the owner's position plus `0.05` Y; a target is not a promise of a validated path or teleport destination.
+Ground candidates require support and body clearance within `1.0` block vertically. Airborne candidates require body clearance. Open and compact slots also require a clear sightline to the owner's space. A blocked follower tries scaled offsets, local alternatives and an approach from its own side of the owner. It holds if these positions are occupied or obstructed. Combat and command orders suspend formation steering.
 
 Ground arrival retains its hold until target distance exceeds the formation arrival radius plus `0.55` blocks. Resuming travel starts target smoothing from the current formation target.
 
@@ -124,6 +124,8 @@ Both follow slots and ground command anchors become a `TraversalGoal(destination
 An observed climbing owner supplies a local climbable seed immediately. Otherwise ladder acquisition needs vertical separation at least `1.75` blocks and the confirmed blocked signal. A failed/completed attempt delays the next acquisition by `30` ticks. Generic single-file yielding does not itself prevent ladder acquisition; parkour does respect yielding and arrival.
 
 ### Ladder planning and queue
+
+A climber reaches a ladder node within `0.28` blocks vertically.
 
 The planner accepts loaded `BlockTags.CLIMBABLE` blocks and ladder blocks. It observes a `3 × 5 × 3` region around a climbing owner. Generic discovery samples `5` Y levels near source and destination floors across endpoint squares of `19 × 19` and a corridor of width `7`; corridor work grows with endpoint separation. Discovered seeds are then capped at `32`, connected components at `8`, component nodes at `256`, and total entry-path probes at `16`.
 
@@ -195,13 +197,13 @@ Ordinary same-world follow rescue is a separate task; NPCs configure it with a `
 
 The landing spot comes from `CompanionPlacement.findNearPlayer`, the shared collision-safe resolver described below, using the companion's tactical index as its preferred slot. Cooldown is `100` ticks after a successful teleport and `20` when no spot was found or the teleport failed; the headway record resets after every attempt.
 
-`NpcFollowerSync.transferFollowersToPlayer` handles immediate transfers and respawn recovery. It collects loaded active followers across worlds, sorts them by tactical order, and transfers those in another world or more than `7` blocks from their resolved target. Unloaded membership is retained but is not force-loaded by this collection.
+`NpcFollowerSync.transferFollowersToPlayer` queues active followers after command teleports, world gates, dungeon travel and respawn. At the end of the server tick it moves members in another world or more than `7` blocks from formation. If an active follower unloaded, a temporary ticket opens its recorded source chunk and the server transfers the existing UUID. Waiting members keep their place.
 
 `CompanionPlacement` searches ±`6` horizontal blocks and offsets `0, 1, -1, 2, -2, 3, -3` vertically, excluding the player's own column. Preferred slots are behind/beside the player. It loads candidate chunks, delegates floor placement to the dismount/respawn resolver, then checks standing body clearance with `0.05` horizontal padding, world border, no feet lava and an unobstructed collider ray from the player. A candidate is scored before its floor is resolved, so one that cannot beat the best spot found so far is skipped. Sequential arrivals reserve occupied space through the clearance checks. Summon arrivals and summon dimension changes use the same resolver.
 
-No valid position means no transfer; there is no unchecked player-position fallback. Before and after relocation, transient riding/sleep, commands, combat, movement and flight/swim state are normalised, and the moved entity is reconciled with the session. A failed transfer schedules retry every `5` ticks for up to `60` ticks in the recorded destination dimension, using overworld time. Disconnect, death, dimension change or server replacement clears/invalidate pending retries.
+A failed landing retries every `5` ticks for up to `100` ticks (5 seconds). Each attempt uses the player’s current world and position. A successful move clears transient riding, sleep, commands, combat, flight and swimming state. Disconnect cancels the request.
 
-Stop-tracking recovery uses the same resolver but excludes sleeping followers. Transfers do not create a new follower admission or a revival identity; they retain the active assignment.
+Losing tracking queues the same end-of-tick check. Dismissal removes the slot before the NPC travels home, so a later chunk load cannot restore its old assignment.
 
 ### Riding compatibility
 

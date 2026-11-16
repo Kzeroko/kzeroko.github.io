@@ -3,10 +3,10 @@ title: "护甲外观渲染"
 description: "基于Trinkets的幻化存储、限定绘制范围的装备读取和共用护甲侧栏。"
 category: client
 order: 186
-updated: 2026-10-22
+updated: 2026-11-13
 ---
 
-护甲外观属于内部客户端渲染系统，物品保存在Trinkets背包中。玩家操作与隐藏外观的合成配方见[护甲幻化](/zh-cn/wiki/armor-transmogrification/)。
+护甲外观属于内部客户端渲染系统，物品保存在Trinkets背包中。玩家操作与隐琉封印的获取方式见[护甲幻化](/zh-cn/wiki/armor-transmogrification/)。
 
 ## 它做什么
 
@@ -21,11 +21,15 @@ updated: 2026-10-22
 
 ## 运行时模型
 
-Trinkets负责背包、存档格式、死亡规则与同步。系统没有额外的外观组件或自定义数据包。槽位定义禁止快速移动插入，并采用默认掉落规则。
+Trinkets 保存并同步幻化装备。每个客户端将自己的部位显示和物品显示规则保存在 `config/isekaiexpansion-armor-display.json`。编辑器在本地保存更改并即时更新预览。
 
-`ArmorAppearance`在每次玩家绘制开始时解析四件幻化物品，并用线程局部帧限定装备读取的替换范围。嵌套绘制在`finally`中恢复上一帧。`PlayerAppearanceMixin`只在这个范围内替换`getEquippedStack`与`getArmorItems`的结果。空幻化槽保留真实装备，封印返回空的渲染物品；实际背包从未被替换。
+`ArmorAppearance` 在本次绘制期间替换装备读取，并在 `finally` 中恢复上一层状态。隐藏的部位返回空渲染堆栈。幻化槽为空或装有隐琉封印时显示实际护甲，放入对应护甲时则绘制其外观。
+
+玩家预览读取被预览者的幻化物品，按观察者本地的物品规则绘制。`show_model` 控制护甲模型，`cover_parts` 单独控制头发与服装部件的遮挡。冒险者状态中的试穿只影响该预览。暂停菜单与公会卡都在固定日光下为独立的玩家替身拍摄半身照。更改护甲显示或遮挡规则后，照片会随之更新。
 
 范围覆盖`LivingEntityRenderer.render`和Punchy第一人称绘制入口。原版护甲层及Fabric自定义渲染器沿正常流程取得幻化物品。GeckoLib 4.8.4的护甲渲染器接收该物品和选定装备部位。直接读取原始背包、或在这些范围外绘制的渲染器，需要单独接入限定范围的适配。
+
+服务端从幻化槽读取封印。穿戴部件、目录或异界核心等级变化时，`PlayerOutfitModifiers` 重新计算临时属性修饰。每个来源下的属性使用稳定的修饰 ID，取出最后一枚封印会移除已生效的加成。[服饰加成字段](/zh-cn/dev/humanoid-parts/)
 
 ## 约定
 

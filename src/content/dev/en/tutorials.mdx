@@ -3,7 +3,7 @@ title: "Tutorials"
 description: "Client tutorial definitions, progress, input handling, element-tracking targets and the target editor."
 category: systems
 order: 145
-updated: 2026-10-28
+updated: 2026-11-06
 ---
 
 Tutorials combine guided steps, screen-specific guidance and short popups. Completion is versioned in one local file, so the same installation remembers a tutorial across worlds and servers; the server can request playback but does not own that progress.
@@ -26,7 +26,7 @@ Definitions are registered in Java during client initialisation. There is no tut
 
 | Built-in identifier | Version | Content |
 | --- | --- | --- |
-| `isekaiexpansion:adventurer_basics` | 2 | 12 steps: welcome, forward movement, jump, vitals, level, comfort, active skills, skill selection, skill screen, quests, emoji and completion. Movement holds for 1200 ms; skill selection holds for 700 ms. Offered after character setup and the opening farewell; starts only on the player’s hold gesture or an explicit API request. |
+| `isekaiexpansion:adventurer_basics` | 4 | 13 steps: welcome, forward movement, jump, target lock and weapon mining (hold E to continue), vitals, level, comfort, active skills, skill selection, skill screen, quests, emoji and completion. Movement holds for 1200 ms; skill selection holds for 700 ms. Offered after character setup and the opening farewell; starts only on the player’s hold gesture or an explicit API request. |
 | `isekaiexpansion:inventory_playerex_tabs` | 1 | 4 inventory steps: primary tabs, expansion tabs, purse and team. Tab bounds are reported; the purse and team buttons are located as elements. |
 | `isekaiexpansion:tutorial_restart_hint` | 1 | 5200 ms popup requested after a guided tutorial finishes, if unseen. |
 
@@ -46,7 +46,7 @@ The game-directory file `isekaiexpansion-tutorials.txt` contains the following t
 
 ```text
 format 1
-completed isekaiexpansion:adventurer_basics 2
+completed isekaiexpansion:adventurer_basics 4
 ```
 
 | Token | Type | Default | What it does |

@@ -67,7 +67,7 @@ updated: 2026-10-26
 | `offers` | `integer` | `6` | 最多张贴多少份不同任务，`1–6`；候选不足时留空。 |
 | `restock_min_ticks` | `integer` | `1200` | 随机补榜最短间隔，`200–24000` 刻（`10–1200` 秒）；默认 `60` 秒。 |
 | `restock_max_ticks` | `integer` | `2400` | 随机补榜最长间隔，下限为 `restock_min_ticks`，上限 `24000` 刻（`1200` 秒）；默认 `120` 秒。 |
-| `daily_limit` | `integer` | `3` | 每个世界累计 `24000` 刻（`1200` 秒）的接取名额，`1–20`。 |
+| `daily_limit` | `integer` | `5` | 每个世界累计 `24000` 刻（`1200` 秒）的接取名额，`1–20`。 |
 | `active_limit` | `integer` | `2` | 签约人或队伍同时持有的有效契约上限，`1–6`，跨任务池统计。 |
 | `signing_cooldown_ticks` | `integer` | `1200` | 两次签约间隔，`0–24000` 刻（`0–1200` 秒）；默认 `60` 秒。 |
 | `notice_limit` | `integer` | `2` | 玩家或队伍待签预留上限，`1–6`。 |
@@ -86,7 +86,7 @@ updated: 2026-10-26
   "offers": 6,
   "restock_min_ticks": 1200,
   "restock_max_ticks": 2400,
-  "daily_limit": 3,
+  "daily_limit": 5,
   "active_limit": 2,
   "signing_cooldown_ticks": 1200,
   "notice_limit": 2,

@@ -3,7 +3,7 @@ title: "Comfort"
 description: "Food, environment and fate effects on Comfort, movement, mining and periodic hunger cost."
 category: core
 order: 10
-updated: 2026-09-27
+updated: 2026-11-16
 tags: ['survival', 'food', 'shelter']
 ---
 
@@ -67,7 +67,15 @@ Positive repetition-adjusted values round down but retain at least 1 point. Nega
 
 ## Damage and sleep
 
-Positive finite damage produces a loss based on the damage amount and its fraction of maximum health. The base loss is clamped to 1–20 points **before fate modifiers**; 20 is not a universal final cap.
+Injury uses health actually lost after armour, resistance and absorption. A fully absorbed or blocked hit costs no Comfort. Higher Comfort reduces strain by up to 55%; small hits accumulate fractional strain instead of charging a full point each.
+
+| Injury rule | Base value before fate modifiers |
+| --- | --- |
+| Strain | 12 × health lost / maximum health × (1 − 0.55 × Comfort / 100) |
+| Per-hit limit | 4 points |
+| Burst limit | 5 points per 100 ticks (5 seconds), starting with the first injury |
+
+Fate modifiers apply when accumulated whole points are deducted; these base limits are not universal final caps. Creative and Spectator players do not accrue injury strain.
 
 When the world wakes its sleepers, players who have slept long enough to reset time receive Comfort recovery. Base recovery is the smaller of 30 and 70% of missing Comfort, rounded down. At 20 Comfort this gives 30; at 65 it gives 24, before fate modifiers. `restful_sleeper` multiplies this recovery by ×1.25 and `fitful_sleeper` by ×0.75, rounded before personality scaling.
 

@@ -3,7 +3,7 @@ title: "装备技能运行时"
 description: "物品模板、升级标志、觉醒、提示选择与手动技能宝石分发。"
 category: systems
 order: 184
-updated: 2026-09-26
+updated: 2026-11-06
 ---
 
 装备技能模板由物品自行实现，解锁状态保存在各物品堆叠上。本文说明 `item.IUpgradable` 与 `util.item` 内的内部辅助逻辑；手动技能宝石仍走独立的 `internal.gem.proc.EquipmentSkillGemResolver` 路径。
@@ -64,6 +64,8 @@ updated: 2026-09-26
 冷却为 `max(0, round(baseTicks * max(0, 1 - cooldownMult * skillLevel)))`，基础刻数与技能等级取非负值。不抽取触发概率。完整宝石 NBT、战斗触发与冷却持久化见[宝石运行时](/zh-cn/dev/gem-system/)。
 
 ## 约定
+
+参数首位放冷却时间，后续参数按译文所需顺序传入。`SkillText.translated` 将参数标为浅蓝色，参数本身指定的颜色优先。`SkillText.appendWrapped` 用游戏字体测量富文本，再将各段样式随文字写入每行提示。背景故事和常规物品提示仍由各自的工具处理。
 
 - **物品数组须匹配模板**：显示槽位的调用方会索引材料数组。其长度必须与模板一致，技能索引也须验证。
 - **状态是可变物品 NBT**：游戏写入应位于所属背包的服务端路径。辅助方法不提供锁或事务，不应从渲染代码调用。

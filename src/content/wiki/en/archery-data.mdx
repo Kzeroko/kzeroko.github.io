@@ -1,0 +1,69 @@
+---
+title: "Archery data"
+description: "Grant registered archery techniques through Origins powers and held-item proxies."
+category: data
+order: 39
+updated: 2026-11-10
+---
+
+Archery data grants existing techniques; it does not define projectile behaviour or damage formulas. Base powers and item proxies merge into one deduplicated list while a bow or crossbow is held.
+
+## Where the files live
+
+An item proxy is `data/<namespace>/archery_proxy/<item-path>.json`. Its file identifier must be a registered bow or crossbow item. The bundled `data/isekaiexpansion/archery_proxy/domainofego.json` gives Domain of Ego Starfall Volley. Normal data-pack priority resolves the same file identifier before these entries are loaded.
+
+Origins grants use the normal power location, such as `data/isekaiskills/powers/archery_charged_arrow.json`. A grant must be attached through race/class membership, a learned-power reward or another Origins source. A file alone does not grant anything.
+
+## Minimal example
+
+```json
+{
+  "skills": ["isekaiexpansion:arrow_rain"]
+}
+```
+
+## Fields
+
+| Field | Type | Default | Range or unit | Meaning |
+| --- | --- | --- | --- | --- |
+| `skills` | identifier array | Required | At most 16 distinct entries in an item proxy | Registered techniques, in display order; duplicates collapse. |
+
+## Full example
+
+```json
+{
+  "type": "isekaiorigins:archery_skills",
+  "skills": ["isekaiexpansion:charged_arrow"],
+  "rank": 2,
+  "mastery_power": "isekaiskills:gale_mastery",
+  "name": "archery.isekaiexpansion.charged_arrow",
+  "description": "archery.isekaiexpansion.charged_arrow.description"
+}
+```
+
+| Field | Type | Default | Range or unit | Meaning |
+| --- | --- | --- | --- | --- |
+| `type` | identifier | Required | `isekaiorigins:archery_skills` | Origins power factory. |
+| `skills` | identifier array | Required | Registered technique IDs | Base grants; inactive powers contribute nothing. |
+| `rank` | integer | 1 | 1–3 | Highest active grant wins. Item proxies always supply rank 1. |
+| `mastery_power` | power identifier | Omitted | Allowed only with rank 1 or 2 | Adds 1 rank while the identified power is active. Invalid base rank or mastery on rank 3 rejects the grant. |
+| `name` | translation key | Origins default if omitted | No unit | Optional power display name. |
+| `description` | translation key | Origins default if omitted | No unit | Optional power description. |
+
+The registered techniques are `isekaiexpansion:normal_arrow`, `isekaiexpansion:arrow_rain`, `isekaiexpansion:rapid_fire`, `isekaiexpansion:multishot`, `isekaiexpansion:piercing_arrow`, `isekaiexpansion:charged_arrow` and `isekaiexpansion:sylvan_spiral`. The Elf dodge arts are `isekaiexpansion:sylph_crossing` and `isekaiexpansion:swallow_reversal`. Their execution also requires Elven Harmony. Costs and behaviour are listed in [Archery](/en/wiki/archery/).
+
+Normal Arrow is automatically placed first when any live technique grant exists. It needs no separate power or skill-point purchase.
+
+## Validation
+
+For item proxies, a missing/non-array `skills`, malformed identifier, unknown technique, unsupported item or more than 16 distinct skills rejects that whole entry and logs an error. An empty array is accepted and grants nothing. Unknown object keys are ignored. Repeated skill IDs keep their first position. Origins parses base power fields; a well-formed but unregistered technique ID in a base grant contributes no slot.
+
+A stack may also supply the compound `archery_proxy` with a string-list field `skills`. The server reads at most its first 16 strings, ignoring malformed or unknown IDs. This adds to the item file and active base grants. It cannot define a new technique or alter a cooldown.
+
+## Reloading
+
+The server reloads proxy files with data packs and replaces the previous proxy map. The server refreshes the available entries each tick and sends grant changes to the player. Removing a readied technique returns its draw to Normal Arrow. A removed grant cancels an active sequence; cooldowns belong to the shared skill manager and are not reset by equipping another weapon.
+
+## Related
+
+See [Archery and the Elf](/en/wiki/archery/), [Skill-tree data](/en/wiki/skill-tree-data/) and [Dynamic player modules](/en/dev/dynamic-player-modules/).

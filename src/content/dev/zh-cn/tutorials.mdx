@@ -3,7 +3,7 @@ title: "教程系统"
 description: "客户端教程定义、进度、输入处理、追踪元素的目标与目标编辑器。"
 category: systems
 order: 145
-updated: 2026-10-28
+updated: 2026-11-06
 ---
 
 教程包括分步引导、特定界面引导和短提示。完成记录按版本保存在本地文件中，同一游戏安装会在不同世界与服务器间共享这些记录；服务端只能请求播放，不持有教程进度。
@@ -26,7 +26,7 @@ updated: 2026-10-28
 
 | 内置标识符 | 版本 | 内容 |
 | --- | --- | --- |
-| `isekaiexpansion:adventurer_basics` | 2 | 12 个步骤：欢迎、前进、跳跃、生命状态、等级、舒适度、主动技能、技能选择、技能界面、任务、表情和结束。前进需按住 1200 ms，技能选择需按住 700 ms。角色创建与开场告别结束后提供提示，仅在玩家长按或显式API请求时开始。 |
+| `isekaiexpansion:adventurer_basics` | 4 | 13 个步骤：欢迎、前进、跳跃、目标锁定与武器采掘（长按 E 继续）、生命状态、等级、舒适度、主动技能、技能选择、技能界面、任务、表情和结束。前进需按住 1200 ms，技能选择需按住 700 ms。角色创建与开场告别结束后提供提示，仅在玩家长按或显式API请求时开始。 |
 | `isekaiexpansion:inventory_playerex_tabs` | 1 | 4 个物品栏步骤：主要标签、扩展标签、钱袋和队伍。标签使用报告区域，钱袋与队伍按钮按元素定位。 |
 | `isekaiexpansion:tutorial_restart_hint` | 1 | 持续 5200 ms 的提示；分步教程结束后，尚未看过时请求。 |
 
@@ -46,7 +46,7 @@ updated: 2026-10-28
 
 ```text
 format 1
-completed isekaiexpansion:adventurer_basics 2
+completed isekaiexpansion:adventurer_basics 4
 ```
 
 | 标记 | 类型 | 默认值 | 作用 |

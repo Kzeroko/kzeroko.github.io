@@ -3,7 +3,7 @@ title: "Forgery"
 description: "Shape hot components, finish their material and assemble equipment while retaining smithing-stone upgrades and scrapping."
 category: crafting
 order: 10
-updated: 2026-11-03
+updated: 2026-11-16
 ---
 
 Forge individual components from their material, then assemble equipment on the Forgery Anvil. Work stays in the world or in its portable workpiece: cuts, heat and defects remain when you change stations.
@@ -26,7 +26,7 @@ The weaponsmith stocks the crucible forge, anvil, quench trough, honing wheel, t
 2. Watch the metal pass from its natural colour through faint red, red, wheat and gold. Red is workable. Wheat gives the widest cut for that material. Gold warns that the melting point is close. Use Smithing Tongs to move metal above 60 °C.
 3. Place the rectangular billet on an empty, unbound anvil. With a forging hammer in hand, aim at the anvil within 3.5 blocks. At working heat, remaining stock pulses gently. On a cold billet only the aimed patch is highlighted. The brighter patch shows the excess within one circular blow. A misplaced strike preserves both the silhouette and its quality. Right-click the top with your hammer or an empty hand to rotate the piece.
 4. Cold iron reaches wheat heat in 10.5 seconds. Listen for the chime and lift the billet with tongs. With fuel, the forge holds this ideal shaping temperature for 5 seconds, then takes at least 8 seconds to reach the gold warning and at least 6 more to reach melting. Iron lifted at wheat stays workable in air for about 100 seconds. The pattern book gives the warm-up time for each material.
-5. Fit an Ember Crystal or Rime Crystal to the anvil. Ember heats untreated stock towards wheat at twice its base forge rate. A cold iron billet takes 105 ticks (5.25 seconds). Rime cools to 20 °C in 40 ticks (2 seconds). Each effective pulse costs 1 of 48 charges in survival. Tap the side empty-handed to repeat. Swap by using the other crystal, or sneak-use with an empty hand after removing the workpiece to recover the installed one.
+5. Fit an Ember Crystal or Rime Crystal to the anvil. Each activation runs one smooth, bounded pulse lasting 30–160 ticks (1.5–8 seconds). Ember heats untreated stock by 1/3 of its cold-to-wheat span at ×0.65 base forge rate; cold iron reaches wheat in 3 pulses of 107 ticks (5.35 seconds) each. Rime cools metal above 60 °C by 30% of that span per pulse at ×0.60 base rate, tapering towards 20 °C; one pulse from wheat iron takes 105 ticks (5.25 seconds) into its quench window. Each effective pulse costs 1 of 48 charges in survival. Tap the side empty-handed once a pulse settles to repeat; tapping mid-pulse in the same direction is free. Swap by using the other crystal, or sneak-use with an empty hand after removing the workpiece to recover the installed one.
 6. Carry the cold, shaped workpiece to the Treadle Honing Wheel. It needs 2 clean passes to become a finished part. Quenched work must first be tempered. At 3 process defects the piece becomes Metal Scale.
 
 Craft either crystal with an amethyst shard. Rime also needs blue ice and a snowball. Ember takes blaze powder and magma cream. Both recipes are shapeless. Jade and workpiece tooltips show the temperature and current stage.
@@ -74,7 +74,7 @@ Armour, shields, trinkets, bows, crossbows, tridents, tools and guns qualify. It
 | Success | Gains the batch's experience; Hundredfold Hammering multiplies it by 1.15, rounded to an integer. | Consumed. |
 | Great success | Gains the same experience and permanent great-success stacks used by equipment stat bonuses. | Consumed. |
 | Failure | Gains no experience; its failure count increases by 1. | Consumed. |
-| Failure count exceeds 10 | The equipment breaks. This is the 11th accumulated failure. | Consumed. |
+| Failure count exceeds 10 | From the 11th failure onward, equipment with durability drops to 1. Collect it from the anvil and take it to a [village smith](/en/wiki/blacksmith-commissions/) for repair. Items without wear can also be collected. | Consumed. |
 
 The warning begins at 9 failures. Success does not clear previous failures. More committed stone material, hammer rarity, luck and Hundredfold Hammering affect outcome chances; no combination guarantees success. Great success yields 1–256 stacks per batch, with a stored cap of 1000000.
 

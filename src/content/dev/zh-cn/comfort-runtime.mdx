@@ -3,7 +3,7 @@ title: "舒适度运行机制"
 description: "玩家舒适度状态、存档、同步与内部调用。"
 category: systems
 order: 10
-updated: 2026-09-27
+updated: 2026-11-16
 ---
 
 舒适度由玩家组件`isekaiexpansion:comfort`保存，在服务端推进，自动同步，并在重生时复制。本页说明内部状态与钩子；游戏规则见[舒适度](/zh-cn/wiki/comfort/)，数据包编写见[食物舒适度数据](/zh-cn/wiki/comfort-food/)。
@@ -33,7 +33,7 @@ updated: 2026-09-27
 
 组件采用`RespawnCopyStrategy.ALWAYS_COPY`。玩家数值和历史通过组件同步，食物表则在数据包内容同步时单独发送，两者不是同一条同步路径。
 
-`ComfortPlayerEntityMixin`在`applyDamage`返回后计算舒适度损失，并包装挖掘速度。`ServerWorldComfortMixin`在`wakeSleepingPlayers`开头、睡眠标记仍存在时调用恢复。`ComfortSystem`使用`isSleeping`和`canResetTimeBySleeping`筛选，清醒玩家不会获得睡眠恢复。
+`ComfortPlayerEntityMixin`包装`applyDamage`，比较减伤前后实际生命值，将损失交给`ComfortComponent.recordInjury`，同时包装挖掘速度。`InjuryStrain`保留小数压力和临时的100-tick连续受伤预算，单次基础上限为4，连续上限为5；舒适度按`1 − 0.55 × comfort / 100`缩放压力。这些受伤临时量不存档，也不迁移。整点扣除仍走正常的DAMAGE命运修正路径。`ServerWorldComfortMixin`在`wakeSleepingPlayers`开头、睡眠标记仍存在时调用恢复。`ComfortSystem`使用`isSleeping`和`canResetTimeBySleeping`筛选，清醒玩家不会获得睡眠恢复。
 
 ### 命运天平饮食
 

@@ -3,7 +3,7 @@ title: "Peaceful structures"
 description: "Keep natural mobs out of selected structures and a configurable buffer around their bounds."
 category: world
 order: 46
-updated: 2026-10-26
+updated: 2026-11-07
 ---
 
 Peaceful structures stop new natural mobs, including animals, inside their horizontal bounds and a surrounding buffer. The default buffer is 16 blocks at every height, so caves below and air above the structure are included. Existing mobs can still enter, move and fight there.
@@ -23,6 +23,8 @@ The peaceful list starts with every structure in the default protected list. The
 Each generated structure uses its complete bounding rectangle, including the space between its pieces. The range expands all four horizontal sides, including the corners. Boundaries are inclusive: a range of `16` includes the block 16 blocks beyond a side; the next block is outside. A range of `0` keeps only the structure footprint. Overlapping peaceful areas combine.
 
 This uses generated structure starts, not individual portal blocks or a template pasted without a recorded structure start. All dimensions use the same configured IDs. Existing worlds use their saved structure bounds; opening a world does not remove existing entities.
+
+Outside the buffer, ordinary live spawn chances rise over the next 32 blocks. At 16 blocks the boundary multiplier is 50%. The same multiplier scales the local monster cap, rounded up. Overlapping edges use the nearest protected footprint.
 
 ## Spawn rules
 

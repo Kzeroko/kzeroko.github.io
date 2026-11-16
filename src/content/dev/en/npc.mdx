@@ -3,7 +3,7 @@ title: "NPC foundations"
 description: "Entity roles, portable state, inventory layout and the lifecycle shared by citizens and named companions."
 category: systems
 order: 60
-updated: 2026-10-29
+updated: 2026-11-13
 ---
 
 NPC behaviour is built on `entity.BaseNpcEntity`, with role-specific subclasses and managers under `internal.ai`. These are project implementation and extension types, not a public NPC facade. Use the dedicated public facades for city and revival integration.
@@ -111,9 +111,9 @@ The shared humanoid profile is tracked for clients, with a revision increment wh
 
 Use `beginFollowing(ServerPlayerEntity)`, `releaseFollowerOwnership()` or `stopFollowingAndSetMode(...)`. A FOLLOW ordinal alone is not ownership. Admission checks trust, a connected player session and squad capacity, capped at 4. `NpcFollowerStartResult` distinguishes refusal, unavailable state and a full squad. Stay retains the existing assignment; Follow resumes its slot even at capacity. Wander dismisses; a unique resident resolves its saved duty or reassigned home. See [NPC followers](/en/dev/npc-followers/).
 
-The scoreboard component persists `SessionEpoch` and `Players` (player UUID string → ordered UUID-int-array list). Active session mappings, movement headings and cohesion state are transient. Join allocates a new epoch and clears old squad membership; disconnect invalidates the session and releases loaded followers across worlds. A later-loaded NPC also reconciles its stored owner/session and releases an expired assignment. Packets send the recipient's whole ordered list, including unloaded members.
+The scoreboard component persists `SessionEpoch` and `Players` (player UUID to ordered follower UUIDs). Active sessions, movement headings, cohesion and unloaded follower locations live in memory. Joining opens a new session. Disconnect clears its roster and releases loaded members across worlds. When an NPC enters a world, its UUID and saved session must match the owner’s roster. The wheel receives the owner’s full ordered list, including assigned members in unloaded chunks.
 
-Contract capture and release preserve a stored follower contract rather than inventing an owner. Release by the saved owner refreshes to that owner's current session; release by another player requires the original saved session still be live. Capacity is checked again for the newly spawned entity.
+A scroll carrying an assigned follower can be released by its saved owner. After checking trust, the server reserves the new entity UUID in that owner’s current session and checks capacity. A failed spawn releases the reservation and leaves the scroll filled.
 
 Death records a grave before vanilla death processing. When accepted, the grave retains custom inventory and suppresses its ordinary drop, avoiding duplicate inventory on revival. Default non-grave deaths drop custom inventory only; equipment drops are disabled unless a subclass changes `dropInventoryOnly`. Follower membership is cleared immediately after death processing. Revival clears transient combat/follow state and restores non-follower behaviour before follow admission can occur again.
 
@@ -124,7 +124,7 @@ Death records a grave before vanilla death processing. When accepted, the grave 
 - **Relationships:** Friendly/Trust/favour queries delegate to IsekaiCore using that identity. Their numeric level thresholds are dependency-owned. Marriage is a separate stored binding; the customisation policy checks `isMarriedTo` or allegiance ownership, not a guessed level threshold.
 - **Mode changes:** STAY and WANDER_BY_RADIUS capture a current stay anchor. Leaving FOLLOW for STAY preserves its assignment; entering a wandering mode clears it; default and return modes sanitise FOLLOW/null to WANDER.
 - **World scope:** a city binding contains IDs, not city routes/menus copied onto the entity. Home and stay anchors contain dimensions. Resolve world-owned city data where the NPC is operating.
-- **Restoration:** profile precedes outfit, then behaviour, anchors, inventory/role state and transient managers are restored. Server load rebuilds the brain and reconciles follower ownership.
+- **Restoration:** profile precedes outfit, then behaviour, anchors, inventory/role state and transient managers are restored. Reading the saved data rebuilds the brain. The world’s entity-load event validates follower ownership.
 - **Item insertion:** retain or handle the returned remainder from `addStack`. Do not treat `canInsert` as a full-capacity transaction check.
 
 ## Extending it

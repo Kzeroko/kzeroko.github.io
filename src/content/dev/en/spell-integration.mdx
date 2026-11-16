@@ -3,7 +3,7 @@ title: "Spell integration"
 description: "Registration, delivery contracts, energy payment, item data and dependency bridges."
 category: systems
 order: 30
-updated: 2026-10-29
+updated: 2026-11-11
 ---
 
 Spell integration uses Spell Engine's world registry and custom-delivery handlers. IsekaiExpansion's types under `spell` and `internal.spell` are internal integration points, not public API facades; [Spell data](/en/wiki/spell-data/) is the pack-author reference.
@@ -62,33 +62,34 @@ Release, cancellation or replacement removes the cast constraint as soon as the 
 
 `SpellCastHudOverlay` reads the current Spell Engine cast on the game thread and publishes immutable snapshots to ModernUI. The centred strip combines the ability-slot frame, spell icon and name, remaining seconds and a school-coloured status-style meter. Charging fills the meter; channeling drains it. The strip follows the morph HUD's actual height, or occupies its top position when that HUD is hidden.
 
-`SpellHudMixin` suppresses the upstream slot, cast-bar and target drawing; upstream error feedback remains. The target name or count and the localised switching hint share the retained cast strip. Obstruction uses amber text. Only detached strings and flags cross to ModernUI; no entity or world reference enters the UI thread. The cast view fades and scales on entry and exit, interpolates placement changes and refreshes images after resource reload. Progress extrapolation is limited to one game tick; it does not continue across a paused client. Screens, hidden HUD state and disconnect clear the readout. The window takes no input and participates in `HudAPI` visibility suppression.
+`SpellHudMixin` suppresses the upstream slot, cast-bar and target drawing; upstream error feedback remains. The target name or count and the localised lock status share the retained cast strip. Obstruction uses amber text. Only detached strings and flags cross to ModernUI; no entity or world reference enters the UI thread. The cast view fades and scales on entry and exit, interpolates placement changes and refreshes images after resource reload. Progress extrapolation is limited to one game tick; it does not continue across a paused client. Screens, hidden HUD state and disconnect clear the readout. The window takes no input and participates in `HudAPI` visibility suppression.
 
 ### Cast target ownership
 
-See [Spell targeting](/en/wiki/spell-targeting/) for controls. `SpellTargetLockMixin` attaches one `SpellTargetLock` to each `ClientCastController`. It wraps the pinned five-argument `SpellTarget.findTargets` calls in `startSpellCast` and `tick`. A successful timed cast's predicted process owns the lock; an instant cast has no lock. Replacing the process or calling `endPrediction` resets its entity reference, obstruction clock and gesture state. The lock is transient; the separate acquisition preference is persisted by `SpellTargetingComponent`.
+See [Combat targeting](/en/wiki/spell-targeting/) for controls. Each local `ClientCastController` owns a transient `CombatTargetLock`. Q acquires or releases the target. The wrapper around `startSpellCast` and `tick` validates the selection for the actual spell. Ending a cast returns control to the readied weapon or spell.
 
-`SpellTargetEligibility` admits `AIM` and `BEAM`, using the upstream delivery/impact intents and entity relations. Initial selection prefers the precise ray, then ranks eligible visible candidates by screen angle, distance and entity ID. The current target stays selected while valid. Assistance stops after a lost lock until a new cast; a precise ray or deliberate wheel selection can acquire again. Self fallback and other spell shapes keep their native semantics. Beam selection still uses the full ray after facing is applied.
+`SpellTargetEligibility` admits `AIM` and `BEAM`, using the upstream delivery/impact intents and entity relations. `CombatTargetPolicy.allowsLock` permits manual offensive focus on a PvP opponent in either protection mode. Resolving an aimed cast rechecks `CombatTargetPolicy.allows` with the spell’s actual intents. Arrow aim and harmful delivery check permission again on the server. Initial selection prefers the precise ray, then ranks eligible visible candidates by screen angle, distance and entity ID. The current target stays selected while valid. Death triggers one search within the switching region. Other losses release the lock. Self fallback and other spell shapes keep their native semantics. Beam selection still uses the full ray after facing is applied.
 
 | Policy | Value |
 | --- | --- |
 | Initial screen-angle assistance | 12° |
 | Switching screen-angle region | 70° |
-| Assistance search radius cap | 64 blocks |
+| Acquisition, tracking and switching radius | 48 blocks |
 | Obstruction grace | 6 ticks (0.3 seconds) |
 | Net mouse gesture | 18° within 220 ms |
 | Wheel and gesture cooldown | 250 ms |
 | Smooth handoff duration | 160 ms |
-| Assisted acquisition retry interval | 4 ticks (0.2 seconds) |
 | Candidate visibility checks per search | 32 |
 
-`TargetScreenSpace` projects into the view basis and excludes rear targets. Wheel order follows horizontal screen position and wraps within the visible group; mouse gestures prefer alignment and never wrap. `TargetSwitchGesture` consumes sensitivity-adjusted angular input, accumulates fractional wheel movement and shares a debounce clock across input methods. Searches run during acquisition or deliberate switching; ordinary locked frames only update facing. Spell range and caster scale still bound eligibility. Each search projects candidates once and keeps a bounded priority queue before checking visibility. Crowds can therefore exclude less central candidates from assistance; the precise ray and current lock do not share that candidate budget.
+`TargetScreenSpace` projects into the view basis and excludes rear targets. Wheel order follows horizontal screen position and wraps within the visible group; mouse gestures prefer alignment and never wrap. `TargetSwitchGesture` consumes sensitivity-adjusted angular input, accumulates fractional wheel movement and shares a debounce clock across input methods. Searches run on acquisition, death or deliberate switching; ordinary locked frames only update the camera. A locked AIM target is returned to the cast controller only within the resolved cast range scaled by the caster. Each search projects candidates once and keeps a bounded priority queue before checking visibility. Crowds can therefore exclude less central candidates from assistance; the precise ray and current lock do not share that candidate budget.
 
 `TargetLockTransition` eases the initial angular offset to zero over the handoff duration, independent of frame rate. It restarts when switching targets or recovering sight. Once settled, frame interpolation follows the target without exponential tracking lag. Frame updates perform no entity search, visibility raycast or network send. Range, intent and visibility checks run in controller updates; a mouse gesture refreshes targeting only if selection changes. These bounds are implementation limits, not a measured zero-overhead guarantee.
 
-`SpellTargetingClient` gives cast scrolling priority over skill, spell and hotbar selection. It yields to screens, lost focus, pause, death, spectator mode, sleep, detached or directed cameras, dialogue control, command widgets, tutorial editing and mental action disruption. Player yaw, pitch and body facing track interpolated target positions. The camera corrects third-person parallax before the director applies its higher-priority pose. Translation remains governed by the existing movement constraints.
+`CombatTargetingClient` routes wheel events only while a live target is visible. Held skill and spell selectors process the event first. The target gesture consumes the event; the hotbar gesture clears fractional target input and passes through to vanilla slot selection. Outside those aim sessions, the spell and skill selectors retain their usual priority. The local Combat Lock-on settings swap the gestures and independently enable mouse-flick switching. It yields to screens, lost focus, pause, death, spectator mode, sleep, detached or directed cameras, dialogue control, command widgets, tutorial editing and mental action disruption. Controller ticks set the shooter’s yaw, pitch and body facing. Camera frames interpolate target motion and the visible point on its hitbox. Third-person orbit is oriented before wall clipping and the lens corrects parallax afterward. The optional Better Third Person hook releases free look through its own camera lifecycle while a target is locked. Translation remains governed by the existing movement constraints.
 
 Camera ownership stays on the client; the shared harmful-target policy adds server validation and a preference packet. The native target stream carries selection changes, with a final refresh before charge release or cancellation. An obstructed lock sends an empty entity selection during its grace period and stops steering. Spell Engine owns server timing, charge-scaled range validation and the wire format; these hooks are checked against [the pinned controller source](https://github.com/ZsoltMolnarrr/SpellEngine/blob/1.10.10%2B1.20.1-fabric/common/src/main/java/net/spell_engine/client/casting/ClientCastController.java). The client does not add server visibility validation or eliminate network latency.
+
+The `LockProfile` for bows supplies the target for the validated archery hint. The Better Combat profile recognizes resolved weapon attributes and steers player facing while its native swing logic handles reach and hits. `TargetLockMarker` projects the interpolated aim point with the world view and projection matrices. The retained ModernUI view receives normalized coordinates and draws a cached radial gradient.
 
 ### Learning and the binding desk
 
@@ -135,6 +136,8 @@ On Minecraft 1.20.1 the container is stored inside the stack's `spell_engine` co
 
 ## Contracts
 
+`SpellDescriptions` resolves Expansion’s named spell tokens after Spell Engine has prepared the localized description. Item hover, binding desk and hold caption use the same tuned values. Native tooltips receive styled Minecraft text. ModernUI receives the same colour runs in logical text order and wraps them to the control’s width.
+
 Run registration in common initialisation and delivery world mutations on the server thread. Factory results must be fresh mutable definitions; after registry installation treat them as shared data. A custom delivery does not automatically execute placeholder impact coefficients—the handler's code owns its result.
 
 The definition builder defaults to CUSTOM delivery, AIM targeting and a damage placeholder. `unrestrictedCursorTarget` adds missing zero-coefficient DAMAGE and HEAL intent markers. Preserve custom delivery when using those markers; they are targeting metadata for custom handlers.
@@ -163,13 +166,15 @@ Builder `build()` returns the same mutable spell, not a defensive copy. Construc
 
 ### Harmful target policy
 
-`SpellTargetPolicy` is internal. `SpellRelationsMixin` vetoes harmful `EntityRelations.actionAllowed` calls; helpful intents keep their existing behaviour. The guard is shared by `EntityUtil.canHarmSpellTarget`, custom barrage/beam/attachment delivery and Spell Engine targeting and impacts. `SpellProjectileTargetMixin` filters native projectile contacts before collision selection and clears a protected followed target before motion. It does not bypass block collision.
+`CombatTargetPolicy` is internal. `SpellRelationsMixin` resolves harmful player `EntityRelations.actionAllowed` calls; helpful intents keep their existing behaviour. The guard is shared by `EntityUtil.canHarmSpellTarget`, custom barrage/beam/attachment delivery and Spell Engine targeting and impacts. `SpellProjectileTargetMixin` filters native projectile contacts before collision selection and clears a protected followed target before motion. It does not bypass block collision.
 
-`SpellTargetingComponent` registers as `isekaiexpansion:spell_targeting`, copies across respawns and synchronises only to its owner. Save data contains one `mode` string: `enemies` by default, or `non_allies`; missing or invalid values resolve to `enemies`. There is no legacy format. The empty `cycle_spell_targeting` request changes only the sender's mode on the server thread, then sends a keyed 2500 ms caption through `NPC_FEEDBACK`. Disabled captions use the existing action-bar fallback.
+`CombatTargetingComponent` registers as `isekaiexpansion:combat_targeting`, copies across respawns and synchronises only to its owner. Save data contains one `mode` string: `non_allies` by default, or `enemies`. Missing or invalid values resolve to `non_allies`. There is no legacy format. The empty `cycle_combat_targeting` request changes only the sender's mode on the server thread, then sends a keyed 2500 ms caption through `NPC_FEEDBACK`. Disabled captions use the existing action-bar fallback.
 
-The component retains only entities tracked by that player. A dirty tracking set is checked on the next component tick; other relation checks run every 10 ticks (0.5 seconds). It sends a compact mode/disposition snapshot only when changed. These transient entity IDs are never saved. The client treats unknown IDs as protected, so friendship and faction information need not be inferred locally. Server damage and homing checks always evaluate current relations. Mode acknowledgements reset and refresh the active lock; ordinary disposition changes are picked up by its next eligibility check.
+The component retains only entities tracked by that player. A dirty tracking set is checked on the next component tick; other relation checks run every 10 ticks (0.5 seconds). It sends a compact mode/disposition snapshot only when changed. These transient entity IDs are never saved. The client treats unknown IDs as protected, so friendship and faction information need not be inferred locally. Server damage and homing checks always evaluate current relations. The next eligibility check applies the acknowledged mode and current dispositions.
 
-`ENEMIES` admits monsters, hostile factions and mobs targeting the player or an allied entity. `NON_ALLIES` also admits neutrals. Both reject team/ownership allies, scoreboard teammates, friendly NPCs, friendly factions and Spell Engine `ALLY`/`FRIENDLY` relations before considering hostility. Spell Engine's own action rules can reject additional targets. Healing and mixed helpful impacts retain their existing intent behaviour.
+Bows, crossbows and readied aimed or beam spells share a short-lived target hint through `CombatAimPacket`. The server samples the locked target once per tick. After 3 consecutive, consistent steps on level ground, direct shots can lead horizontally by up to 8 ticks (0.4 seconds) or 2 blocks, whichever comes first. Airborne targets, recent stops or sharp turns, and launch delays of 8 ticks or more use direct aim. Archery also checks facing, live relations and sight from the firing position. See [archery execution](/en/dev/dynamic-player-modules/) for ballistic correction.
+
+`NON_ALLIES` is the default for new characters. The server admits neutral creatures and opposing players when PvP is enabled. `ENEMIES` protects neutrals and admits monsters, hostile factions, mobs attacking the party and a player who hurt the caster in the last 100 ticks. Both modes protect party and scoreboard teammates, owned companions and friendly NPCs or factions. Use `EntityUtil.canHarmSpellTarget` when acquiring targets and again on delayed delivery. Helpful impacts retain their own intent.
 
 ## Verifying
 

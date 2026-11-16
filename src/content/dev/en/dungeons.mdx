@@ -3,7 +3,7 @@ title: "Dungeon runtime"
 description: "Native session lifecycle, placement, restart recovery, aggregate NBT and internal extension contracts."
 category: systems
 order: 174
-updated: 2026-11-01
+updated: 2026-11-13
 ---
 
 The native dungeon runtime owns session membership, instance placement, encounter progress and temporary upgrades on the server. Its durable state is one aggregate; player components and client screens are projections of that state.
@@ -30,7 +30,7 @@ The service searches for a safe entry before the first participant binds and sto
 
 After placement, a new session resets referenced gate controllers, binds the player and teleports them. Failed placement removes a newly created session; failed entry unbinds the player and removes the session if empty. Successful entry dispatches `SESSION_STARTED` for a new session, then `PLAYER_ENTERED`, with their corresponding scripts.
 
-Teleportation clears velocity and fall distance. The player moves first; only then does `NpcFollowerSync.transferFollowersToPlayer` transfer loaded followers using its own placement rules. Return uses the entrance's bottom-centre plus `0.02` blocks and resets portal cooldown. A missing return dimension or failed teleport leaves the participant bound for later recovery.
+Teleportation clears velocity and fall distance. The player moves first; `NpcFollowerSync.transferFollowersToPlayer` then queues the squad for safe placement at the end of the server tick. Return uses the entrance's bottom-centre plus `0.02` blocks and resets portal cooldown. A missing return dimension or failed teleport leaves the participant bound for later recovery.
 
 ### Ticking, hazards and completion
 
@@ -153,7 +153,7 @@ All network channels below have the `isekaiexpansion:` prefix:
 | Channels | Contract |
 | --- | --- |
 | `sync_dungeon_hud` | S2C active flag; active payload adds session UUID, title string (limit `256`), difficulty string (limit `32`) and four game-time longs. Inactive carries only the flag. |
-| `open_dungeon_powerup_offer` | S2C session UUID and up to `3` choices: powerup/icon IDs, rarity string (limit `32`), current/max levels and stackability. |
+| `open_dungeon_powerup_offer` | S2C session UUID and up to `3` choices: powerup ID, typed icon (texture ID or item with full NBT), rarity string (limit `32`), current/max levels and stackability. |
 | `select_dungeon_powerup` | C2S session UUID and powerup ID; server validates active membership, pending choice and current level before granting. |
 | `open_dungeon_gateway_editor`, `configure_dungeon_gateway` | Editor snapshot and update; gateway ID string limit `256`, creative/operator and block-type checks. |
 | `open_dungeon_script_editor`, `configure_dungeon_script_trigger` | Editor snapshot/update for script ID, radius, activation, interval and sight flag; ID limit `256`. Snapshot radius is a double; update radius is text limited to `16` characters. Update also requires distance at most `8` blocks. |

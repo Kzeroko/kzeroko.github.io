@@ -3,7 +3,7 @@ title: "开场章节数据"
 description: "把庭院个人序章绑定到已审核的结构、镜头、对话路线和任务。"
 category: data
 order: 94
-updated: 2026-10-26
+updated: 2026-11-13
 ---
 
 开场描述文件绑定完整章节，不执行任意动作，也不创建另一套章节系统。坐标使用庭院统一的局部坐标系。
@@ -188,7 +188,7 @@ portal用于首次离庭，portal_return用于瑟怜回到待机位置后的再�
 | `body_invitation`、`creation_resume` | end_ready只允许该玩家在圆盘开始创建；end_wait保留已听邀请的记录 |
 | `body_invitation_team` | end；统一说明构筑，再分别打开个人决定 |
 | `creation_choice` | end_ready只允许该玩家在圆盘开始创建；end_wait暂缓 |
-| `first_steps`、`first_steps_team` | end_receive；每人仍须实际收到自己的物资 |
+| `first_steps`、`first_steps_team` | `end_receive` 表示确认收下。每名玩家完成角色创建后单独收到整套物资。 |
 | `departure`、`departure_team`、`return_request` | end_open；return_request在离庭后申请新的返程会话 |
 | `portal_ready`、`portal_ready_team`、`supplies_delayed`、`portal_delayed`、`construction_wait`、`team_creation_wait`、`return_preparing`、`return_ready` | 无；说明或重试对话 |
 

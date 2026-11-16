@@ -3,7 +3,7 @@ title: "Reputation and factions"
 description: "Standing, witnesses, protected containers, wanted factions and report bands."
 category: world
 order: 10
-updated: 2026-09-30
+updated: 2026-11-16
 ---
 
 Each faction records your standing separately, from −1000 to +1000, with an initial value of 0. A faction considers you wanted at −100 or below; changes are evaluated against that faction's own standing.
@@ -15,9 +15,10 @@ Each faction records your standing separately, from −1000 to +1000, with an in
 | Caught taking protected items | −10 to −20 | −(10 + 2 × max(0, witnesses − 1)), capped at −20; witnesses within 16 blocks. |
 | Hurting a faction member | −2 to −12 | −clamp(2 + floor(damage × 0.5), 2, 12); no witness required. Invalid/nonpositive damage gives no penalty. |
 | Witnessed faction-member kill | −45 to −70 | −clamp(40 + 5 × witnesses, 40, 70); witnesses within 32 blocks. |
-| Kill a monster a protector is targeting | +5 | A living protector is in the 32-block search box and targets that monster. |
-| Rescue villagers by killing a monster | +10 | The monster targets a villager, or a villager in the 24-block search box is panicking with a matching threat memory. |
-| Both defence conditions | +15 | The rewards add once per kill, not once per protected entity. |
+| Villager witnesses a hostile kill | +8 | An awake, unobscured villager within the 24-block search box sees the killer and victim. Applies once per kill; stronger defence rewards replace this value. |
+| Kill a monster a protector is targeting | +12 | A living protector is in the 32-block search box and targets that monster. |
+| Rescue villagers by killing a monster | +20 | The monster targets a villager, or a villager in the 24-block search box is panicking with a matching threat memory. |
+| Both defence conditions | +32 | The rewards add once per kill, not once per protected entity. |
 
 Theft has a cooldown of 100 ticks (5 seconds) per player, container position and dimension. Injury has a cooldown of 200 ticks (10 seconds) per player, victim and dimension. Creative and spectator players are excluded from these theft and combat incidents; quest rewards have their own entry point.
 
@@ -25,7 +26,7 @@ Theft has a cooldown of 100 ticks (5 seconds) per player, container position and
 
 At most 6 witnesses count. They must be alive, awake and free of Blindness, Darkness and Charm. Theft witnesses must share a protected faction and see the player with an unobstructed eye-to-eye ray. Kill witnesses must share a victim faction, see the killer and have an unobstructed ray to the victim.
 
-Theft affects the container's protected factions plus the witnesses' affiliations. Killing a faction member affects only factions shared by the victim and witnesses. Injury affects the victim's affiliations directly. Defence rewards go to the affiliations of the protectors and rescued villagers.
+Theft affects the container's protected factions plus the witnesses' affiliations. Killing a faction member affects only factions shared by the victim and witnesses. Injury affects the victim's affiliations directly. Defence rewards go to the affiliations of protectors, rescued villagers and eligible villager witnesses, including the human side where configured.
 
 Combat penalties for `isekaiexpansion:side/monster` and `isekaiexpansion:side/undead` apply while that side's standing is positive. At 0 they apply only if civilisation is not hostile to that side; below 0 they are filtered out. This exception applies to injury and witnessed-kill penalties, not every reputation change.
 
@@ -64,7 +65,7 @@ A witness must see the attacker and have a clear line to the victim. A fighter i
 | --- | --- | --- | --- |
 | `isekaiexpansion:side/civilization` | Villagers, guards, iron golems, wandering traders and red merchants | Each other | Monsters, raiders, undead and demons |
 | `isekaiexpansion:side/raider` | Pillagers, vindicators, evokers, illusioners, ravagers, witches, vexes and the illagers of Illager Invasion and Takes a Pillage | Raiders only | Civilization and undead; hunts dragons |
-| `isekaiexpansion:side/undead` | Zombies, husks, drowned, zombie villagers, giants, skeletons, strays, wither skeletons, skeleton and zombie horses, phantoms, the wither and the Bosses of Mass Destruction lich | Undead only | Civilization and raiders |
+| `isekaiexpansion:side/undead` | Members of `#isekaiexpansion:undead`; the bundled tag is empty and data packs supply members | Undead only | Civilization and raiders |
 | `isekaiexpansion:side/piglin` | Piglins and piglin brutes | Piglins only | Civilization |
 | `isekaiexpansion:side/draconian_swarm` | The Saints Dragons latcher, whettled and winged | The swarm only | Civilization |
 | `isekaiexpansion:side/goblin` | Goblin Traders goblins | Each other | None |

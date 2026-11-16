@@ -3,7 +3,7 @@ title: "Humanoid part authoring"
 description: "Shared rig, models, catalogue fields, tint masks, secondary animation and resource validation."
 category: assets
 order: 100
-updated: 2026-10-14
+updated: 2026-11-13
 ---
 
 Humanoid parts combine a server catalogue entry with client geometry and textures. This guide covers the shared skeleton and the resources needed to make a part selectable and renderable.
@@ -118,6 +118,7 @@ For `hair/long_wavy`, write the catalogue entry at `data/<namespace>/humanoid_pa
 | `gender` | `enum(male, female)` | `unisex` | Gender the part is styled for. Generated NPCs roll only parts of their own gender or unisex parts, unless no body suits them; players may still choose it. Any other value rejects the file. |
 | `gender_locked` | `boolean` | `false` | `true` also restricts the part to `gender`: characters of the other gender can neither select nor keep it. Rejects the file when `gender` is absent. |
 | `chain` | `string` | `none` | Chain ID shared by parts worn as one garment across slots; a value without a namespace takes the part's namespace. An unparsable ID rejects the file. Chain rules are below. |
+| `attributes` | `array<object>` | `[]` | Player outfit grants on this individual part. Each entry follows the table below. |
 | `origins` | `array<identifier>` | `[]` | Allowed origins; empty allows all. Invalid IDs are discarded, so an all-invalid list becomes unrestricted. |
 | `suppressed_by` | `array<string>` | `slot defaults` | Equipment slots; recognised names include `head`, `chest`, `legs`, `feet`, `mainhand`, `offhand`. Rendering checks armour only. Empty or all-invalid restores slot defaults. |
 | `audience` | `enum(player, npc)` | `player` | Who may choose the part. `npc` reserves it for NPCs; see [reserved parts](#reserved-parts). Trimmed and case-insensitive; any other value rejects the file. |
@@ -202,6 +203,20 @@ The same file sits at `humanoid_parts/underwear_top/default_male.json` and `huma
 - **Sanitisation** completes a partly worn chain when every missing member's slot is empty and the character may wear that member. Otherwise it removes the members that are worn. A member dropped for an unmet `requires` takes the chain with it, and completion never happens after that.
 
 When the catalogue loads, a chain must have at least two members, no two in the same slot and the same gender lock, `origins`, `audience` and `unlock` on every member. A chain that breaks any rule is dissolved with a logged warning, and its parts load as unchained parts.
+
+### Outfit grants
+
+For a complete set, put the same `attributes` array in `data/<namespace>/humanoid_outfit_sets/<chain>.json`. Its file ID must match a validated chain. The catalogue logs and skips a set with no matching chain. A complete set grants its values once, alongside any individual part grants. Players activate them with a [Veilglass Seal](/en/wiki/armor-transmogrification/).
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `attribute` | identifier | required | Registry ID. A wearer without that attribute receives no modifier. An attribute may occur once per source. |
+| `operation` | string | `addition` | `addition`, `multiply_base` or `multiply_total`. Multiplicative values are fractions. |
+| `base` | finite number | required | Amount at level 1. |
+| `per_level` | finite number | 0 | Additional amount per adventurer level after level 1. |
+| `max_level` | integer ≥ 1 | 1 | Required for nonzero growth. Levels beyond the cap grant the capped value. |
+
+The amount is `base + (clamp(level, 1, max_level) - 1) * per_level`. An invalid curve, operation or duplicate attribute rejects the containing definition.
 
 ### Failure and reload behaviour
 

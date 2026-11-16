@@ -1,70 +1,80 @@
 ---
-title: "Spell targeting"
-description: "Keep a moving target selected during a cast and switch with the wheel or a mouse flick."
+title: "Combat targeting"
+description: "Lock onto a target with spells, bows or melee weapons, and switch between visible opponents."
 category: combat
 order: 27
-updated: 2026-10-29
+updated: 2026-11-11
 ---
 
-Aimed and beam spells keep their selected target while you cast. Your facing and crosshair follow it, and the target name sits beneath the casting meter.
+Press **Q** to lock onto a target with a readied aimed or beam spell, a bow, a crossbow or a Better Combat weapon. Press it again to release. A small white light marks the exposed point your camera follows.
 
-Camera lock-on runs on your client and uses the existing spell target messages. Harmful target eligibility and your acquisition mode are server-owned. Target handoffs ease into place; settled tracking follows interpolated movement without a trailing camera filter.
+Camera lock-on runs on your client and sends spell target messages and a short-lived aim hint for projectile launches. Harmful target eligibility and your acquisition mode are server-owned. The camera eases onto a new target and follows its visible hitbox as either character moves. Better Third Person gives up free look while a target is locked and restores it on release.
 
-## Casting controls
+During an Elf bowstep, the camera follows the foe for the duration of the flip. Landing or interruption returns control to free aim or restores the previous valid lock. See [Archery](/en/wiki/archery/).
+
+## Combat controls
 
 | Input or event | Result |
 | --- | --- |
-| Start a timed aimed or beam cast | Select the eligible target under your crosshair, with nearby aim assistance if the ray misses. |
+| Q | Acquire the target under the crosshair or a nearby eligible target. Press again for free aim. |
+| Shift + Q | Toggle mining with weapons. A caption confirms the new setting. |
 | Scroll down | Select the next target to the right. |
 | Scroll up | Select the next target to the left. |
+| Shift + scroll | Change the selected hotbar item. |
 | Deliberate mouse flick | Select an eligible target in that direction, including above or below. |
 | Small mouse movement | Keep the current lock. |
-| End or cancel the cast | Release the lock and restore ordinary mouse control. |
+| Hold the spell or skill selector and scroll | Browse that selector while tracking your target. |
 
-The wheel belongs to casting while a cast is active, even when there is no alternate target. It cannot change your selected spell, skill or hotbar item during that time. Normal movement remains available unless the spell itself prevents movement.
+With a visible lock, the target gesture keeps your item selected even when there is no second target. With no lock, ordinary scrolling changes hotbar slots. Changing slots releases the lock. If you use Q for lock-on, assign **Drop Selected Item** another key for gameplay.
+
+Open **Combat Lock-on** in client settings to disable tracking, swap the two wheel gestures or turn off mouse-flick switching. Rebinding the lock key in Controls also moves its Shift mining shortcut.
 
 ## Target-acquisition modes
 
-Press **V** by default, or rebind **Switch target-acquisition mode** in Controls. The caption confirms the server's selection. The choice belongs to your character and survives reconnects and respawns.
+Press **O** by default, or rebind **Switch combat targeting mode** in Controls. The caption confirms the server's selection. The choice belongs to your character and survives reconnects and respawns.
 
-| Mode | Harmful spell targets |
+| Mode | Harmful spell and arrow targets |
 | --- | --- |
-| Enemies only | Default. Monsters, hostile factions and mobs currently attacking you or a teammate. Peaceful villagers, animals and unaligned players are excluded. |
-| Non-allies | Also admits neutral creatures and unaligned players when the spell's own rules permit them. |
+| Enemies only | Monsters, hostile factions, attacking mobs and a player who recently hurt you. |
+| Non-allies | Default. Neutral creatures and unaligned players are eligible. PvP must be enabled on the server. |
 
-Both modes protect teammates, their owned pets, followers and bound summons, friendly NPCs, friendly factions and entities the spell system marks as allies or friends. Healing and buffs keep their helpful-target rules. Server permissions and PvP restrictions still apply.
+Both modes protect teammates, their owned pets, followers and bound summons, friendly NPCs, and friendly factions. Healing and buffs keep their helpful-target rules. Server permissions and PvP restrictions still apply.
 
-The same filter covers acquisition, barrage selection, homing, projectile contacts and harmful spell impacts. A rejected entity does not consume a projectile; terrain collision still works. Switching modes refreshes an active lock, and an in-flight projectile drops a target that becomes protected. Target classifications refresh within 10 ticks (0.5 seconds); the server checks live relations before permitting harm. New targets remain protected until their classification arrives.
+Arrows use the same protection rules for collision and damage. The same filter covers acquisition, barrage selection, homing, projectile contacts and harmful spell impacts. A rejected entity does not consume a projectile; terrain collision still works. Switching modes refreshes an active lock, and an in-flight projectile drops a target that becomes protected. Target classifications refresh within 10 ticks (0.5 seconds); the server checks live relations before permitting harm. New targets remain protected until their classification arrives.
 
 ## Choosing a target
 
-The target must be alive, visible, in range and permitted by the spell's helpful or harmful targeting rules. You cannot acquire yourself, your riding group or a target invisible to you through lock-on. A spell's self-target fallback still works without locking the camera.
+With a bow, crossbow, melee weapon or offensive aimed spell readied, you can lock onto a visible opposing player within range when server PvP is enabled. In Enemies only, you can keep that player in view before they attack. Your arrows and harmful spells can hit them once they hurt you and the retaliation window opens. Healing and buffs follow their own targeting rules. You cannot acquire yourself, your riding group or a target invisible to you through lock-on. A spell's self-target fallback still works without locking the camera.
 
 | Selection rule | Value |
 | --- | --- |
 | Initial assistance around the crosshair | 12° |
 | Switching region around your facing | 70° |
-| Maximum assistance and switching distance | 64 blocks, also limited by the spell's range |
+| Maximum assistance and switching distance | 48 blocks for spells, bows, crossbows and melee weapons |
 | Mouse flick | 18° of sensitivity-adjusted travel within 220 ms |
 | Minimum interval between switches | 250 ms |
 | Obstruction grace | 6 ticks (0.3 seconds) |
 | Smooth target handoff | 160 ms |
 
-The wheel wraps across the visible group when there is no target farther in that direction. A flick never wraps to the opposite side. Looking directly at a target can acquire it beyond the assistance distance when the spell's own range allows it.
+The wheel wraps across the visible group when there is no target farther in that direction. A flick never wraps to the opposite side.
 
 Once acquired, a moving target stays selected without needing to remain inside the initial assistance region. A beam retains its line of effect and can hit other valid targets along that line.
 
+You can track an opponent before drawing a bow or entering melee reach. Locked arrows and direct, non-homing spells aim slightly ahead of an opponent walking steadily across level ground. When a slime hops, they aim where it is at release. It can still move out of the shot. Each spell keeps its casting range, and each swing uses the weapon’s reach and attack arc.
+
+As you close in, the light moves toward your eye level within the target’s body. On a small creature it settles near the top. From farther away it rests on the torso. In first person a creature at your feet can sit below the centre of the screen while your attacks still aim at the light. If cover hides the preferred spot, the lock searches the exposed parts of the hitbox. Projectile casts require a clear point from both your eyes and the launch position.
+
 ## Losing sight
 
-Brief obstruction retains the target name in amber and shows an obscured message. During that grace period the lock stops steering your view and submits no entity target. Spell delivery continues to use the server's existing rules and network timing.
+Brief obstruction hides the dot and returns mouse control. During a cast the target name turns amber. Tracking resumes if the target reappears within the grace period.
 
-Death, removal, lost eligibility or leaving spell range releases the target immediately. Longer obstruction releases it after the grace period. The system does not automatically jump to a nearby target after a lost lock; aim directly at another target or use the wheel to choose one.
+When the target dies, the lock searches the 70° switching region once for another eligible, visible target. If none qualifies, you regain free aim. Losing range, eligibility or sight beyond the grace period also releases the lock.
 
-Opening a screen, losing window focus or entering a dialogue, cinematic or other controlling view releases camera ownership. Closing that view allows an ongoing cast to acquire again. Disconnecting or replacing the player discards the cast's targeting state.
+Opening a screen or yielding control to a dialogue or cinematic releases tracking. Press Q to acquire again. Player replacement and disconnect discard the lock.
 
 ## Other spell shapes
 
-Instant spells use their ordinary one-shot selection. Self and area spells retain their own targeting and do not take over your camera. The cast readout shows a single target name, a target count or free aim as appropriate; hidden HUD and open screens hide it.
+Aimed instant spells can use an existing lock. A homing cast or a swing that releases prepared ammunition takes the visible locked enemy within its targeting range. Delayed shots keep the target selected at release. Self and area spells use their own targeting rules. The casting meter shows the target name, count or free aim.
 
 ## First-person circles
 

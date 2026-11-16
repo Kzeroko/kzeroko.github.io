@@ -3,7 +3,7 @@ title: "Slimes"
 description: "Slime sizes, ranged pressure and brief openings between attacks."
 category: combat
 order: 100
-updated: 2026-10-18
+updated: 2026-10-28
 ---
 
 Ordinary slimes are hostile at every size and can appear during daylight. Larger slimes have more health, stronger attacks and more frequent ranged pressure. They no longer use slime chunks or split on death; magma cubes keep their existing behaviour.
@@ -58,6 +58,8 @@ Cooldowns begin at warning start. Acid uses the same range and trajectory rules 
 The shockwave requires a nearby target on a similar floor. A warning ring marks the radius before the slime jumps high in place. The wave occurs on landing and uses the slime's attack damage at impact. It stays close to the floor and checks solid obstruction between the slime and each victim. Jump above the low wave or move outside its radius; it does not damage terrain. Every attack ends in the size's brief recovery window.
 
 ## Habitats and peaceful difficulty
+
+Surface and cave rules use `spawn_chance: 0.60`, allowing 60% of selected slime encounters to proceed and skipping 40% before group members are attempted. Size weights remain unchanged. This controls new natural encounters; it does not remove existing slimes or guarantee a matching reduction in the live population.
 
 Surface encounters use the slime habitat tag, dry surface positions and the animal-spawnable ground tag. They accept daylight and night. Cave encounters are limited to the configured lush cave habitats, with no sky light and effective light at most 7. Surface encounters have a local limit of 6 slimes within 48 blocks; caves use 4 within 48 blocks. All sizes disappear on Peaceful difficulty.
 

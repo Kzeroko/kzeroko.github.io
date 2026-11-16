@@ -3,10 +3,10 @@ title: "Armour appearance rendering"
 description: "Trinkets-backed cosmetic storage, scoped equipment reads and the shared armour drawer."
 category: client
 order: 186
-updated: 2026-10-22
+updated: 2026-11-13
 ---
 
-Armour appearance is an internal client rendering subsystem backed by Trinkets inventory. Player controls and the concealment recipe are in [Armour transmogrification](/en/wiki/armor-transmogrification/).
+Armour appearance is an internal client rendering subsystem backed by Trinkets inventory. Player controls and where to find a seal are in [Armour transmogrification](/en/wiki/armor-transmogrification/).
 
 ## What it does
 
@@ -21,11 +21,15 @@ Armour appearance is an internal client rendering subsystem backed by Trinkets i
 
 ## Runtime model
 
-Trinkets owns the inventory, save format, death rules and synchronisation. There is no second appearance component or custom packet. The slot definitions disable quick-move admission and use the default drop rule.
+Trinkets persists and synchronises cosmetic equipment. Each client saves its own slot visibility and registry-item display rules in `config/isekaiexpansion-armor-display.json`. The editor writes them locally and updates the portrait immediately.
 
-`ArmorAppearance` resolves the four stacks once per player render and scopes equipment reads with a thread-local frame. Nested rendering restores the previous frame in `finally`. `PlayerAppearanceMixin` substitutes `getEquippedStack` and `getArmorItems` only inside this scope. Empty slots retain real equipment; the seal returns an empty rendered stack. The inventory itself is never replaced.
+`ArmorAppearance` scopes equipment reads to the current draw and restores the previous frame in `finally`. A hidden slot yields an empty rendered stack. A seal or empty appearance slot draws the equipped piece. A matching cosmetic armour piece supplies its own render stack.
+
+Player portraits resolve the tracked wearer’s cosmetic stack and apply the viewer’s item rules. `show_model` controls the armour mesh. `cover_parts` independently controls hair and clothing suppression. A fitting in Adventurer Status applies only to that portrait. The pause menu and guild card photograph the same detached player model under fixed daylight. Changing visible armour or its coverage refreshes the photograph.
 
 The scope surrounds `LivingEntityRenderer.render` and Punchy's first-person render entry. Vanilla armour features and Fabric custom renderers receive the selected appearance stack through their existing path. GeckoLib 4.8.4's armour renderer consumes that stack and the selected equipment slot. A renderer reading the raw inventory or drawing outside these scopes requires its own scoped adapter.
+
+The server checks the native appearance slots for one seal. `PlayerOutfitModifiers` reconciles temporary modifiers when the worn parts, catalogue or IsekaiCore level change. Each source and attribute has a stable modifier ID. Removing the last seal removes the applied grants. [Outfit grant fields](/en/dev/humanoid-parts/)
 
 ## Contracts
 

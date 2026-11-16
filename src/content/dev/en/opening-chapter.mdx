@@ -3,7 +3,7 @@ title: "Opening chapter runtime"
 description: "Personal facts coordinate Selene, cinematics, body creation, starter supplies and departure."
 category: systems
 order: 97
-updated: 2026-11-01
+updated: 2026-11-13
 ---
 
 The controller under `internal.story.opening` connects persistent personal facts to effects that actually completed. IsekaiCore owns those facts and starter grants. The resource contract is in [opening chapter data](/en/wiki/opening-chapter-data/).
@@ -20,7 +20,7 @@ Enrollment logs either the accepted player or the exact fallback reason and ques
 
 ## Runtime model
 
-`OpeningMilestone` defines causal prerequisites under `isekaiexpansion:chapter_01/`. An active opening requires `enrolled` and excludes `bypassed` and `departed`. IsekaiCore `StoryAPI.complete` checks prerequisites before recording a fact; this owner-only persistent contract was checked against Core `0.4.0-build69`.
+`OpeningMilestone` defines causal prerequisites under `isekaiexpansion:chapter_01/`. An active opening requires `enrolled` and excludes `bypassed` and `departed`. IsekaiCore `StoryAPI.complete` checks prerequisites before recording a fact; this owner-only persistent contract was checked against Core `0.4.0-build72`.
 
 | Facts | Required completed effect |
 | --- | --- |
@@ -29,7 +29,7 @@ Enrollment logs either the accepted player or the exact fallback reason and ques
 | `contact`, `briefing`, `approach` | The exact dialogue reaches its expected terminal node. |
 | `construction_ready`, `creation_offered`, `creation_allowed` | The group reaches the circle; its cinematic completes; the player has answered the invitation and separately accepts creation at the anchor. |
 | `body_built` | Character introduction reports COMPLETE; opening a screen alone gives no credit. |
-| `supplies_allowed`, `supplies_received` | Supplies are accepted and the initial grant succeeds or is already recorded. |
+| `supplies_accepted`, `supplies_received` | The character acknowledges Selene’s offer. Receipt records the successful personal inventory grant independently. |
 | `supplies_explained`, `departure_briefed` | Supply explanation and departure decision finish. |
 | `portal_ready`, `departed` | Ritual finishes with a usable portal; each participant actually arrives through it. |
 
@@ -71,7 +71,7 @@ In solo play, `end_wait` records `creation_offered` and later selects `creation_
 
 `MorphAPI.startInitial` installs the chapter's soul form directly with its owned source and existing guiding-light effect. Cleanup removes only that source. BASE, TRAIT, ORIGINS and FATE creation paths consult the gate; opening their UI does not complete the body. The creator uses an appearance preview entity without the soul morph.
 
-Starter supplies use IsekaiCore's registered whole-batch grant after `supplies_allowed`. Failed grants retry; success records once. Chapter quests do not duplicate equipment rewards. Ordinary startup keeps its grant timing.
+Each character receives the registered IsekaiCore starter kit after finishing character creation, including Origins and Fate. The server retries the entire kit every 20 ticks (1 second) while it is pending. A full pack, a reconnect, or another party finishing the chapter does not consume the grant. The shared explanation starts once everyone has acknowledged the offer and each inventory has received its kit.
 
 ### Recovery and departure
 

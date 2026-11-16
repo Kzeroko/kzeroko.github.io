@@ -3,7 +3,7 @@ title: "Wheel of Fate"
 description: "Spend main-tree points on seven constellations, passive powers and shared attribute paths."
 category: core
 order: 36
-updated: 2026-09-24
+updated: 2026-11-06
 ---
 
 The Wheel of Fate is the shared main skill tree, with 379 nodes arranged around Appraisal. Its normal spending limit is 100 points, so choosing routes and a constellation's final power matters more than filling the whole graph.
@@ -53,7 +53,7 @@ The capstones of the same constellation exclude each other. Spending in another 
 
 Confluence nodes connect neighbouring constellations in the table's order, wrapping from Sanctum to Aegis. Their level requirements are 5, 15, 25, 42, 60 and 80, moving outwards. Each costs 2 and adds +1 to each neighbouring primary attribute. These are endpoints: buying one does not open a route into the next constellation.
 
-Buying every available node in a constellation, Appraisal and 1 of its capstones costs 90 points. That is a full-branch total, not the shortest route to the capstone. The entire graph has 764 points of configured costs; excluding 1 capstone per pair leaves 708, well above the normal budget.
+Buying every available node in a constellation, Appraisal and 1 of its capstones costs 90 points, or 98 for Gale. That is a full-branch total, not the shortest route to the capstone. The entire graph has 772 points of configured costs; excluding 1 capstone per pair leaves 716, well above the normal budget.
 
 ## Attribute nodes and passive powers
 
@@ -115,13 +115,18 @@ Midway passives cost 3; capstones cost 8. Their additions are:
 | Saint's Covenant | Belief +6; Shield Power +10; Tenacity +5 |
 | Miracle Weaver | Belief +5; Heal Amplification +10; Ability Haste +8 |
 
-## Learnable active powers
+## Gale archery techniques
+
+Gale grants Falcon Salvo at stage 1, Trident Volley and Veilpiercer at stage 2, Daybreak Arrow at stage 3 and Starfall Volley at stage 4. The first 3 cost 2 points each; the last 2 cost 3 points each. Each is a single unlock. They appear in the shared spell rail while holding a bow or crossbow; see [Archery](/en/wiki/archery/) for costs and controls.
+
+The right-hand depth nodes in stages 3, 4 and 5 teach **Heavenbow Art · Sevenfold Starfall**. Each costs 2 points and requires level 30, 50 or 70 respectively. Each purchase raises one learned active on your right skill rail. See [Archery](/en/wiki/archery/) for its firing pattern and costs.
+
+## Other learnable active powers
 
 | Constellation | Active power | Power ID |
 | --- | --- | --- |
 | Aegis | Aegis Domain | `isekaiskills:active_aegis_domain` |
 | Warbrand | Heroic Rush | `isekaiskills:active_heroic_rush` |
-| Gale | Starfall Volley | `isekaiskills:active_starfall_volley` |
 | Moonblade | Thousandfold Edge | `isekaiskills:active_thousandfold_edge` |
 | Oracle | Providence Mark | `isekaiskills:active_providence_mark` |
 | Astral | Astral Nova | `isekaiskills:active_astral_nova` |
@@ -132,6 +137,8 @@ Each listed power has 3 ranks. Its nodes sit in stages 3, 4 and 5, require playe
 These powers currently have **no combat effect**. Their configured cooldown and astral-energy cost are both 0; unlocking or placing one on the learned-skill loadout does not give it the attacks, protection or healing suggested by its name. Their rank and loadout integration exist, while their effect bodies are empty.
 
 ## Use the skill-tree screen
+
+The archery nodes show damage at each rank in aqua. Sevenfold Starfall also shows how its radius, volley and release time grow. Hold the selection key over a learned skill to see the values for your current rank.
 
 Open the skill tree with its assigned key. Select a node to see its cost, prerequisites, local condition and exclusions; hold the primary mouse button on an eligible node, or hold Enter or Space, for 1.2 seconds to request an unlock.
 

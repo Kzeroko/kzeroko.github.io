@@ -1,0 +1,107 @@
+---
+title: "Archery and the Elf"
+description: "Bow and crossbow techniques, resonance and elemental shooting."
+category: combat
+order: 38
+updated: 2026-11-13
+---
+
+Archery techniques extend bow and crossbow shots through the same left-hand rail used by spells. Five general techniques draw on Astral Energy; Elves also learn Sylvan Spiral and two bowsteps, and can weave spells into their arrows.
+
+## Techniques and costs
+
+| Technique | Kind | Energy | Base cooldown | Effect |
+| --- | --- | --- | --- | --- |
+| Normal Arrow | Mode | 0 | 0 ticks (0 seconds) | Ordinary shooting; racial arrow passives remain active. |
+| Starfall Volley | Trigger | 18 | 240 ticks (12 seconds) | Eight arrows, each ×0.4/0.5/0.6 weapon damage; 18-tick wind-up, then every 2 ticks. |
+| Falcon Salvo | Trigger | 12 | 120 ticks (6 seconds) | Four arrows, each ×0.6/0.72/0.84 weapon damage; 8-tick wind-up, then every 6 ticks. |
+| Trident Volley | Mode | 8 | 50 ticks (2.5 seconds) | Three arrows in a fan; each ×0.65/0.75/0.85 weapon damage. |
+| Veilpiercer | Mode | 7 | 60 ticks (3 seconds) | 115%/130%/145% weapon damage at ×1.5 launch speed. Pierces at least 3/4/5 extra targets. Each enemy wounded takes Armor Break I/II/III for 4/5/6 seconds. |
+| Daybreak Arrow | Mode | 10 | 80 ticks (4 seconds) | 180%/210%/240% weapon damage at ×1.75 launch speed. Adds 3/4/5 knockback levels to the weapon’s own knockback. Each hit has a 10%/15%/20% chance to Stagger the victim for 0.5 seconds. |
+| Sylvan Spiral | Mode | 9 | 60 ticks (3 seconds) | Pierces 1 additional target; 3 motes add 2 converging echoes. |
+
+
+Damage multipliers describe the weapon portion before critical hits and mitigation. Ability Haste adjusts technique cooldowns. Enhanced releases also share a 10-tick (0.5-second) lockout; duplicate grants use the same cooldown. Flight boosts stop adding speed at 6 blocks per tick; existing faster arrows are not slowed.
+
+## Select, draw and release
+
+Hold the spell-selection key and scroll to select an entry. Selecting a draw mode arms it. Pressing the primary spell key on an enhanced draw selects Normal Arrow. A diamond marks the armed mode. Selecting a spell or a trigger clears the previous draw enhancement, even mid-draw. Normal Arrow is the first entry whenever a technique is available. Bow drawing and crossbow loading/firing keep their normal use controls. A mode augments a release at draw progress 0.9 or above; insufficient energy or a running cooldown leaves the ordinary shot intact. Hold the selection key over either charged mode to see the damage and hit effects at your current rank.
+
+Holding a selected archery or spell entry for 350 ms opens a caption with its name, current energy cost, cooldown and description. It stays at the bottom of the caption stack; other messages appear above it. Long descriptions wrap within the screen.
+
+Select a trigger and press use or the primary spell key. Holding use cannot repeat it. The trigger consumes 1 ordinary arrow and 1 weapon durability at acceptance; Creative mode and an Infinity bow waive the arrow requirement. An equipped Supplementaries quiver supplies ordinary arrows first, followed by your inventory. You can keep a special arrow selected for native shots. Falcon Salvo follows current aim between shots. Starfall Volley sends a harmless signal arrow 60° upward on tick 12, as its fixed circle opens above its chosen point: radius 1.35 blocks (2.7-block diameter), with half the arrows concentrated near the centre. Every arrow launches vertically downward. The circle searches from 8 to 2 blocks overhead in 0.5-block steps, checking clearance and cover before payment; no valid space means no cost. It fades over 8 ticks (0.4 seconds) after completion or cancellation. Its aperture, cadence and fixed aim are independent of spell-rain patterns. At the start of the cast, an Elf’s strongest element sets the colour of the circle and arrows, with Wind winning ties. Other archers see a silver-white circle, a narrow glint along each arrow and a brief flash on impact.
+
+Falcon Salvo reserves attacks and item use for 27 ticks; Starfall Volley reserves them for 16 ticks, covering its signal release while the rain continues independently. Movement remains available. Changing the held weapon, losing the grant, changing race/class/profession, becoming unable to act or dying cancels the remaining arrows. Spent energy, ammunition and cooldown are not refunded.
+
+## Heavenbow Art · Sevenfold Starfall
+
+Ready this learned active on the right skill rail. With a bow or crossbow in hand, sight an enemy or a patch of ground within 48 blocks. A signal arrow opens an Astral seal above the point. Seven arrows sweep a crescent across it. At ranks II and III, another seven arrows fall in each new ring before five shots fold inward and the falling stars strike the centre. All shots fall straight down. The seal needs clear space overhead; its maximum height is 11/13/15 blocks.
+
+| Rank | Gale level | Astral Energy | Base cooldown | Seal radius | Arrows (finishers) | Last release |
+| --- | --- | --- | --- | --- | --- | --- |
+| I | 30 | 28 | 900 ticks (45 seconds) | 3.25 blocks | 13 (1) | 2.2 s |
+| II | 50 | 32 | 840 ticks (42 seconds) | 4.375 blocks | 21 (2) | 3 s |
+| III | 70 | 36 | 780 ticks (39 seconds) | 5.5 blocks | 29 (3) | 3.8 s |
+
+The last release is timed from the start of the cast. Each hit converts the bow hit to Astral damage and adds Astral power at 0.35 times the phase multiplier. There is no second physical hit. The crescent and ring arrows deal ×0.65 weapon damage each, the inner arrows ×0.8, and each falling star ×1.8. From rank II, designate the target from at least 16 blocks away to tighten the inner volley and raise the falling stars to ×2.25. At rank III, those stars track the original enemy inside the seal. If it leaves or takes cover, the stars return to the centre. Wind Guidance waives the energy cost. The shot still uses ammunition and starts its cooldown.
+
+## Learn or equip a technique
+
+| Source | Grant |
+| --- | --- |
+| Ranger | All 5 general techniques |
+| Gale stage 1 | Falcon Salvo, cost 2 skill points |
+| Gale stage 2 | Trident Volley and Veilpiercer, cost 2 skill points each |
+| Gale stage 3 | Daybreak Arrow, cost 3 skill points |
+| Gale stage 4 | Starfall Volley, cost 3 skill points |
+| Domain of Ego held in the main hand | Starfall Volley through its item proxy |
+| Elven Harmony | Daybreak Arrow, Sylvan Spiral, Sylph Crossing and Swallow Reversal |
+
+The three values in the technique table are ranks I/II/III. Class, race and item grants start at I. Any class can learn the corresponding Gale node to shoot at II, even without an earlier grant. At level 70, the Gale Bow Mastery gate raises only those trained techniques to III. Refunding a node restores the best remaining grant. Ranged Discipline affects weapon aptitude, not access to these skills.
+
+Base and item grants merge without duplicate slots. Putting the weapon away removes its proxy entries. Learning uses the existing [Wheel of Fate](/en/wiki/skill-tree/), including its route and level requirements.
+
+## Elf: movement into elemental pressure
+
+Elven Harmony adds elemental damage to ordinary arrows, choosing Wind when no other element has greater power. Holding sneak suppresses the release slide. A nearly full release can earn at most 1 mote, regardless of projectile count; movement is measured between releases, before that release's slide.
+
+| Rule | Value |
+| --- | --- |
+| Ordinary arrow magic | `(2 + coefficient × elemental power) × draw progress` |
+| Trigger arrow magic | `1 + 0.15 × elemental power` |
+| Mote movement window | 1.5–12 horizontal blocks between qualifying releases |
+| Release debounce | 10 ticks (0.5 seconds) |
+| Capacity / expiry | 3 motes / 160 ticks (8 seconds) without earning one |
+| Spiral echo | ×0.65 weapon damage plus `2 + 0.55 × elemental power` magic |
+| Wind Guidance | 240 ticks (12 seconds), fills 3 motes and adds +25% base movement speed |
+| Guidance cost / cooldown | 18 energy / 960 ticks (48 seconds), before Ability Haste |
+| Guided archery | All archery techniques cost 0 energy during the temporary Wind Guidance buff; ammunition and cooldown still apply. |
+| Motes outside Guidance | Each mote grants +4% base movement speed and +3 Ability Haste, up to +12% and +9. |
+| Elemental Affinity | −20% spell energy cost for Fire, Frost, Lightning, Water, Wind and Earth |
+| Affinity attributes | +5 Wind power, +25% base Wind power, +50% base maximum Astral Energy |
+| Harmony movement and casting | Fall immunity; +0.1 jump modifier; ×1.2 draw speed; ×0.8 chant duration |
+
+Sylvan Spiral spends three motes only when the shot starts at full resonance. A moving shot that earns the third mote primes the next release. The Guidance gesture reserves both hands for 1 second and allows movement and jumping. Wind Guidance supplies an opening burst of resonance, while later echoes require more moving shots. Another element can take over the magic damage when its power exceeds Wind. The normal spell damage rules still govern resistance and critical hits.
+
+Elves retain full bow and crossbow aptitude in every class. The ordinary arrow coefficient is 0.45, or 0.80 for a Magic Caster. Completing a Fire, Frost, Lightning, Water, Wind or Earth spell, or invoking Wind Guidance, primes one arrow for 120 ticks (6 seconds). Releasing a primary arrow at 90% draw or above spends the weave for +0.55 coefficient. A partial draw preserves it. Each mote reduces the remaining six-element spell cost by 4%, up to 12%. Guidance gives the full discount even after spending motes.
+
+## Elven bowsteps
+
+With a bow or crossbow in your main hand, tap Dodge to vault your locked foe within 5 blocks. In free aim, place the crosshair on the foe before pressing Dodge. Move backward as you press it for Swallow Reversal. Both work from an idle weapon and reserve item use through landing. Outside range the binding performs its usual roll. Your rail selection can stay on another technique.
+
+| Art | Energy | Shots | Weapon damage per shot |
+| --- | --- | --- | --- |
+| Sylph Crossing | 14 | 4, on ticks 5, 10, 15 and 20 | ×0.48 |
+| Swallow Reversal | 10 | 3, on ticks 5, 10 and 15 | ×0.55 |
+
+Sylph Crossing clears foes up to 3.5 blocks tall and normally lands 3.25 blocks beyond their far edge. Its four arrows deal physical and elemental damage without pushing the foe, even with Punch on your bow. Its rise is capped at 4.5 blocks and its horizontal travel at 10.5. Swallow Reversal springs 6.5 blocks back on open ground, reaching up to 8 when a foe charges. Keep your bow level for three shots and land on your trailing foot. A side lane, lower arc or shorter retreat down to 3.5 blocks can carry you through tighter terrain. Both arts check the landing again at the apex if another creature moves into it.
+
+From the moment Dodge is accepted through touchdown, attacks that Combat Roll can evade trigger the usual evasion effects. During that window you can pass through other bodies without pushing them or being pushed. Walls and floors still shape the leap. Attack and item-use inputs are held during flight. If your target falls or becomes protected, you finish the leap and skip shots against them. Landing restores your previous valid lock or returns you to free aim. Changing weapons ends the skill. Each arrow also carries 1 + 24% elemental power. The arts share a 160-tick (8-second) cooldown and spend 1 ordinary arrow per volley. An unsafe departure costs nothing.
+
+## Targeting and protection
+
+Bow/crossbow aiming and trigger sequences share combat lock-on controls. Visible points on the head, feet or sides can be selected when the centre is behind cover. Locked arrows account for gravity and drag at release. Bows and crossbows keep their normal spread. Characters without ranged discipline add 5 divergence, including while locked on. Elven Harmony waives that penalty. When the opponent moves steadily on level ground, the bow aims slightly ahead. If cover blocks that arc, the bow tries a clear arc to the opponent’s current position. The current harm-protection mode applies to arrow collision and damage, including native shots. Multishot and sequence arrows bypass damage immunity frames so a batch can land its intended hits. Extra copies cannot be picked up; an ordinary native arrow retains its own ammunition behaviour.
+
+## Where the data lives
+
+Origins grants live under `data/isekaiskills/powers/`, `data/isekaiclasses/powers/` and `data/isekaiorigins/powers/`. Item grants use `archery_proxy`; see [Archery data](/en/wiki/archery-data/) and the [runtime contract](/en/dev/dynamic-player-modules/).

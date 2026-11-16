@@ -3,10 +3,10 @@ title: "Terrain impacts"
 description: "Ground fractures, lifted plates, tumbling fragments and radius-scaled spell shake."
 category: client
 order: 58
-updated: 2026-10-23
+updated: 2026-11-08
 ---
 
-`TerrainImpactAPI` supplies server-authored terrain contacts and client-rendered ground destruction effects. A major impact combines tilted surface plates, crack strips, block dust and airborne fragments; permanent block removal is separately controlled by the server.
+`TerrainImpactAPI` supplies server-authored terrain contacts and client-rendered ground destruction effects. A major impact combines tilted surface plates, crack strips and airborne fragments; permanent block removal is separately controlled by the server.
 
 ## What it does
 
@@ -23,11 +23,15 @@ Fallen Down sends the `SOUL_WAVE` profile from each advancing damage shell. Its 
 
 These are profile inputs, not exact dimensions for every piece. Fragments vary below their configured size; plate widths range from 0.85–1.5 blocks. Plates rise, remain tilted and settle into the surface. They have no collision and never place blocks. Fragments use swept voxel collision, bounce, friction and water drag.
 
+The shared rigid-body solver lives in `internal.physics.block`. Geomancy uses the same vertical displacement for the client’s ground reveal and the server’s Earthfang strike. The mesh keeps its dimensions as its buried faces cross the ground line. Earthfang reaches its full height in 3–6 ticks, depending on the weave.
+
 ## Runtime model
 
 `internal.terrainimpact.TerrainImpact` samples only loaded columns. It searches exposed contacts within the damage shape, bounded to 3 blocks above and 16 blocks below the origin. Fluids, excluded materials, block entities, unbreakable blocks and non-model blocks stop that column. Sampling finishes before optional block removal, so one impact never excavates successive layers.
 
 The `isekaiexpansion:terrain_impact` packet carries the dimension, origin, radius, deterministic seed, visual profile and material contacts. Clients resolve each block model's face sprite and tint index. They simulate and render the pieces locally after entities, skip Iris shadow passes and clear state on disconnect, world replacement and resource reload. Particle quality reduces admission.
+
+Earthfang, Wall of Sighs and Gaia’s Refuge can release a rigid piece when a temporary block disappears. As the formation nears expiry, the client reserves available slots for falling pieces. Excess cells fade in place. A spire section keeps its voxel outline. A shelter block keeps its baked model, orientation, and face textures. The Ochre Colossus releases its textured pieces from their animated poses. Pieces tumble against terrain, can settle on earlier rubble, and fall again when their support disappears. These effects share the terrain-impact budget. The client captures each formation cell’s material model once and reuses its geometry until its material changes or resources reload. Fragments, plates and cracks fade along the same curve.
 
 | Budget | Limit |
 | --- | --- |
@@ -36,9 +40,11 @@ The `isekaiexpansion:terrain_impact` packet carries the dimension, origin, radiu
 | World contacts per tick | 384 |
 | World removed blocks per tick | 32 |
 | Client admissions per tick | 192 pieces |
-| Client active pieces: all / decreased / minimal | 768 / 256 / 96 |
+| Active pieces at default settings, all / decreased / minimal | 384 / 256 / 96 |
 | Client sample stride: all / decreased / minimal | 1 / 2 / 4 |
-| Client draw distance | 80 blocks |
+| Default client draw distance | 64 blocks |
+
+The local **Block debris** settings apply to geomancy and terrain impacts. `blockDebris.enabled` defaults to `true`. `blockDebris.fadeTicks` defaults to 22 ticks (4–80), `blockDebris.maxPieces` to 384 (16–768) and `blockDebris.viewingDistance` to 64 blocks (8–80). Particle quality caps the active count at 768, 256 or 96 respectively.
 
 Budgets are shared by simultaneous impacts. Excess samples or pieces are dropped; they do not create server entities, save data or queued backlogs. The probe budget limits sampling at every supported radius.
 

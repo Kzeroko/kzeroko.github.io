@@ -3,7 +3,7 @@ title: "天赋运行时"
 description: "天赋注册、抽取、修习公式、保存状态、同步与管理员工具。"
 category: systems
 order: 160
-updated: 2026-10-21
+updated: 2026-11-13
 ---
 
 玩家为每项天赋保存先天等级、隐藏潜力、熟练度与修习点，另有独立的显现组件。多数加成读取修习后的有效等级；星能储备效果分别读取先天品阶和容量等级。可见性只影响呈现，不限制加成或修习奖励。
@@ -100,7 +100,7 @@ stepCost = max(10, round(round(base * toll) / 10) * 10)
 
 近战、远程与法术加成读取有效等级。攻速刷新在服务端生物 tick 执行，将双手近战增量与一次双持增量相加，使用 `EntityAttributeModifier.Operation.ADDITION`。当前 UI 的百分比格式不改变该运算。`DualWieldTalentUtil.offHandMultiplier` 存在，但当前仓库没有调用者，因此其额外副手倍率没有接入现有伤害流程。
 
-映射学派的绑定和施法受天赋检查约束，创造模式跳过；编织过的术式改用 `FormulaAffinity`，见[术式运行机制](/zh-cn/dev/spell-formula-runtime/)。施法时间缩放同时作用于施法过程与显示的时长，仅用于原始时长为正的非引导玩家法术。能量消耗将法术基础消耗与天赋、其他消耗修正相乘后舍入。容量修正以 `AstralReservoir.bonus` 替换 UUID `435f53d1-e0fd-4307-bc5d-df7fc035c78b` 的修正项，作为临时 `ADDITION` 修饰符，在加入/修补、重生、显式修改容量基础值、设置容量等级以及容量熟练度每次变化时刷新。星界能量在重新连接和重生时保留存储的余量。`ASEnergyLifecycle` 恢复持久容量并重施天赋，在服务端 tick 结束、装备属性就绪后更新能量。如果最终容量确实降低，余量仍会被夹取；死亡不会显式清零。
+`SpellTalentUtil.castingStanding` 将装备提供的整数亲和等级加到学派自身的品阶上，最高为 S+。绑定和施法读取该值。伤害、施法时长、星能消耗、修习和升华仍读取角色自身的天赋。创造模式跳过门槛。编织术式使用 `FormulaAffinity`，见[术式运行机制](/zh-cn/dev/spell-formula-runtime/)。施法时间缩放同时作用于施法过程与显示的时长，仅用于原始时长为正的非引导玩家法术。能量消耗将法术基础消耗与天赋、其他消耗修正相乘后舍入。容量修正以 `AstralReservoir.bonus` 替换 UUID `435f53d1-e0fd-4307-bc5d-df7fc035c78b` 的修正项，作为临时 `ADDITION` 修饰符，在加入/修补、重生、显式修改容量基础值、设置容量等级以及容量熟练度每次变化时刷新。星界能量在重新连接和重生时保留存储的余量。`ASEnergyLifecycle` 恢复持久容量并重施天赋，在服务端 tick 结束、装备属性就绪后更新能量。如果最终容量确实降低，余量仍会被夹取；死亡不会显式清零。
 
 显现钩子独立：有目标的近战攻击动作显现武器天赋及符合条件的双持天赋；射击进度 ≥ 1 显现远程天赋。水晶隐藏组保留辅助方法与管理员命令。`AppraisalStatusGlobeBlock.onUse` 在服务端调用 `TalentRevealer.revealAll`，显现包括武器在内的全部条目，不改变天赋进度。已鉴定玩家仅收到完成反馈，不重播音效或特效。静态 OBJ 与有限辉光见[鉴定水晶球资产](/zh-cn/dev/appraisal-globe/)。施法会显现所用的条目：需要魔力的法术释放进度超过0.30，或引导投递实际支付星能时，会在扣除星能前通过`TalentUnlockUtil.tryUnlockSpellTalents`显现对应学派天赋与星能量。开启全部显现会清空显式解锁列表；单独关闭全部显现不会额外清除显式条目。`lockAll` 只关闭标志，reset 命令还会调用 `clearUnlocked`。
 

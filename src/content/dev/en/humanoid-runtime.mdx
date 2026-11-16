@@ -3,7 +3,7 @@ title: "Humanoid saves, editor and paint runtime"
 description: "Creation scopes, profile persistence, compact packets, paint storage and diagnostic commands."
 category: systems
 order: 101
-updated: 2026-10-18
+updated: 2026-11-13
 ---
 
 Character creation, saved appearances and painting share server-authoritative appearance state. This reference covers their internal persistence, editor permissions and network contracts.
@@ -34,17 +34,21 @@ The client never chooses its access. The open packet carries it to shape the scr
 | Scope | Server merge | Editor chapters |
 | --- | --- | --- |
 | `CREATION` | Entire submitted profile, then sanitisation. | `PRESET BODY FACE HAIR TRAIT OUTFIT UNDERWEAR ACCESSORY PAINT IDENTITY` |
-| `CREATION_BASE` | Submitted profile with its trait references replaced by the current ones; a trait slot empty in the current profile ends up empty. | `IDENTITY PRESET BODY FACE HAIR UNDERWEAR OUTFIT ACCESSORY PAINT` |
-| `CREATION_TRAIT` | Current parts with their trait references replaced by the submitted ones; palette stays unchanged. | `TRAIT` |
+| `CREATION_BASE` | Identity, physique, face, non-trait parts and their colours. | `IDENTITY PRESET BODY FACE HAIR UNDERWEAR OUTFIT ACCESSORY PAINT` |
+| `CREATION_TRAIT` | Trait references and trait pigments. | `TRAIT` |
 | `APPEARANCE` | Submitted palette, face and hair/face/trait references. | `PRESET FACE HAIR TRAIT PAINT` |
-| `WARDROBE` | Submitted outfit, underwear and accessory references; palette stays unchanged. | `OUTFIT UNDERWEAR ACCESSORY PAINT` |
+| `WARDROBE` | Outfit, underwear and accessory references and their pigments. | `OUTFIT UNDERWEAR ACCESSORY PAINT` |
 | `IDENTITY` | Literal or preset name, nickname toggle, gender and age. | `IDENTITY` |
+| `DRESSING_TABLE` | Face settings and the references, paint and colours of face, hair and worn layers. | `FACE HAIR OUTFIT UNDERWEAR ACCESSORY PAINT` |
+| `BASIC_INFO` | Identity, build, body part and skin colour. A gender change adapts catalogue starting layers. | `IDENTITY BODY` |
 
-Within the slot kinds a scope owns, the merged references are replaced outright, so a slot that is empty in the source profile becomes empty. Slots of other kinds are never read from the submission. The cleared reference `isekaiexpansion:cleared`, which outfit overlays use to empty a slot, is not a catalogue part, so a submission carrying it is treated like any unknown reference. Sanitisation then refills origin traits and makes every [part chain](/en/dev/humanoid-parts/) whole or absent. Chapter visibility does not alter these server merge rules: wardrobe colour edits, for example, do not copy the palette.
+Within the slot kinds a scope owns, the merged references are replaced outright, so a slot that is empty in the source profile becomes empty. Slots of other kinds are never read from the submission. The cleared reference `isekaiexpansion:cleared`, which outfit overlays use to empty a slot, is not a catalogue part, so a submission carrying it is treated like any unknown reference. Sanitisation then refills origin traits and makes every [part chain](/en/dev/humanoid-parts/) whole or absent. The paint chapter lists only slots owned by the current scope.
 
-`RequestHumanoidScreenPacket` routes `CREATION`, `CREATION_BASE` and `CREATION_TRAIT` through `CharacterIntroduction.requestResume`: the client cannot request a later creation stage directly. Other requested scopes still receive `PLAYER` access directly, ending designer access. An invalid grant returns `EXPIRED`; an unavailable new name returns `NAME_UNAVAILABLE`. Both leave the draft open. An expired editor permits Escape so first-time creation can resume after the player exports the draft. Accepted submissions return `ACCEPTED`.
+`RequestHumanoidScreenPacket` has an empty payload. It calls `CharacterIntroduction.requestResume` and the server selects the owed step. World interactions and operator commands issue elective grants. An invalid grant returns `EXPIRED`; an unavailable new name returns `NAME_UNAVAILABLE`. Both leave the draft open. An expired editor permits Escape so first-time creation can resume after the player exports the draft. Accepted submissions return `ACCEPTED`.
 
 The service resolves the actual origin, sanitises catalogue compatibility, removes unavailable parts and unknown paint references, and fills first-creation defaults. An empty catalogue preserves part references. Catalogue fallback may refill a mandatory slot after unavailable parts were removed; do not interpret the intermediate removal pass as a guarantee that every fallback meets an unlock condition. Direct internal assignment bypasses this pipeline.
+
+The prism calls `CharacterIntroduction.restart`. Its server-side `Reincarnating` flag survives reconnects and respawns. While the sequence is pending, the world player uses the opening's `isekaiexpansion:soul_orb` form with the prism as its owner. Final confirmation clears that form and plays the body-formation effect at the player's current position.
 
 ### Saved slots and editor handover
 
@@ -83,6 +87,7 @@ These keys describe saved state, not data-pack JSON. Profile constructors normal
 | Component `Profile` | compound | default profile | Live appearance. |
 | Component `Saved` | compound list | empty | Reads at most 8 profiles. |
 | Component `CreationStage` | int | `BASE` | Enum ordinal; invalid values fall back to `BASE`. |
+| Component `Reincarnating` | boolean | false | Server-side ownership of an unfinished prism ritual. |
 | Component `Revision` | int | 0 | Change counter; no range clamp or overflow handling. |
 | Profile `Version` | int | 1 | Clamped to at least 1; larger versions are accepted without format dispatch. |
 | Profile `Identity` | compound | default identity | `Nickname` string, optional `PresetName` identifier string, `UseNickname` boolean, `Gender` string, `Age` int. Defaults are empty, absent, false, female and 18; nickname limit 48 UTF-16 units, preset-ID limit 256, age range 12–400. A preset clears the literal nickname. |

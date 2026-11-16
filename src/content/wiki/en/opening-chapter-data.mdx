@@ -3,7 +3,7 @@ title: "Opening chapter data"
 description: "Bind the garden's personal introduction to its reviewed structure, scenes, dialogue routes and quests."
 category: data
 order: 94
-updated: 2026-10-26
+updated: 2026-11-13
 ---
 
 The opening descriptor binds one complete chapter. It does not execute arbitrary actions or create another chapter system. Coordinates refer to the garden's shared local frame.
@@ -188,7 +188,7 @@ Dialogue routes use their terminal keys as decisions. Changing a line does not c
 | `body_invitation`, `creation_resume` | end_ready; only this player's creation is allowed at the circle; end_wait remembers the invitation |
 | `body_invitation_team` | end; explains creation to the party and opens separate personal decisions |
 | `creation_choice` | end_ready allows only this player's creation at the circle; end_wait postpones it |
-| `first_steps`, `first_steps_team` | end_receive; each participant must still receive their own supplies |
+| `first_steps`, `first_steps_team` | `end_receive` acknowledges the offer. Each character receives the kit independently after creation. |
 | `departure`, `departure_team`, `return_request` | end_open; return_request acquires a new return session after departure |
 | `portal_ready`, `portal_ready_team`, `supplies_delayed`, `portal_delayed`, `construction_wait`, `team_creation_wait`, `return_preparing`, `return_ready` | None; information or retry dialogue |
 

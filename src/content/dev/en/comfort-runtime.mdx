@@ -3,7 +3,7 @@ title: "Comfort runtime"
 description: "Player state, persistence, synchronisation and internal Comfort hooks."
 category: systems
 order: 10
-updated: 2026-09-27
+updated: 2026-11-16
 ---
 
 Comfort state belongs to the player component registered as `isekaiexpansion:comfort`. It is server-ticked, automatically synchronised and copied across respawn. This page covers internal state and hooks; the [player guide](/en/wiki/comfort/) and [food format](/en/wiki/comfort-food/) own gameplay values and data-pack authoring.
@@ -33,7 +33,7 @@ Reading NBT invalidates the cached applied band so the next server tick reconcil
 
 The component key uses `RespawnCopyStrategy.ALWAYS_COPY`. Value/history sync and food-table sync are separate: the former uses the component, the latter sends the resolved table on data-pack content synchronisation.
 
-`ComfortPlayerEntityMixin` invokes damage loss after `applyDamage` returns and wraps block-breaking speed. `ServerWorldComfortMixin` calls recovery at the head of `wakeSleepingPlayers`, while sleeping flags are still present. `ComfortSystem` filters by `isSleeping` and `canResetTimeBySleeping`. Awake players receive no sleep recovery.
+`ComfortPlayerEntityMixin` wraps `applyDamage`, compares health before and after mitigation, and passes the actual loss to `ComfortComponent.recordInjury`; it also wraps block-breaking speed. `InjuryStrain` retains fractional strain and a transient 100-tick burst budget. Its per-hit base limit is 4, its burst limit is 5, and Comfort scales strain by `1 − 0.55 × comfort / 100`. No injury transient is saved or migrated. Whole-point deductions use the normal DAMAGE fate path. `ServerWorldComfortMixin` calls recovery at the head of `wakeSleepingPlayers`, while sleeping flags are still present. `ComfortSystem` filters by `isSleeping` and `canResetTimeBySleeping`. Awake players receive no sleep recovery.
 
 ### Fate Balance meals
 

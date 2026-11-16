@@ -3,7 +3,7 @@ title: "Metalworking recipe data"
 description: "Material charges, pixel silhouettes and heat windows for physical part forging."
 category: data
 order: 184
-updated: 2026-11-03
+updated: 2026-11-13
 ---
 
 Each part recipe defines a silhouette cut from a full billet. A shared material profile governs its temperature and toughness.
@@ -44,9 +44,9 @@ Put recipes in `data/<namespace>/recipes/<path>.json` and material profiles in `
 | `input.item` | `identifier` | item/tag | Registered material item. |
 | `input.tag` | `identifier` | item/tag | Material tag without #. |
 | `count` | `integer` | required; 1–64 | Consumed material charge; the bundled forge loads at most 8 at once. |
-| `result` | `object` | required | Single finished part. |
+| `result` | `object` | required | Finished stack from one billet. |
 | `result.item` | `identifier` | required | Registered output item. |
-| `result.count` | `integer` | 1; exactly 1 | Metalworking produces one workpiece. |
+| `result.count` | `integer` | 1 | Number of parts from one billet. Use a positive count within the output item's stack limit. |
 | `result.set_nbt` | `string or object` | absent | Optional SNBT/JSON compound; malformed SNBT rejects. |
 | `texture` | `identifier` | required | Part artwork, including textures/ and .png. Honing reveals it with the output item’s tint. A missing texture does not reject server data. |
 | `pixels` | `array<string>` | required, 1–32 rows and columns | Equal-width rows of # (protected) and . (removable). At least one # is required. |

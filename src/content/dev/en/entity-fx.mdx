@@ -3,7 +3,7 @@ title: "Entity FX"
 description: "How death, teleport and respawn replace vanilla's presentation with particlize playback: the resolution order, the timings, and how to register your own policy."
 category: client
 order: 20
-updated: 2026-10-22
+updated: 2026-11-16
 tagline: "What plays when an entity dies, leaves, or comes back."
 tags: ['fx', 'particlize', 'death', 'teleport']
 ---
@@ -37,6 +37,8 @@ What it deliberately does not own: the particle simulation, the profiles themsel
 </Steps>
 
 The exact map is a `ConcurrentHashMap` and the class rules a `CopyOnWriteArrayList`, so registration is safe from any thread and resolution never blocks.
+
+Goblins register an exact `goblin_death` policy for each equipped type. `IsekaiCombatMob` reads its corpse lifetime from that policy too. The delayed dissolve and hidden hold cover the authored fall; see [monster combat](/en/dev/mob-combat/) for timing. The hidden hold must outlast server corpse removal, or a completed effect can expose a still-present model again.
 
 ### A definition
 

@@ -3,7 +3,7 @@ title: "Trading"
 description: "Browse goods, negotiate a price and ask villagers to rotate their stock without leaving the conversation."
 category: world
 order: 145
-updated: 2026-10-28
+updated: 2026-11-08
 ---
 
 Trading stays inside the conversation with the merchant. Villagers and NPC shops use the same authoritative catalogue and counter, with item category tabs, Buy/Sell filters, text search and pages of goods.
@@ -51,6 +51,8 @@ The dialogue shows your current chance before you choose. Negative Eloquence cou
 
 Reputation affects purchases and sales. The merchant's identity factions and local factions supply standing; villager gossip is also considered. The strongest negative standing takes precedence, otherwise the strongest positive standing applies. These sources are not added together. At the bounds, good standing reduces purchase prices by 15% and raises payouts by 5%; bad standing raises purchases by 40% and reduces payouts by 20%. Intermediate values scale proportionally in whole percentage points. Hero of the Village can improve nonnegative villager standing. Prices use exact Numismatic base units and wallet payment. The server recalculates standing when you trade; if the price changed, the counter reopens with the new price.
 
+For a cash commission, reputation adjusts the payout. The merchant still asks for the full listed quantity of goods.
+
 Each row shows the goods with their icon and name, the exchanges left, the price of one exchange and how many you already carry. Coin prices omit empty denominations; item-for-item exchanges show the goods you hand over with their counts. The selected row's total for your chosen quantity appears below the list, with an agreed discount beside its name. The displayed price is the amount the server uses when you trade.
 
 ## Browse and exchange
@@ -93,7 +95,7 @@ Successful purchases from owned catalogues can advance [purchase objectives](/en
 
 ## Evelina's magic catalogue
 
-Evelina sells 70 spell-filled scrolls covering every custom magic spell and 26 spell containers. Her complete catalogue is available when you meet her existing dialogue access requirement; merchant tiers do not unlock it gradually. The 4 unique relic containers and containers with at least +20 flat school power stay outside this repeatable shop, including healing power.
+Evelina sells 79 spell-filled scrolls covering every custom magic spell and 36 spell containers. Her complete catalogue is available when you meet her existing dialogue access requirement; merchant tiers do not unlock it gradually. The 4 unique relic containers and containers with at least +20 flat school power stay outside this repeatable shop, including healing power.
 
 | Spell tier | Base price in bronze | Uses per restock |
 | --- | --- | --- |
@@ -102,6 +104,7 @@ Evelina sells 70 spell-filled scrolls covering every custom magic spell and 26 s
 | 3 | 1100 | 4 |
 | 4 | 1800 | 4 |
 | 5 | 6000 | 2 |
+| 6 | 12000 | 1 |
 | 7 | 24000 | 1 |
 | 9 | 65000 | 1 |
 | 11 | 160000 | 1 |
@@ -110,8 +113,8 @@ Only tiers with current scroll stock are listed. Scrolls contain one named spell
 
 | Container stock | Count | Base price (bronze) | Uses per restock |
 | --- | --- | --- | --- |
-| Starter | 10 | 400–1700 | 2 |
-| Advanced (+10–18 flat power) | 16 | 15000–60000 | 1 |
+| Two-use stock | 13 | 461–1767 | 2 |
+| Single-use stock | 23 | 9599–68372 | 1 |
 
 Prices account for capacity, tier limits, school bonuses and secondary effects. Different schools are considered separately, so +18 arcane and +12 fire do not count as +30 to one school. Aether Power also counts towards the supply limit.
 

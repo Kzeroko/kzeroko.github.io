@@ -3,7 +3,7 @@ title: "Quest runtime"
 description: "Team profiles, objective dispatch, persistence, synchronisation and internal quest extension points."
 category: systems
 order: 170
-updated: 2026-10-28
+updated: 2026-11-07
 ---
 
 The quest runtime keeps authoritative progress in server profiles, dispatches gameplay events to active objectives and sends a filtered view to clients. This page covers the internal implementation and its failure boundaries; data-pack authors should start with [quest data](/en/wiki/quest-data/).
@@ -73,7 +73,7 @@ Block implementations live together under `net.kzeroko.isekaiexpansion.block.bou
 
 `QuestTier.BOUNTY` shares the objective tracker, team profile, conditions and reward executor. `BountySystem` registers the board, writ, policy loader, receptionist marker and expiry sweep. Inventory movement never grants authority. `BountyLedger` saves UUID-indexed `BountyNotice` reservations, live `BountyContract` records, return queues and separate player/team taking and signing quotas in `isekaiexpansion_bounties.dat`.
 
-`RequestPickBountyPacket` carries the block position and displayed posting UUID. `BountyService.takeNotice` rechecks the loaded board, protection, a `2`-block front-face ray, current layout and exact posting identity. Admission checks duplicate reservations, native active work, authored cooldowns and requirements before removing the paper. Taking removes one posting, adds an independent reservation and inserts a new item; it never replaces another notice. The default reservation lasts `12000` ticks. Signing separately validates rank, owned offhand nameplate, leadership, quota and native eligibility, removes that reservation and activates the native quest under a new contract UUID. Contract signer, original team, quest, pool, start, expiry, cycle and standing award remain fixed.
+`RequestPickBountyPacket` carries the block position and displayed posting UUID. `BountyService.takeNotice` rechecks the loaded board, protection, a `2`-block front-face ray, current layout and exact posting identity. Admission checks duplicate reservations, native active work, authored cooldowns and requirements before removing the paper. Taking removes one posting, adds an independent reservation and inserts a new item; it never replaces another notice. The default reservation lasts `12000` ticks. Signing separately validates rank, owned offhand nameplate, leadership, quota and native eligibility, removes that reservation and activates the native quest under a new contract UUID. A delegated signature requires the current leader of the reserving team to carry a receipt matching the live notice UUID. The board reader retains return and reissue rights until signing. The new contract and native quest credit the signer. Contract signer, original team, quest, pool, start, expiry, cycle and standing award remain fixed.
 
 Every ordinary or manual progress event checks the `(team, quest)` contract index. Completed objectives remain active until a receptionist report. The `20`-tick sweep also expires offline contracts. Startup and successful reload reconcile orphaned bounty progress without constructing replacement authority. Removing a quest, pool or bounty metadata, or changing its pool, closes affected contracts.
 

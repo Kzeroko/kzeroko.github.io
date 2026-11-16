@@ -3,7 +3,7 @@ title: "魔法阵"
 description: "分层魔法阵的绘制、施法序列与独立渲染。"
 category: client
 order: 55
-updated: 2026-10-29
+updated: 2026-11-13
 ---
 
 魔法阵通过不可变序列组合可独立选择的法印图层、纯描边圆环、发光线和立体施法光幕。`MagicCircleAPI`是客户端门面；动画图和服务端魔法阵构建器仍属于项目内部实现。
@@ -173,5 +173,7 @@ MagicCircleBuilder.create(caster)
 - [法术集成](/zh-cn/dev/spell-integration/)
 
 ### 弹体发射器
+
+弓术使用独立的`ARCHERY_RAIN`序列与可取消的施放生命周期。法阵覆盖通过净空检查的发射区域。精灵的法阵由 `MagicCircleDesigns.forSchool` 按施放时的元素选择，没有元素共鸣的弓手使用银白色的 `isekaiexpansion:archery` 法阵。箭支从该平面垂直下落。参阅[动态玩家模块](/zh-cn/dev/dynamic-player-modules/)。
 
 `MagicProjectileAPI.Placement`通过有界间距搜索，将独立魔法阵放在施法者前方、侧面或背后。`ProjectilePatternAPI.Rain`使用`RAIN_DISK`，半径与随机发射圆盘一致，原点位于魔法阵的世界坐标。高度、角度、数量与间隔约定见[附着弹体与发射模式](/zh-cn/dev/projectile-attachments/)。

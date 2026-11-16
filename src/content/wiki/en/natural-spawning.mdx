@@ -3,24 +3,27 @@ title: "Natural spawning"
 description: "Configure wildlife and hostile encounters while keeping vanilla population limits."
 category: world
 order: 100
-updated: 2026-10-18
+updated: 2026-11-16
 ---
 
-Natural spawning changes the creatures selected by the server during ordinary population attempts. The bundled rules replenish pasture animals and add surface and cave [slimes](/en/wiki/slimes/), while Minecraft still controls whether an attempt is legal.
+Natural spawning changes the creatures selected by the server during ordinary population attempts. The bundled rules replenish pasture animals and add goblin patrols and surface and cave [slimes](/en/wiki/slimes/), while Minecraft still controls whether an attempt is legal.
 
 ## Population settings
 
 | Setting | Bundled Overworld value |
 | --- | --- |
-| Creature attempt interval | 200 ticks (10 seconds) |
-| Creature surface sampling | 75% of existing attempts |
+| Creature attempt interval | 1200 ticks (60 seconds) |
+| Creature surface sampling | 25% of existing attempts |
 | Monster surface sampling | 12% of existing attempts |
-| New-chunk creature probability | 0.18 |
-| Sheep, pig, chicken and cow groups | 2–4, 2–4, 2–4 and 2–3 |
-| Horse and donkey groups | 2–3 and 1–2 |
-| Local species limits | 12 pasture animals within 48 blocks; 6 horses or 4 donkeys within 64 blocks |
+| New-chunk creature probability | 0.08 |
+| Sheep, pig, chicken and cow groups | 2–3 each |
+| Horse and donkey groups | 2–3 each |
+| Local animal limit | 8 pasture animals, horses and donkeys combined within 64 blocks horizontally and 20 vertically |
+| Goblin patrols | 3–5; 8 hostile goblins combined within 64 blocks horizontally and 16 vertically |
+| Monster cap reservation | 40% surface, 60% caves |
+| Encounter quiet periods | Surface goblins: 3600 ticks (180 seconds); cave goblins: 1800 ticks (90 seconds); pasture and horse rules: 24000 ticks (1200 seconds) |
 
-The surface sample uses the top non-leaf blocking height in the chosen column, including elevated terrain. Remaining attempts retain Minecraft's original height sample. There is no extra spawn loop or increase to the vanilla population caps.
+The surface sample uses the top non-leaf blocking height in the chosen column, including elevated terrain. Remaining attempts retain Minecraft's original height sample. There is no independent spawn scheduler or increase to the vanilla population caps. Grouped encounters search a bounded set of nearby positions during an existing attempt and appear only if the minimum group fits. Each successful encounter leaves a saved quiet area: 64 blocks for goblin patrols and 96 for animal rules.
 
 ## Where animals appear
 
@@ -30,7 +33,11 @@ Existing untargeted biome creatures remain in the selection pool. A pack can nar
 
 ## Population limits and protected areas
 
-Vanilla global and local player caps, spawn distances, collision checks, difficulty and the mob-spawning game rule remain active. Farms can fill the creature cap and stop further natural replenishment. Local species limits only reject additional attempts; they never remove existing animals.
+Vanilla global and local player caps, spawn distances, collision checks, difficulty and the mob-spawning game rule remain active. Farms can fill the creature cap and stop further natural replenishment. Local density limits only reject additional attempts; they never remove existing animals.
+
+In ordinary Overworld terrain, each selected monster encounter has a 35% base chance and a cap of 8 living monsters within 48 blocks horizontally and 16 vertically. The listed hazardous biomes use 55% and 10. At the edge of a peaceful structure, landmark or the Remote Sky Garden, live spawn chances rise gradually over 32 blocks. Halfway out, the chance multiplier is 50% and the ordinary monster cap is 4.
+
+Surface and cave monsters have separate local counts and kill-recovery cells. The existing global monster allowance is divided between them, so surface replenishment cannot consume the cave reservation. A position counts as surface when it receives raw sky light or lies within 4 blocks of the top non-leaf blocking height. The remaining covered positions count as caves. Ordinary areas reach full suppression after 12 credited natural-hostile kills; hazardous areas need 18. Existing mobs are not removed.
 
 Dungeon-world and protected-landmark vetoes still run. Remote Sky Garden also blocks natural hostile spawns beneath its horizontal footprint down to the world floor, including caves. Wildlife remains eligible below it, and explicit spawners, commands and authored events retain their rules. See [world spawn](/en/wiki/world-spawn/). Structure-specific or externally substituted spawn pools retain their original contents. Reterraforged keeps ownership of terrain generation; this system reads the resulting world and biome information.
 
@@ -38,7 +45,7 @@ Dungeon-world and protected-landmark vetoes still run. Remote Sky Garden also bl
 
 With permission level 2, run `/ise ecology inspect creature` at the intended spawn position. `/isekaiexpansion` is the long command root. Other group names, including `monster` and `water_creature`, are accepted.
 
-The report shows the biome, sky and block light, time, matched rules, effective entries, species density checks and the latest vanilla population and global cap. Matching an entry does not guarantee a spawn: the remaining vanilla and mod checks still decide. Inspection does not spawn entities.
+The report shows the biome, sky and block light, time, matched rules, effective entries, species density checks and the latest vanilla population, global cap and separate surface/cave counts. Matching an entry does not guarantee a spawn: the remaining vanilla and mod checks still decide. Inspection does not spawn entities.
 
 ## Where the data lives
 

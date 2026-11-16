@@ -170,8 +170,8 @@ The `unlock` object of a preset and of a [humanoid part](/en/dev/humanoid-parts/
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `type` | `enum` | `always` | `always`, `level`, `advancement`, `progression`, `granted`; trimmed and case-insensitive. Any other value rejects the file. |
-| `id` | `identifier` | `absent` | Advancement ID or progression graph ID; invalid syntax becomes absent and those gates fail. |
+| `type` | `enum` | `always` | `always`, `level`, `advancement`, `progression`, `granted`, `wardrobe`. Values are trimmed and case-insensitive. Any other value rejects the file. |
+| `id` | `identifier` | `absent` | Advancement, progression graph or wardrobe grant ID. A wardrobe rule requires a valid ID. Other ID-based rules fail when their ID is absent. |
 | `node` | `string` | `""` | Progression node; trimmed, must be nonempty for that gate. Network limit 64 characters. |
 | `level` | `integer` | `0` | Minimum adventurer level; negative becomes 0. Only used by `level`. |
 
@@ -181,7 +181,8 @@ The `unlock` object of a preset and of a [humanoid part](/en/dev/humanoid-parts/
 | `level` | Player's adventurer level from IsekaiCore meets `level`; a failed level lookup uses 0. |
 | `advancement` | The server knows the advancement and that player has completed it. |
 | `progression` | That player has unlocked `node` in graph `id`. |
-| `granted` | Met only where a system records grants. Parts and presets have no grant source, so the rule never passes for them; NPC wardrobe outfits answer it from the player's wardrobe rewards. |
+| `granted` | NPC wardrobes check their recorded outfit rewards. Player catalogue parts have no reward lookup for this rule. |
+| `wardrobe` | The player owns the wardrobe grant named by `id`. Using the matching outfit item unlocks all player parts that share that grant. |
 
 A rule decides when a player may choose something, never whether players may at all. A part meant only for NPCs declares `"audience": "npc"` in its catalogue entry instead; see [part authoring](/en/dev/humanoid-parts/).
 

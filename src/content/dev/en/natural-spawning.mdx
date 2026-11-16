@@ -3,7 +3,7 @@ title: "Natural spawning runtime"
 description: "Server spawn selection, conservative vanilla integration and ordinary-slime combat contracts."
 category: systems
 order: 100
-updated: 2026-10-28
+updated: 2026-11-16
 ---
 
 `internal.spawning` owns server data and spawn-pool composition. `internal.slime` owns ordinary-slime combat; neither package is a public facade. Gameplay and authoring are covered in [natural spawning](/en/wiki/natural-spawning/) and [natural spawning data](/en/wiki/natural-spawning-data/).
@@ -16,9 +16,13 @@ Rule entries affect live natural spawning. Chunk-generation entries remain biome
 
 ## Runtime model
 
-`NaturalSpawnLoader` reads the highest-priority resource for each definition ID, validates all files and publishes one immutable snapshot. Syntax and semantic failures throw before publication, leaving the previous snapshot active. Definitions are ordered by priority and then identifier, and indexed by dimension and spawn group. There are no per-position caches or chunk-loading scans.
+`NaturalSpawnLoader` reads the highest-priority resource for each definition ID, validates all files and publishes one immutable snapshot. Syntax and semantic failures throw before publication, leaving the previous snapshot active. Definitions are ordered by priority and then identifier, and indexed by dimension and spawn group. The definition lookup reads this index. Peaceful structure bounds use a separate chunk metadata cache.
 
-Entry objects retain identity across pool queries. Vanilla checks membership again at the eventual group-member position, so changed biome, time or light conditions can reject a member. Local density checks run after vanilla candidate validation, query loaded entities in a bounded box and stop when the limit is reached. They count all alive mobs of that entity type, including persistent ones.
+For each viable live candidate, `SpawnBoundary` measures horizontal distance to the nearest applicable peaceful structure, Atelier landmark or garden rectangle. Its smoothstep multiplier rises from 0 to 1 over 32 blocks. The selected encounter rolls boundary, base-chance and kill-recovery admission once. Member validation is deterministic and counts living monsters up to the rounded-up scaled cap, including already staged cohort members.
+
+Entry objects retain identity across pool queries. Vanilla checks membership again at the eventual group-member position, so changed biome, time or light conditions can reject a member. Local density checks run after vanilla candidate validation, query loaded entities in a bounded box and stop when the limit is reached. They count alive matching types or density-tag members, including persistent ones, within the same surface/cave habitat.
+
+`EncounterPlacement` stages candidates with vanilla distance, type, instance and density checks; it publishes none unless the minimum group fits. Successful members share initialization data and run the normal spawn-accounting callback. `EncounterMemory` saves rule-keyed quiet cells. `HabitatBudget` counts eligible monsters during vanilla’s existing census, partitions the existing cap and accounts for successful spawns immediately. `HostilePressureState` saves only separate `Surface` and `Caves` lists; there is no reader for the retired shared `Cells` list.
 
 `FantasySlimeMixin` applies only to `EntityType.SLIME`; magma cubes and other slime subclasses keep their goals and mechanics. `SlimeHuntGoal` runs the server state machine and vanilla navigation, while `SlimeHopControl` follows path waypoints with discrete hops. `SlimeCombat` owns wind-up, committed flight, hit gating and recovery. Goal-effect suspension interrupts the controller; faction friendship vetoes direct and projectile damage.
 
@@ -30,11 +34,11 @@ The phase and its world start tick are tracked to clients. `SlimeTelegraphRender
 
 ## Contracts
 
-The loader resolves rule-level `spawn_chance` into each added entry, with explicit entry values overriding it. `NaturalSpawnHelperMixin` intercepts `pickRandomSpawnEntry` only inside live `spawnEntitiesInChunk`; `NaturalSpawning.selectEncounter` rolls once before vanilla chooses the group size. An empty result follows vanilla's encounter-exit branch without an immediate replacement selection. Later members reuse the selected entry without another chance roll. Empty selections, chance 0 and chance 1 consume no additional random values. Pool construction, membership checks and ecology inspection never roll chance; unconfigured biome and structure entries pass through with chance 1.
+The loader resolves rule-level `spawn_chance` into each added entry, with explicit entry values overriding it. `NaturalSpawnHelperMixin` intercepts `pickRandomSpawnEntry` only inside live `spawnEntitiesInChunk`; `NaturalSpawning.encounter` rolls once before vanilla chooses the group size. An empty result follows vanilla's encounter-exit branch without an immediate replacement selection. Later members reuse the selected entry without another chance roll. Empty selections, chance 0 and chance 1 consume no additional random values. Pool construction, membership checks and ecology inspection never roll chance; unconfigured biome and structure entries pass through with chance 1.
 
 | Boundary | Contract |
 | --- | --- |
-| Caps and attempts | No extra spawn loop, cap multiplier, chunk ticket or despawn override is installed. |
+| Caps and attempts | No independent scheduler, cap increase, chunk ticket or despawn override. Configured encounters perform bounded placement within the selected vanilla attempt. |
 | Pool ownership | Composition only occurs when the returned pool is the current biome's own pool object. Structure pools and externally substituted pools pass through. |
 | Composition | Merge edits selected types; replace clears the biome pool. Neither mode bypasses entity restrictions. |
 | Generation | The probability override is at most 0.35. New-chunk entries and generation vetoes stay with vanilla and existing hooks. |
@@ -51,6 +55,8 @@ The loader resolves rule-level `spawn_chance` into each added entry, with explic
 The garden policy checks cached bounds before mob creation and again at server-world or chunk-region admission for tracked natural spawn reasons. It adds no chunk loads or entity scans. See [Remote Sky Garden runtime](/en/dev/remote-sky-garden/) for exact scope and exemptions.
 
 ## Extending it
+
+`IsekaiCombatMob` consumes optional entry group rules installed by `NaturalSpawning.prepareMob`. Its `initialize` method passes `MobGroup.SpawnData` through vanilla's pack `EntityData`, preserving one identity and initial leader per pack. Group state persists on the entity; discovery reads at most 16 nearby loaded members every 40–46 ticks (2–2.3 seconds). Cohesion and visible-threat sharing run through Brain tasks. Expiring action reservations bound concurrent attackers without a static world registry. Custom species can override movement and add Brain tasks; the shared action program remains independent of body shape.
 
 Add rules through `data/<namespace>/natural_spawning/*.json` and use biome tags for habitat membership. New custom palette IDs can join those tags without changing Java. Keep new environmental predicates inside `SpawnConditions`; validate both range ends and add boundary tests before exposing a field.
 

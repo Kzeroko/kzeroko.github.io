@@ -62,7 +62,7 @@ The effective gait is `HOLD`, `WALK` or `SPRINT`. Demand and distance must both 
 
 ### Navigation and caches
 
-The navigation uses an amphibious node maker, allows door paths/open doors and swimming, accepts water path types, and rejects lava and open path types. A complete vanilla path wins. Otherwise a custom fallback is tried; an incomplete custom result replaces vanilla only when vanilla returned no path.
+The navigation uses an amphibious node maker, allows door paths/open doors and swimming, accepts water path types, and rejects lava and open path types. Ground path searches take a snapshot of the owner and other escort bodies. The moving companion’s width determines which passages between them it can enter. A complete vanilla path wins. Otherwise a custom fallback is tried; an incomplete custom result replaces vanilla only when vanilla returned no path.
 
 Fallback mode follows actual state: air while flying; swim when the NPC can swim and either its position or target is wet; ground otherwise. Ground reachability deliberately calls the vanilla ground search and custom ground search directly, so a possible flight route cannot make a blocked walk route appear reachable.
 
@@ -136,7 +136,7 @@ Direct, unobstructed escort adds sampled owner velocity to position correction a
 
 The route follows live air waypoints toward a point `0.6` blocks above the pad. Handoff requires the horizontal and signed vertical band in the table. A committed pad remains fixed while support and body clearance remain valid. Gliding pauses vertical motion while aligning, then descends; after `60` ticks it descends even without alignment. Descent speed is `-min(0.20, max(0.035, heightAbovePad × 0.2))` blocks/tick. Alignment never requests an upward impulse.
 
-A resolved-pad descent is committed. A renewed combat retreat request, airborne escort, distant-owner rescue, deep/free swimming or an aquatic command can interrupt it; ordinary renewed flight demand cannot. Physical ground contact completes landing. Touchdown stops navigation, restores gravity, clears horizontal velocity and removes positive vertical velocity. Followers turn toward their owner at the bounded settling rate; commanded NPCs retain travel facing. The owner-facing hold stops early when horizontal motion exceeds its threshold.
+A resolved-pad descent is committed. A renewed combat retreat request, airborne escort, distant-owner rescue, deep/free swimming or an aquatic command can interrupt it; ordinary renewed flight demand cannot. Physical ground contact completes landing. Touchdown stops navigation, restores gravity, clears horizontal velocity and removes positive vertical velocity. An idle follower turns toward its owner at the bounded settling rate. Combat and command orders suppress that turn. The owner-facing hold stops early when horizontal motion exceeds its threshold.
 
 Missing waypoints damp velocity and count stalls. The progress watchdog also invalidates the route when displacement stays below its threshold. A successful steering tick resets the consecutive stall counter before that watchdog runs, so repeated watchdog triggers alone do not guarantee the hover threshold will accumulate. In descent evaluation, sustained hover widens the landing search and ultimately starts vertical descent even without a pad. New flight requests can still change the phase; this is not an unconditional bound on total airborne time.
 

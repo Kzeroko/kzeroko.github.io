@@ -3,7 +3,7 @@ title: "金属加工配方数据"
 description: "实体部件锻造的材料数量、像素轮廓与温度区间。"
 category: data
 order: 184
-updated: 2026-11-03
+updated: 2026-11-13
 ---
 
 部件配方描述从整块坯料中敲出的轮廓。金属的温区、升降温速度与韧性由材料文件统一定义。
@@ -44,9 +44,9 @@ updated: 2026-11-03
 | `input.item` | `identifier` | item/tag | 已注册材料物品。 |
 | `input.tag` | `identifier` | item/tag | 不带 # 的材料标签。 |
 | `count` | `integer` | required; 1–64 | 消耗的材料数量；内置锻炉一次最多装入 8。 |
-| `result` | `object` | required | 单个成品部件。 |
+| `result` | `object` | required | 一块坯料加工后获得的成品物品堆。 |
 | `result.item` | `identifier` | required | 已注册产物。 |
-| `result.count` | `integer` | 1; exactly 1 | 金属加工每次生成一件工件。 |
+| `result.count` | `integer` | 1 | 每块坯料产出的部件数量。填写正整数，最高为产物的堆叠上限。 |
 | `result.set_nbt` | `string or object` | absent | 可选 SNBT/JSON 复合标签；无效 SNBT 拒绝。 |
 | `texture` | `identifier` | required | 部件原图，路径包含 textures/ 与 .png。磨砺完成后按产物颜色显示。纹理缺失时服务端仍可加载配方。 |
 | `pixels` | `array<string>` | 必填，1–32 行与列 | 等宽矩形行。# 为部件像素，. 为余料。至少包含一个 #。 |

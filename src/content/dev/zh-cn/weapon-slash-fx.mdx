@@ -3,7 +3,7 @@ title: "武器斩击特效"
 description: "Better Combat 攻击轨迹、完整资源包配置档、几何、材质与客户端事件。"
 category: client
 order: 155
-updated: 2026-11-04
+updated: 2026-11-15
 ---
 
 武器斩击特效根据实际渲染的武器运动生成双通道轨迹。它观察玩家与生物的 Better Combat 攻击动画，分类后只绘制符合条件的斩击；即使关闭内置轨迹，开始事件仍可供扩展使用。
@@ -15,6 +15,10 @@ updated: 2026-11-04
 公开事件为 `api.client.fx.WeaponAttackFxEvents.ATTACK_ANIMATION_START`。`WeaponSlashFx`、`WeaponSlashPoseCapture` 与注册表是实现类，不是公共 API 门面。Better Combat 提供玩家攻击动画数据，Better Mob Combat 桥接为生物调用同一路径。当前仓库使用 Better Mob Combat 1.3.1 与 Satin 1.14.0。
 
 ## 运行时模型
+
+### GeckoLib 怪物骨骼
+
+怪物也可以通过 `MobAnimationAPI` 开启编排好的骨骼采集区间。此路径直接选择 `isekaiexpansion:default_hybrid`，将渲染得到的根部与尖端位置送入同一轨迹渲染器，无需手持物品堆栈或 Better Combat 动画元数据，也不触发 `ATTACK_ANIMATION_START`。下文的攻击开始生命周期描述 Better Combat 路径。时间轴语法和渲染器约定见[怪物战斗与动画呈现](/zh-cn/dev/mob-combat/)。
 
 ### 攻击与渲染生命周期
 
@@ -139,6 +143,9 @@ updated: 2026-11-04
 | `texture` | `identifier` | minecraft:textures/misc/white.png | 完整纹理路径；无效标识符回退，配置档加载器不检查资源是否存在。 |
 | `color` | `string or array<number>` | sheet #BDEBFF8F; edge #ECFAFFFF | RGB/RGBA 十六进制或 3–4 分量数组，规则见下文。 |
 | `opacity` | `number` | sheet 1; edge 0.92 | 限制为 0–1，非有限值变为 0。 |
+| `emission` | `number` | 0 | 额外加法发光强度，截断至 0–4；非有限值变为 0，零不增加绘制。 |
+| `glow_width` | `number` | 0 | 两侧光晕扩展量，相对于该层带宽，截断至 0–1。 |
+| `glow_opacity` | `number` | 0 | 光晕强度，截断至 0–1；非有限的光晕数值变为 0。 |
 | `blend` | `enum(translucent, additive)` | sheet translucent; edge additive | 不区分大小写，未知字符串使用该材质默认值。 |
 | `shader` | `enum(auto, vanilla, satin)` | auto | vanilla 强制实体着色器；auto 与 satin 仅在没有活动 Iris 着色器包时使用 Satin。 |
 | `blur` | `boolean` | true | 纹理过滤开关。 |
@@ -158,6 +165,8 @@ updated: 2026-11-04
 U从可见尾部的0递增到实时头部的1，按累计扫过距离占可见总距离的比例计算。翻转前，V 在该通道内边界为 0，在武器尖端边界为 1。滚动使用世界时间加 tick delta，对 10000 ticks（500 秒）取模后乘以每 tick 滚动量。需要透明区域时应编写 PNG 的 alpha 通道；RGB 为黑但 alpha 不透明，并不等于透明遮罩。
 
 最终顶点 alpha 由颜色 alpha、材质不透明度、寿命淡出、本地不透明度和水体衰减共同决定。水面位于刀刃后方时，轨迹保持原有强度。隔水看向刀刃时，视线中前 1.5 格水会让宽轨迹逐渐淡至原不透明度的 45%，刃缘则保留 72%。渲染器最多沿六条视线采样轨迹尾部、中段和前端的内外两侧，并在采样点间插值，使挥击越过水面时平滑过渡。Satin 将纹理采样 RGBA、顶点颜色与 `ColorModulator` 相乘，并丢弃 alpha 低于 0.003 的片元。宽轨迹与边缘都关闭面剔除。启用 Iris 着色器包后，即便 `shader: satin` 也走实体格式后备路径，使用全亮光照与朝向摄像机的法线。两条路径都直接绘制到合成后的场景颜色缓冲。纹理过滤、深度测试与深度写入遵守各材质设置。
+
+额外发光最多叠加 4 次完整加法绘制，最后一次可以为小数强度。光晕宽度和强度均非零时，在材质下方绘制 3 层扩展带。这些层复用材质的纹理、颜色、UV 与水体衰减，始终检测不透明场景深度且不写入深度。光晕在场景合成后局部呈现，不依赖光影包的泛光，也不会照亮地形。新增字段默认均为零，保留默认武器外观。魔剑和魔枪的主体层使用发光 0.85、宽度 0.28、强度 0.32；边缘层使用发光 1.65、宽度 0.65、强度 0.6。
 
 ### 内置配置档
 

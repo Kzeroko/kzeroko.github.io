@@ -3,7 +3,7 @@ title: "人形存档、编辑器与涂绘运行时"
 description: "角色创建范围、外观持久化、紧凑数据包、涂绘存储与诊断命令。"
 category: systems
 order: 101
-updated: 2026-10-18
+updated: 2026-11-13
 ---
 
 角色创建、已保存外观和涂绘共用由服务器决定的外观状态。本参考说明其内部持久化、编辑器授权与网络约定。
@@ -34,17 +34,21 @@ updated: 2026-10-18
 | 范围 | 服务端合并 | 编辑器章节 |
 | --- | --- | --- |
 | `CREATION` | 采用整个提交外观，再进行校验。 | `PRESET BODY FACE HAIR TRAIT OUTFIT UNDERWEAR ACCESSORY PAINT IDENTITY` |
-| `CREATION_BASE` | 以提交外观为基础，特征引用整体换成当前外观的；当前外观中为空的特征槽位，合并后也为空。 | `IDENTITY PRESET BODY FACE HAIR UNDERWEAR OUTFIT ACCESSORY PAINT` |
-| `CREATION_TRAIT` | 以当前部件为基础，特征引用整体换成提交外观的；调色板不变。 | `TRAIT` |
+| `CREATION_BASE` | 采用身份、体型、面部、种族特征以外的部件及其颜色。 | `IDENTITY PRESET BODY FACE HAIR UNDERWEAR OUTFIT ACCESSORY PAINT` |
+| `CREATION_TRAIT` | 采用种族特征部件及其颜色。 | `TRAIT` |
 | `APPEARANCE` | 采用提交的调色板、面部参数，以及头发、面部、特征引用。 | `PRESET FACE HAIR TRAIT PAINT` |
-| `WARDROBE` | 采用提交的服装、内衣和饰品引用；调色板不变。 | `OUTFIT UNDERWEAR ACCESSORY PAINT` |
+| `WARDROBE` | 采用服装、内衣、饰品部件及其颜色。 | `OUTFIT UNDERWEAR ACCESSORY PAINT` |
 | `IDENTITY` | 字面或预设姓名、昵称开关、性别和年龄。 | `IDENTITY` |
+| `DRESSING_TABLE` | 修改面部参数，以及脸部、头发和穿戴部件的引用、彩绘与颜色。 | `FACE HAIR OUTFIT UNDERWEAR ACCESSORY PAINT` |
+| `BASIC_INFO` | 修改身份、体型、身体部件与肤色。更改性别时，目录会调整相应的初始部件。 | `IDENTITY BODY` |
 
-在范围所属的槽位类别内，合并直接整体替换引用：来源外观里为空的槽位，合并后也为空。其他类别的槽位从不读取提交内容。换装覆盖用来清空槽位的显式清空引用 `isekaiexpansion:cleared` 不是目录部件，提交中出现它时按任意未知引用处理。随后的校验会补回起源特征，并让每条[部件链](/zh-cn/dev/humanoid-parts/)要么完整、要么不存在。章节是否可见不会改变服务端合并规则：例如衣柜中的颜色编辑不会复制调色板。
+在范围所属的槽位类别内，合并直接整体替换引用：来源外观里为空的槽位，合并后也为空。其他类别的槽位从不读取提交内容。换装覆盖用来清空槽位的显式清空引用 `isekaiexpansion:cleared` 不是目录部件，提交中出现它时按任意未知引用处理。随后的校验会补回起源特征，并让每条[部件链](/zh-cn/dev/humanoid-parts/)要么完整、要么不存在。彩绘章节只列出当前范围允许修改的槽位。
 
-`RequestHumanoidScreenPacket`将`CREATION`、`CREATION_BASE`和`CREATION_TRAIT`交给`CharacterIntroduction.requestResume`，客户端不能直接要求跳到较后的创建阶段。其他请求范围仍直接获得`PLAYER`权限，并结束设计者权限。无效授权返回`EXPIRED`，不可用的新姓名返回`NAME_UNAVAILABLE`，两者均保留编辑草稿；过期编辑器允许按Escape退出，玩家可先导出草稿，再恢复首次创建。接受提交则返回`ACCEPTED`。
+`RequestHumanoidScreenPacket` 的载荷为空。服务端通过 `CharacterIntroduction.requestResume` 决定要恢复的步骤。世界交互与管理员命令负责授予其他编辑范围。无效授权返回`EXPIRED`，不可用的新姓名返回`NAME_UNAVAILABLE`，两者均保留编辑草稿；过期编辑器允许按Escape退出，玩家可先导出草稿，再恢复首次创建。接受提交则返回`ACCEPTED`。
 
 服务负责解析实际起源、校验目录兼容性、移除不可用部件及未知涂绘引用，并补齐首次创建默认值。目录为空时保留部件引用。移除不可用部件后，目录回退可能重新补齐必需槽位；不能把中间的移除步骤理解为所有回退项都符合解锁条件。直接调用内部赋值会绕过这条处理流程。
+
+光棱调用 `CharacterIntroduction.restart`。服务端持久化 `Reincarnating` 标记，重连或重生后仍能继续。创建期间，世界中的玩家使用序章的 `isekaiexpansion:soul_orb` 形态，由光棱持有。确认最后一步后，在玩家当前位置解除该形态并播放肉体成形特效。
 
 ### 保存槽位与界面交接
 
@@ -83,6 +87,7 @@ ModernUI编辑器不会暂停世界，授权有效的首次创建禁止正常关
 | 组件 `Profile` | compound | 默认外观 | 当前外观。 |
 | 组件 `Saved` | compound list | 空 | 最多读取 8 套外观。 |
 | 组件 `CreationStage` | int | `BASE` | 枚举序号；无效值回退为 `BASE`。 |
+| 组件 `Reincarnating` | boolean | false | 服务端记录光棱仪式是否进行中。 |
 | 组件 `Revision` | int | 0 | 变更计数；没有范围限制或溢出处理。 |
 | 外观 `Version` | int | 1 | 最小为 1；接受更高版本，但不按版本切换格式。 |
 | 外观 `Identity` | compound | 默认身份 | `Nickname`字符串、可省略的`PresetName`标识符字符串、`UseNickname`布尔值、`Gender`字符串、`Age`整数。默认依次为空、缺省、false、female、18；昵称上限48个UTF-16单位，预设ID上限256，年龄范围12–400。预设姓名会清空字面昵称。 |

@@ -3,7 +3,7 @@ title: "实体特效"
 description: "死亡、传送与重生如何用 particlize 播放替代原版表现：解析顺序、时序，以及怎么注册自己的策略。"
 category: client
 order: 20
-updated: 2026-10-22
+updated: 2026-11-16
 tagline: "实体死掉、离开、回来时，到底播什么。"
 tags: ['特效', 'particlize', '死亡', '传送']
 ---
@@ -37,6 +37,8 @@ tags: ['特效', 'particlize', '死亡', '传送']
 </Steps>
 
 精确映射用的是 `ConcurrentHashMap`，类规则用的是 `CopyOnWriteArrayList`，所以任何线程注册都安全，解析也不会阻塞。
+
+哥布林为每个装备变体注册精确的 `goblin_death` 策略，`IsekaiCombatMob` 也从该策略读取尸体存留时间。延迟分解与隐藏停留阶段覆盖完整倒地过程，具体时序见[怪物战斗](/zh-cn/dev/mob-combat/)。隐藏停留阶段必须持续到服务端移除尸体之后，否则特效结束时仍然存在的模型会重新出现。
 
 ### 一份定义
 

@@ -3,7 +3,7 @@ title: "Combat attributes and status runtime"
 description: "Attribute metadata, damage stages, energy and shield storage, status application and lifecycle contracts."
 category: systems
 order: 35
-updated: 2026-10-22
+updated: 2026-11-14
 ---
 
 This subsystem connects registered attributes, Data Attributes mappings, PlayerEx damage functions and status-effect lifecycle hooks. Its helpers are internal implementation surfaces; the [player attribute guide](/en/wiki/attributes-and-effects/) and [effect catalogue](/en/wiki/status-effects/) cover gameplay outcomes.
@@ -39,8 +39,8 @@ These are the Java declarations, before Data Attributes overrides or entity-spec
 | `isekaiexpansion:armor_penetration` | 0 | 0–100 |
 | `isekaiexpansion:magic_penetration` | 0 | 0–100 |
 | `isekaiexpansion:tenacity` | 0 | 0–100 |
-| `isekaiexpansion:enmity` | 0 | 0–100 |
-| `isekaiexpansion:stamina` | 0 | 0–100 |
+| `isekaiexpansion:enmity` | 0 | 0–10000 |
+| `isekaiexpansion:stamina` | 0 | 0–10000 |
 | `isekaiexpansion:omnivamp` | 0 | 0–100 |
 | `isekaiexpansion:shield_power` | 0 | 0–100 |
 | `isekaiexpansion:aggro_generation` | 0 | -100–500 |
@@ -165,7 +165,7 @@ Expansion registers its damage functions in this order: class-discipline halving
 
 Element classification first resolves a registered spell school; other damage uses the local damage-key classifier. Only mobs with nonempty Core element data are affected. Effective and ineffective matches are counted separately and both multipliers apply; the [element table](/en/wiki/elements/) records all registrations. The duplicate Water/melee registration is a set duplicate, not a Wind/melee resistance.
 
-`normalizePercent(v)` returns `v / 100` only when `abs(v) > 1`; otherwise it returns `v`. The boundary is discontinuous: 1 means a full ratio while values just above 1 are percentage points. Do not apply this helper to critical forwarding or haste merely because the UI shows a percent sign.
+`pointsToFraction(v)` divides combat percentage points by 100 at every magnitude. The health-weighted damage term accepts 0–10000 points of Enmity and Stamina. PlayerEx critical and evasion fractions retain their native unit. The additive tooltip scale comes from the Data Attributes percentage property. Multiplicative item operations display their fraction multiplied by 100.
 
 | Consumer | Formula or contract |
 | --- | --- |
@@ -218,6 +218,22 @@ Evasion counters play `IsekaiPlayerAnimations.REACTION_EVASION_RIPOSTE` at `REAC
 
 The [Demon circuit](/en/dev/demon-circulation/) owns paid-magic reserve accounting and its status markers. Personal barriers absorb first at the player post-mitigation boundary; the circuit then prices only damage remaining after vanilla absorption hearts. Reclaim transfers reserve into recovery, so it cannot also shield the player.
 
+### Aerial movement and temporary focus
+
+Plan the route before paying the skill cost. `AerialManeuvers.vault` accepts the target, duration and `Vault` limits for height, headroom, landing gap and total travel. `backwardLeap` accepts a `Retreat` with preferred, minimum and maximum travel and rise. The planner checks straight and angled landings against ground support, nearby moving bodies and the swept player collision box. It returns a checked `AerialPath` or `null`.
+
+On commitment, `AerialFlight.launch` opens the server evasion window and sends the path and focus subject to the owner. Advance the flight independently of the volley until the server receives ground contact. The landing may redirect once at the crown. The client blends that correction over the remaining flight while retaining animation time and focus. A new solid can end scripted motion early. The server retains evasion during descent with a 12-tick landing grace, and closes the handle on cancellation or detachment. Check target eligibility at each release. The flight synchronises body-contact immunity with its evasion window. Check terrain along the arc and keep the landing clear of creatures and vehicles.
+
+For an action that needs the player's gaze, `CombatTargetingClient.focusDuringAction` returns a temporary focus handle when the subject is eligible and visible. Close the handle on completion or cancellation. A replacement inherits the original manual selection. Releasing an older handle cannot displace its successor. The camera eases into tracking and back to player control, while the animation retains its body rotation.
+
+For a one-shot player animation that turns the body through a full revolution, set `full_body_turn=True` on its animation card. At the final tick, the incoming `pre` key finishes the turn and the `post` key expresses the same orientation with the completed revolution removed. Player Animator then blends from the landed pose into locomotion. Review the transition through the end of that blend in both perspectives.
+
+The enchanted-arrow and Sylph impact effects request preloading in their `.efkefc.mcmeta` files. AAAParticles loads their native assets during resource reload. A Sylph shaft starts its persistent trail at projectile age 2 if it is still flying. A closer hit uses the release and impact cues.
+
+Set the projectile’s impact policy before spawning it. For an arrow that must preserve the victim’s motion, call `IArcheryProjectile.ise$setImpactKnockback(ImpactKnockback.NONE)`. The policy persists with the arrow and covers the physical hit, carried elemental damage and Punch on every contact. Ordinary arrows use `ImpactKnockback.NORMAL`. Damage, immunity-frame bypass and impact effects retain their own controls.
+
+For a cancellable dodge window, call `InvincibilityFrameUtil.openRollEvasion` on the server at takeoff. Supply the skill ID and maximum duration in ticks. Close the returned handle on landing, cancellation or detachment. Damage goes through the ordinary roll filter, including its damage-type exceptions and PlayerEx evasion events. Each handle clears only its own grant.
+
 ## Extending it
 
 For an internal attribute, register its ID, attach it to the relevant entity, define its data metadata/mappings and add a concrete consumer. Keep the unit convention explicit at that consumer. For an effect, choose vanilla category, mod category, clearability and persistence independently; implement symmetric apply/remove cleanup and register the ID in the appropriate catalogue.
@@ -239,4 +255,4 @@ Test effect replacement and removal with extra modifiers, source-less harmful ef
 - [Spell integration](/en/dev/spell-integration/)
 - [Progression runtime](/en/dev/leveling/)
 
-Attachment swings aim at the cursor using the larger of the configured range and 15 blocks plus Magic Sword Sense, capped at 64 blocks. Any main-hand item or an empty hand can trigger release. Relation and visibility checks determine eligible cursor targets; a miss still releases toward the aimed point. See [Projectile attachments and patterns](/en/dev/projectile-attachments/).
+Attachment swings aim at the cursor using the larger of the configured range and 15 blocks plus Magic Sword Sense, capped at 64 blocks. An empty main hand or a usable item can trigger release. Relation and visibility checks determine eligible cursor targets; a miss still releases toward the aimed point. See [Projectile attachments and patterns](/en/dev/projectile-attachments/).
