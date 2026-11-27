@@ -3,7 +3,7 @@ title: "Terrain configuration"
 description: "Every KTM2 terrain setting, palette field, default, valid range and reload boundary."
 category: data
 order: 178
-updated: 2026-10-07
+updated: 2026-11-25
 ---
 
 Terrain configuration controls placement, geometry, materials and local atmosphere for the KTM2 world generator. Generation takes a server-local snapshot, so editing a live object does not rebuild an existing world or move its saved World Tree.
@@ -12,7 +12,7 @@ Terrain configuration controls placement, geometry, materials and local atmosphe
 
 Edit the `terrain` object in `config/isekaiexpansion.json`. `autoPatchExoticShaders` is a separate top-level client preference in the same file. These are configuration settings, not namespaced data-pack files; resource-pack priority does not select their values.
 
-The packaged `data/isekaiexpansion/terrain/ktm2.json` is the bundled ReTerraForged preset, read from the mod's classpath. It is not this configuration format or a normal reloadable data-pack override. See the [terrain runtime](/en/dev/terrain-generation/) for that integration.
+The packaged `data/isekaiexpansion/terrain/ktm2.json` is the bundled FreeTerraForged preset, read from the mod's classpath. It is not this configuration format or a normal reloadable data-pack override. See the [terrain runtime](/en/dev/terrain-generation/) for that integration.
 
 ## Minimal example
 
@@ -95,7 +95,7 @@ The following object fields use the nested tables. Explicit null values can fail
 | `haloCrown.ringRadius` | `number` | 125 | 32–256 blocks before vertical scaling. |
 | `haloCrown.ringThickness` | `number` | 22 | 8–48 blocks; must be less than half ringRadius, with ringRadius + ringThickness below 0.6 × district radius. |
 | `haloCrown.ringChance` | `number` | 1 | 0–1; additional admission roll for this family. |
-| `haloCrown.haloCrownWeight` | `number` | 1 | 0–100 relative family weight; 0 disables selection. |
+| `haloCrown.haloCrownWeight` | `number` | 1 | 0–100 relative family weight; 0 disables random selection. |
 
 ### Sentinel Isles
 
@@ -103,7 +103,7 @@ The following object fields use the nested tables. Explicit null values can fail
 | --- | --- | --- | --- |
 | `sentinelIsles.sizeMultiplier` | `number` | 1 | 0.6–2; multiplies shared horizontal radius. Scaled radius + 32 must be less than half the district spacing. |
 | `sentinelIsles.scale` | `number` | 1 | 0.5–1.5; scales relief, ring dimensions, pillar/terrace heights and exotic vertical features; island altitude stays fixed. |
-| `sentinelIsles.islandChance` | `number` | 0.55 | 0–1; used as relative selection weight for ocean districts; 0 disables selection. |
+| `sentinelIsles.islandChance` | `number` | 0.55 | 0–1; used as relative selection weight for ocean districts; 0 disables random selection. |
 | `sentinelIsles.pillarHeight` | `number` | 260 | 48–512 blocks before vertical scaling. |
 
 ### Verdant Knives
@@ -124,6 +124,8 @@ The following object fields use the nested tables. Explicit null values can fail
 | `amberBasin.amberBasinWeight` | `number` | 1 | 0–100 relative weight. |
 | `amberBasin.terraceHeight` | `number` | 22 | 8–48 blocks before vertical scaling. |
 
+Amber Basin needs native relief for two configured terraces above its dry floor, up to the depth the design can excavate. The floor keeps 12 blocks of clearance above sea level.
+
 ### Great Plains
 
 | Field | Type | Default | What it does |
@@ -133,6 +135,8 @@ The following object fields use the nested tables. Explicit null values can fail
 | `greatPlains.greatPlainsBuildRadius` | `number` | 768 | 512–0.55 × greatPlainsRadius blocks; preferred buildable core. |
 | `greatPlains.greatPlainsMinimumBuildRadius` | `number` | 512 | 256–greatPlainsBuildRadius blocks; search may reduce the core toward this value. |
 | `greatPlains.greatPlainsChance` | `number` | 0.65 | 0–1 roll per plains placement cell. |
+
+Each exotic family also accepts `randomChance` (0–1, default 1) and `reservedDistricts` (default an empty list). Each entry has integer `x` and `z` district indices. Divide block coordinates by `placement.districtSpacing` and round down on each axis. To restrict a family to its listed districts, set `randomChance` to 0. Reservations bypass random weights and chances. Sites still need the original habitat, room for the entire design and clearance from story landmarks.
 
 ### Prismatic Barrens
 
@@ -193,7 +197,7 @@ The following fields are relative to each of `abyssalVolcano`, `gardenOfTheFirma
 | --- | --- | --- | --- |
 | `sizeMultiplier` | `number` | 1 / 0.8 / 1.25 | 0.6–2; horizontal radius multiplier, default 0.8 for underground families and 1.25 for Abyssal Volcano. |
 | `scale` | `number` | 1 | 0.5–1.5; multiplies formation, terrace and chamber heights. |
-| `weight` | `number` | 1 | 0–100; relative placement weight; 0 disables selection. |
+| `weight` | `number` | 1 | 0–100; relative placement weight; 0 disables random selection. |
 | `formationHeight` | `number` | 240 | 80–520 blocks before scale; surface formation height control. Family overrides below. |
 | `terraceHeight` | `number` | 18 / 28 | 8–48 blocks before scale; terrace separation control; underground default 28. |
 | `chamberHeight` | `number` | 160 / 210 | 80–240 blocks before scale; underground default 210; chamber depth, shortened when the dimension floor requires it. |
@@ -358,7 +362,7 @@ The mod's validators do not report arbitrary unknown JSON keys. A misspelt setti
 
 Set generation options before creating/loading the world, then restart to obtain a fresh registry/generator snapshot. `/reload` is not a terrain regeneration command. Already generated chunks are not rewritten by these paths, and the saved World Tree reservation keeps its coordinates and geometry.
 
-IsekaiCore `0.4.0-build65` supplies login-time synchronisation of the `terrain` object. Generation deliberately reads server-local values; atmosphere reads the active server-synchronised view. This bridge does not live-push edits to connected clients. The separate shader toggle remains local, and shader overlays are prepared when Iris loads a pack; disabling it takes effect on a subsequent pack load.
+IsekaiCore `0.4.0-build75` supplies login-time synchronisation of the `terrain` object. Generation deliberately reads server-local values; atmosphere reads the active server-synchronised view. This bridge does not live-push edits to connected clients. The separate shader toggle remains local, and shader overlays are prepared when Iris loads a pack; disabling it takes effect on a subsequent pack load.
 
 ## Related
 

@@ -3,7 +3,7 @@ title: "Spell catalog and combat roles"
 description: "Default spell costs, payloads, casting commitments and elemental roles."
 category: combat
 order: 24
-updated: 2026-11-14
+updated: 2026-11-26
 ---
 
 The learnable pool contains 79 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
@@ -13,6 +13,12 @@ Most baseline elemental shots cost 5 energy; Magic Missile costs 4 and Shooting 
 A bound magic scroll shows its spell tier and scroll grade directly below the item name, before the spell description and binding hint. The same tier and grade appear at the binding desk. Beams pass through grass, flowers and other blocks without collision; solid collision shapes still stop them.
 
 The tables give authored spell settings and named Styles. Summon and Trinity rows use the same registered ID as their base spell; the tier shown is the Style's rated tier, while its manuscript grade stays tied to the registered spell. [Spell formulas](/en/wiki/spell-formulas/) explains tuning and weaving. Search Magic, Summon Clone, Portal and Global Portal are sealed and always cast as listed.
+
+## Spell traditions
+
+The spell tooltip names the tradition in both views and shows unmet class training in red. Priest and Cleric share the 14 Divine spells, including Healing, Revive and Holy Sanctuary. Magic Caster has 60 Arcane spells, including Fireball and Aqua Lance. The 5 Common spells are Magic Missile, Summon Light, Search Magic, Arcane Art: Pocket Sanctum and Magic Barrier. Every class can use them once it meets their ordinary affinity, equipment and energy requirements.
+
+Scrolls and bound books follow the same class rules. A woven formula checks its lead, every linked spell and every infusion. A Common lead carrying Healing still requires Divine training.
 
 ## Geomancy
 
@@ -185,7 +191,7 @@ The art identifies both school and grade; unsupported schools use the neutral ma
 
 At a binding table, open the vessel and manuscript dropdowns to choose compatible items from your satchel, sorted by tier and name. Select a spell, read its effects, combat values and affinity requirement, then inscribe using the fixed action below the dossier. Binding consumes one manuscript and requires no experience levels. Talent, capacity and vessel-pool rules still apply. Miku accepts spells from any installed Spell Engine namespace, when supplied on a manuscript. Other vessels keep their own pools. Removing a bound spell does not refund its manuscript; unbinding follows the server setting. A woven manuscript inscribes its formula together with the spell; the [spell formulas](/en/wiki/spell-formulas/) page covers re-inscribing.
 
-Manuscripts appear in the creative item group with registered learnable spells. Survival loot adds one chance per chest: dungeon 35% and mineshaft 25% for grade 1; stronghold library 100% and bastion treasure 50% for grade 2; End city treasure 35% for grade 3. These rolls choose an IsekaiExpansion spell in the grade. Native Spell Engine scroll loot also receives the school and grade artwork.
+The creative item group offers manuscripts for registered learnable spells. In the Mourning Vault, an ordinary cache has a 3.6% chance to contain a manuscript already bound to a learnable IsekaiExpansion spell. Each of the two exit treasury chests has a 27% chance. A blueprint uses the same draw, so a chest can give only one of the two. Ordinary structure chests, including mineshaft minecarts, do not award these scrolls.
 
 IsekaiExpansion manuscripts can be equipped in the Spell Book slot, and in the optional Spell Scroll slot when that slot is enabled. They supply their bound spell to Spell Engine’s equipped-spell collection, using the same casting rules as native scrolls; a manuscript carrying a formula casts that formula. Hold the manuscript and press the Formula Weaver key, N by default, to open the Formula Weaver. Native and Expansion scroll items remain separate; their shared artwork does not merge their registry identities.
 

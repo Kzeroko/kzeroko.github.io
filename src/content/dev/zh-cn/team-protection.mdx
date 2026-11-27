@@ -3,14 +3,16 @@ title: "队伍保护"
 description: "玩家归属、随从所有权、伤害来源归因与非增益效果过滤。"
 category: systems
 order: 140
-updated: 2026-11-15
+updated: 2026-11-27
 ---
 
 队伍保护比较每个战斗实体背后的玩家；无玩家归属的战斗怪物还可通过明确的社交族群或生成群组判断同盟。伤害、效果和目标筛选共用同一归属解析器。
 
 ## 它做什么
 
-内部类 `TeamAllegiance`、`TeamDamageGuard`、`TeamStatusEffectGuard` 位于 `internal.team`，不是公共 API 门面。同队关系委托给 IsekaiCore 的 `TeamLogic.server().areOnSameSide`；当前仓库使用 `isekaicore_version=0.4.0-build72`。
+内部类 `TeamAllegiance`、`TeamDamageGuard`、`TeamStatusEffectGuard` 位于 `internal.team`，不是公共 API 门面。同队关系委托给 IsekaiCore 的 `TeamLogic.server().areOnSameSide`；当前仓库使用 `isekaicore_version=0.4.0-build75`。
+
+同一次副本遭遇中生成的怪物之间具有友军保护。投射物沿来源解析归属，使用发射者的敌我关系。
 
 集成不维护另一套队伍名册，也不保存联盟状态。NPC 跟随归属仍由有效随从会话管理，正式队伍语义归 IsekaiCore 所有。
 
@@ -36,7 +38,7 @@ updated: 2026-11-15
 
 `responsibleFor` 最多沿投射物或 `Ownable` 所有权解析八层，在所有者为空或指向自身时停止。玩家归属遍历使用相同深度上限，并识别魅惑、绑定召唤物、已登记召唤物和有效 NPC 随从。
 
-伤害保留原始攻击者与直接来源，由归属解析器判断阵线，避免把所有者实体对主人的攻击误判为自伤。明确的自伤直接放行。魔法与持续投射物伤害还查询 `CombatTargetPolicy.blocksIndirectHarm`；任一来源与受害者同盟就判定友军伤害。事件监听器对小于等于 `0` 的伤害原样返回；正伤害若为友军伤害则返回 `0`。
+伤害保留原始攻击者与直接来源，明确的自伤直接放行。凡是归属于玩家的命中，包括近战和战技，都由 `CombatTargetPolicy.blocksAttributedHarm` 按该玩家当前的目标模式校验。来自其他实体的魔法与持续投射物也会检查其所有者的保护规则。直接来源只要与受击者同盟，也能独立拦截此次伤害。事件监听器对小于等于 `0` 的伤害原样返回，受拦截的正伤害则返回 `0`。
 
 | 来源解析后的组合 | 队伍保护结果 |
 | --- | --- |
@@ -53,7 +55,7 @@ updated: 2026-11-15
 
 状态效果包装在服务器运行，并以 `!effect.getEffectType().isBeneficial()` 定义“有害”，因此也包含中性效果。队伍检查早于减益命中掷骰、韧性调整及原始效果应用。增益跳过队伍过滤；空来源没有归属，不会被阻止。调用方希望获得保护时必须提供来源归因。
 
-`TeamStatusEffectGuard.isBlocked` 委托给共享的间接伤害策略，检查归属、原版队伍及玩家所有者的目标策略。它不接收效果参数；非增益分类由包装器负责。
+`TeamStatusEffectGuard.isBlocked` 沿用同一套伤害归属判定，检查阵线、原版队伍和玩家的目标模式。包装器负责判断效果是否属于非增益。
 
 ### 接入点
 

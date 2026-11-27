@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-10-22
+updated: 2026-11-26
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -12,11 +12,11 @@ A native dungeon combines a server definition, Jigsaw templates and a configured
 
 Definitions live at `data/<namespace>/dungeons/**/*.json`. A file normally uses its resource ID, unless `id` overrides it. Jigsaw pools and templates remain ordinary world-generation resources; titles and messages use client language files.
 
-The shipped definitions are `isekaiexpansion:dark_delves` (Dark Delves), `isekaiexpansion:sunken_sanctum` (Sunken Sanctum) and `isekaiexpansion:verdant_temple` (Verdant Temple). The built-in `isekaiexpansion:dungeon_instance` dimension has an empty flat generator: templates must supply the floors and all playable blocks.
+You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the upper gaol gallery. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. Descend to the receiving yard and clear the turnkeys to open a third route into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Open the funerary pickups with an empty main hand. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. Clearing the vault starts a six-minute cooldown for each participant.
 
 ## Minimal example
 
-Save this reduced form of the shipped Dark Delves encounter at `data/example/dungeons/trial.json`, then configure a gateway for `example:trial`. It uses the mod's existing starting pool, spawns one zombie after `100` ticks (`5` seconds), and begins a `600`-tick (`30`-second) extraction after its hazard is cleared.
+Save the example as `data/example/dungeons/trial.json` and bind a gateway to `example:trial`. It uses the shipped entrance room, opens a single-skeleton encounter after five seconds and starts a thirty-second extraction on clear.
 
 ```json
 {
@@ -24,11 +24,18 @@ Save this reduced form of the shipped Dark Delves encounter at `data/example/dun
   "modes": [
     "hazard"
   ],
+  "rosters": {
+    "guards": [
+      {
+        "entity": "minecraft:skeleton"
+      }
+    ]
+  },
   "structure": {
-    "start_pool": "isekaiexpansion:dark_dungeon/dungeon_spawn",
-    "start_jigsaw": "isekaiexpansion:spawn",
-    "base_y": 80,
-    "jigsaw_depth": 64
+    "start_pool": "isekaiexpansion:mourning_vault/start",
+    "start_jigsaw": "isekaiexpansion:mourning_vault/arrival",
+    "base_y": 92,
+    "jigsaw_depth": 0
   },
   "scripts": [
     {
@@ -38,17 +45,18 @@ Save this reduced form of the shipped Dark Delves encounter at `data/example/dun
         {
           "type": "spawn_hazard",
           "offset": [
-            7,
+            2,
             0,
             0
           ],
           "waves": [
             {
+              "warmup_ticks": 100,
+              "max_alive": 2,
               "entries": [
                 {
-                  "entity": "minecraft:zombie",
-                  "count": 1,
-                  "delay_ticks": 100
+                  "roster": "guards",
+                  "count": 1
                 }
               ]
             }
@@ -84,10 +92,12 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `modes` | `array<string>` | [common] | common, timed, rogue_like, must_complete, hazard; duplicates collapse. Missing/empty becomes common; modes can be combined. |
 | `team_policy` | `string` | party | solo, party, open. Changes the recorded party key; gateway reuse currently does not enforce party separation. |
 | `time_limit_ticks` | `int` | 0 | Ticks; negative clamps to 0. Only timed uses it. Choose a positive duration: 0 normally expires immediately. |
+| `clear_cooldown_ticks` | `int` | 0 | Nonnegative. A successful clear prevents each participant from re-entering this dungeon ID at any entrance for this many world ticks. A value of 0 allows immediate replay. |
+| `completion_xp` | object | 0 XP | Set `boss_roster` to the final boss’s roster and `pool` to an integer from 1 to 1,000,000. At clear, players still in the run divide the pool by their final-boss contribution, including their companions’ points. The Mourning Vault awards 600 XP. |
 | `structure` | `object` | Defaults below | Missing uses the default empty start pool. If present, start_pool and start_jigsaw are required. |
 | `scripts` | `array<object>` | [] | Ordered scripts; missing/empty adds no automatic completion. |
+| `rosters` | `object` | {} | Named encounter loadouts shared by the waves. |
 | `powerup_pool` | `array<object>` | [] | Weighted references to registered temporary upgrades for rogue_like offers. |
-| `mob_difficulty` | `object` | {} | Default spawn attribute rules; rarity alone does not scale mobs. |
 
 ### Structure
 
@@ -96,7 +106,6 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `structure.dimension` | `identifier` | isekaiexpansion:dungeon_instance | Target dimension; existence is checked on entry, not by the parser. |
 | `structure.start_pool` | `identifier` | Required when structure exists | Jigsaw template-pool ID. Whole-object default minecraft:empty cannot provide a playable layout. |
 | `structure.start_jigsaw` | `identifier` | Required when structure exists | Named starting Jigsaw connector; whole-object default is `isekaiexpansion:spawn`. |
-| `structure.entry_offset` | `array<number>` | [0, 0, 0] | Exactly 3 coordinates relative to the instance origin, converted to integers. Invalid length rejects; fractional values truncate. |
 | `structure.base_y` | `int` | 96 | Instance origin Y in blocks; no further range clamp. |
 | `structure.spacing` | `int` | 1152 | Clamped to at least 320 blocks, then must satisfy spacing ≥ 2 × max_distance + 64 or reject. |
 | `structure.jigsaw_depth` | `int` | 0 | Clamped to 0–64 Jigsaw expansion levels. |
@@ -112,8 +121,13 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `scripts[].cooldown_ticks` | `int` | 0 | Clamped to 0–72000 ticks (0–3600 seconds). cooldown requires positive; every other mode requires 0. |
 | `scripts[].actions` | `array<object>` | [] | Executed in order. Even an empty script records its replay state. |
 | `scripts[].actions[].type` | `string` | spawn_hazard | spawn_hazard, spawn_return_portal, complete, offer_powerup, unlock_gate, message. |
-| `scripts[].actions[].offset` | `array<number>` | [0, 0, 0] | Exactly 3 doubles relative to the origin's block centre. unlock_gate instead uses whole block offsets from the origin and rejects fractions. |
-| `scripts[].actions[].waves` | `array<object>` | [] | Hazard waves; spawn_hazard with no waves does nothing. Other actions ignore them. |
+| `scripts[].actions[].offset` | `array<number>` | [0, 0, 0] | Relative to the triggering frame. An unlock target uses whole block offsets. |
+| `scripts[].actions[].waves` | `array<object>` | [] | A spawn_hazard action requires at least one wave. |
+| `scripts[].actions[].clear_gate` | `array<int>` | Absent | The linked controller unlocks after this hazard clears. Uses the same triggering frame as offset. |
+| `scripts[].actions[].offer_powerup_on_clear` | `boolean` | true | Allows a rogue perk on clearance for encounters that meet the wave and monster requirements below. Set false to disable the offer. |
+| `scripts[].actions[].encounter_gates` | `array<array<int>>` | [] | Up to eight relative controller positions, within 48 blocks on each axis. A hazard closes their open cells and releases them when the last encounter holding them clears. |
+| `scripts[].actions[].encounter_bounds` | `array` | Required for encounter gates and the final boss roster | Use 1–4 boxes to cover the fighting floor and its galleries. Each box contains two inclusive integer corners in the ward’s right, top and outward axes, from −64 to 64. Keep the respawn refuge and the far side of each gate outside these boxes. An open boss arena can use this field on its own. |
+| `scripts[].actions[].portal_size` | `array<number>` | [1.6, 2] | Width and height in blocks for `spawn_return_portal`, each from 0.5 to 32. |
 | `scripts[].actions[].completion_delay_ticks` | `int` | 600 | complete extraction delay: nonpositive uses 600 ticks (30 seconds), then clamps to 20–12000 ticks (1–600 seconds). Ignored by other actions. |
 | `scripts[].actions[].message_key` | `string` | Empty string | Trimmed translation key for message; blank sends nothing. Ignored by other actions. |
 
@@ -121,28 +135,21 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `waves[].entries` | `array<object>` | [] | Ordered spawn batches; missing/empty waves advance without spawning. |
-| `waves[].entries[].entity` | `identifier` | Required | Entity type ID; load-time validation checks identifier syntax only. |
-| `waves[].entries[].count` | `int` | 1 | Clamped to 1–64 entities per batch. |
-| `waves[].entries[].delay_ticks` | `int` | 0 | Clamped to 0–12000 ticks (0–600 seconds). Delay before this batch from hazard/wave start or the preceding batch. |
-| `waves[].entries[].offset` | `array<number>` | [0, 0, 0] | Exactly 3 doubles relative to the hazard, before the spawn ring and collision search. |
-| `waves[].entries[].nbt` | `object` | {} | Typed JSON NBT applied after mob initialisation, preserving transform/UUID. Wrong container or invalid typed NBT rejects. |
-| `waves[].entries[].mob_difficulty` | `object` | {} | Overrides root rules by attribute ID. Unmentioned attributes inherit; a mentioned attribute replaces its whole rule. |
+| `rosters.<name>` | `array<object>` | Required | Each name holds 1–256 weighted choices. Each successful spawn draws one loadout. |
+| `rosters.<name>[].entity` | `identifier` | Required | Registered entity type. Unknown types reject the definition. |
+| `rosters.<name>[].weight` | `int` | 1 | Relative draw weight, 1–1000. |
+| `rosters.<name>[].nbt` | `object` | {} | Typed entity NBT, including equipment, applied after initialisation. |
+| `waves[].warmup_ticks` | `int` | 0 | Wait 0–12000 ticks before the first batch delay. |
+| `waves[].max_alive` | `int` | 16 | 1–64 tracked enemies. New spawns wait for a free place. |
+| `waves[].entries` | `array<object>` | Required | At least one ordered batch. |
+| `waves[].entries[].roster` | `string` | Required | Name of a roster from this file. |
+| `waves[].entries[].count` | `int` | 1 | Base count, 1–64. |
+| `waves[].entries[].per_extra_player` | `int` | 0 | Adds 0–16 per additional online participant, up to 64 per batch. Joining or leaving changes remaining emissions. |
+| `waves[].entries[].delay_ticks` | `int` | 0 | Wait 0–12000 ticks before the batch. |
+| `waves[].entries[].interval_ticks` | `int` | 0 | 0–12000 ticks between spawns. An interval of 0 allows up to four attempts per update. |
+| `waves[].entries[].offset` | `array<number>` | [0, 0, 0] | Spawn centre relative to the portal, in the triggering frame. |
 
-### Mob difficulty
-
-The same object is accepted at the root and on each spawn entry. Attribute rules apply once after mob initialisation and authored NBT. They preserve the health fraction and skip attributes the spawned entity does not possess. Attribute-specific value limits still apply. Saved hazards retain their resolved rules across reloads.
-
-| Field | Type | Default | What it does |
-| --- | --- | --- | --- |
-| `mob_difficulty.attributes` | `object` | {} | Map from registered attribute identifiers to rule objects; unknown identifiers reject the definition. |
-| `mob_difficulty.attributes.<id>.base` | `number` | Entity base after NBT | Optional replacement base, in that attribute's units. |
-| `mob_difficulty.attributes.<id>.add` | `number` | 0 | Flat addition before multiplication. |
-| `mob_difficulty.attributes.<id>.multiply` | `number` | 1 | Nonnegative multiplier. |
-| `mob_difficulty.attributes.<id>.per_wave` | `number` | 0 | Flat addition per wave index; first wave has index 0. |
-| `mob_difficulty.attributes.<id>.per_extra_player` | `number` | 0 | Nonnegative proportional increase per additional enrolled participant, including offline members. |
-
-The base value becomes `((base + add + per_wave × waveIndex) × multiply) × (1 + per_extra_player × max(0, partySize - 1))`. Every authored number must be finite and within ±1000000; invalid numbers or unknown fields reject the file. Duplicate JSON keys resolve to the parser's last value. Existing attribute modifiers remain separate from this base calculation. Later party changes do not rescale mobs already spawned.
+Set the recommended level and per-player attributes in a [difficulty profile](/en/wiki/encounter-difficulty/). The `roster` key lets you tune a named batch. Keep `count` at 1 and `per_extra_player` at 0 for a single boss.
 
 ### Powerup pool
 
@@ -165,27 +172,33 @@ The `nbt` value uses the same [typed JSON NBT rules](/en/wiki/quest-objectives/)
 
 Replay memory is per session and script ID. Actions execute before the replay state is recorded, without a transaction or per-action rollback. `repeatable` allows every qualifying dispatch; `cooldown` stores the next eligible game tick.
 
-`spawn_hazard` creates ordered waves. Within a wave, batches follow their own delays; the next wave waits until every emitted, tracked entity is gone. Unloaded entity UUIDs remain tracked rather than counting as kills. Failed spawn searches are not retried as the same batch. After all hazards clear, rogue-like offers are also generated for eligible participants, independently of an explicit `offer_powerup` action.
+A wave ends after its last batch has spawned and every tracked enemy has been defeated. Unloaded enemies stay in the roster of living enemies. Failed placement retries preserve the remaining count.
 
-`spawn_return_portal` creates an exit without completing the session; `must_complete` prevents its use. `complete` starts extraction rather than immediately awarding completion. During extraction, new area scripts and hazard/tick processing stop; the original timed deadline is checked first and can still fail the run. Finishing waits for an online participant in the dungeon.
+In rogue-like mode, a two-wave encounter must have at least 7 monsters across both waves to offer a perk on clearance. Encounters with 3 or more waves qualify at any monster count. Reinforcements use the latest online party size. The Mourning Vault’s corridor patrols have rewards disabled.
 
-`unlock_gate` targets a controller at the integer origin offset; a missing controller or empty link set logs a warning and does not unlock a substitute location. `message` sends the translated message to online participants. `offer_powerup` needs `rogue_like` and a nonempty pool.
+A return portal lets the group leave early when the mode allows it. Once `complete` starts extraction, touching the gold portal completes the run for the party. The countdown also completes it with a participant present. Timed dungeons still apply their original deadline.
+
+Before entering a `must_complete` dungeon, you can buy a Rare Return Crystal from a VillagersPlus occultist. Each occultist stocks one per restock at a base price of 1200 bronze. Hold the crystal for 60 ticks (3 seconds) to return to your entrance with your followers. A successful escape consumes the crystal in survival and forfeits your clear reward. Other party members can stay and finish the run.
+
+A ward resolves `unlock_gate` from its linked frame. A script trigger block uses its own position and world axes. Session-level events use the instance origin. `message` sends the translated message to online participants. `offer_powerup` requires `rogue_like` and a populated pool.
 
 ### Mode and membership boundaries
 
-`timed` creates the initial deadline; `must_complete` blocks voluntary return portals and selects the native dungeon death-respawn path. `rogue_like` enables temporary upgrade offers. `common` and `hazard` do not automatically create enemies or completion rules.
+The `timed` mode sets the run deadline. With `must_complete`, voluntary return opens during extraction and ordinary death uses dungeon respawn. The `rogue_like` mode enables temporary upgrade offers. Scripts define the encounters and victory condition.
 
-A physical gateway reuses an active session matching its entrance and dungeon definition. The current entry path does not compare the entrant's party with that session's recorded party key. Thus `solo`, `party` and `open` must not be used as an access-control or private-party isolation guarantee. A player already bound to an active session cannot start another.
+Each time you die and respawn inside a `must_complete` dungeon, you gain one stack of **Sanity Fracture**. You earn 75%, 50%, 25% and finally 0% of character XP at one through four stacks, including your share of completion XP. Your stacks persist when you reconnect and clear when you leave the run.
+
+The gateway closes to new arrivals when the party starts extraction. A physical gateway reuses an active session matching its entrance and dungeon definition. The current entry path does not compare the entrant's party with that session's recorded party key. Thus `solo`, `party` and `open` must not be used as an access-control or private-party isolation guarantee. A player already bound to an active session cannot start another.
 
 ### Placed authoring blocks
 
 Editing requires creative mode and permission level `2`. Use the main hand to open the gateway, trigger or controller editor. The four block/item IDs are `isekaiexpansion:dungeon_gateway`, `isekaiexpansion:dungeon_script_trigger`, `isekaiexpansion:dungeon_unlock_controller` and `isekaiexpansion:dungeon_unlockable`.
 
-1. Place the gateway in the world-entry structure and set its dungeon ID. A nonspectator standing in its bounds charges for `40` ticks (`2` seconds); leaving clears the charge. Portal cooldown also resets charging.
+1. Set the gateway’s dungeon ID, width and height in its creative editor. Its block-entity fields are `Dungeon`, `Width` and `Height`. Touching the portal plane charges entry for `40` ticks (`2` seconds). Stepping away clears the charge. Each gateway projects one entrance at its own position. Copying the block keeps its settings and gives the copy its own entrance.
 2. Place trigger blocks inside the dungeon template and bind `area_entered` script IDs. The scan uses a sphere, optional line of sight and `on_enter` or `while_present` activation. Replay mode still governs the script itself.
 3. Use the unlockable item on an existing block to capture its block state as a gate facade. This preserves the block state, not the original block entity's inventory or other NBT. A facade's appearance does not replace the gate's full-cube locked collision.
 4. Sneak-use a controller while holding its controller item to select it. Use that selected item on gate cells to toggle relative links, in the same dimension.
-5. Configure controller timings and point an `unlock_gate` action at it. A fresh session resets controllers referenced by its definition. Unlocking orders cells outward and clockwise in the two axes with the widest spans; cells remain collision-blocking until their own animation ends.
+5. Configure controller timings and link its position with `clear_gate` or `unlock_gate`. Unlocking animates the linked cells in sequence. The next run restores the original closed gate.
 
 Trigger scans dispatch at most one player per scan. Their occupant cache is transient and updated only through the scanned prefix before that dispatch; `on_enter` is therefore not a durable once-per-player guarantee. Use script replay rules for durable once/cooldown behaviour.
 
@@ -194,7 +207,7 @@ The following fields are placed-block or controller-item NBT, separate from the 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `Dungeon` | `string` | Unset | Gateway definition ID; malformed saved ID disables it. Editing requires a valid identifier but does not require an existing definition. |
-| `Portal` | `UUID` | Absent | Gateway's spawned portal UUID, maintained by the runtime. |
+| `Width`, `Height` | `float` | 1.6, 2 | Gateway aperture in blocks. Each dimension accepts 0.5–32. |
 | `Script` | `string` | Unset | Area-trigger script ID; malformed saved ID disables it. Must match an area_entered script in the participant's definition. |
 | `Radius` | `double` | 2 | Trigger sphere radius in blocks, clamped to 0.5–64. |
 | `Activation` | `string` | on_enter | on_enter or while_present; blank/unknown saved value falls back to on_enter. |
@@ -217,24 +230,80 @@ The following fields are placed-block or controller-item NBT, separate from the 
 
 Gateway and trigger/controller geometry is invisible to ordinary players. Unlockable cells retain their facade while locked, then become non-colliding when unlocked. Trigger/controller editor updates require the player within `8` blocks; gateway configuration checks creative/operator permission and the block type without that distance check.
 
+Dungeon loot chests use model level 1. Their `dungeonloot/` reward tables still determine supplies and rare drops. One-way encounters can use iron-bar unlockable cells with an initially unlocked controller. List the controller under `encounter_gates` to close the passage during combat and reopen it on clearance.
+
+A sealed fight continues while a living party member is inside. If the last participant respawns or leaves the arena, its entrance reopens and the ward can start the first wave again. The Regent follows the same rule. Both treasure chests beyond his hall remain behind the onward gate until the party defeats him.
+
+### Dungeon obelisks
+
+Place `isekaiexpansion:dungeon_obelisk` with its inscription facing the approach. Configure it in Atelier’s Dungeon palette, or sneak-use it with empty hands as a creative operator. A normal interaction blesses eligible recipients inside a sphere around the block. Inside an active instance, recipients belong to the same run. Outside an instance, the activating player and their own followers qualify. Leave the cell above free for the 1.5-block spire. Its tip and pedestal both accept interaction. The blessing wave takes its colour and ground radius from the obelisk settings.
+
+| Field | Values and behavior |
+| --- | --- |
+| `mode` | `heal` restores `heal_percent` of each recipient’s maximum health (1–100, default 35). `effects` grants a timed effect set. `cleanse` removes dispellable harmful effects. |
+| `targets` | `players`, `followers`, or `players_and_followers` (default). |
+| `effective_radius` | 1–32 blocks, default 5. |
+| `reuse` | `one_off` spends one shared charge per instance. `cooldown` restores it after `cooldown_ticks` (1–72,000, default 1,200). A use that helps nobody preserves the charge. |
+| `effect_set` | Resource ID under `data/<namespace>/dungeon_obelisk_effects/`. Each file has an `effects` array of 1–8 beneficial, non-instant effects with `id`, `duration_ticks` (1–3,600) and optional `amplifier` (0–4). The supplied `isekaiexpansion:pilgrims_vigil` grants 45 seconds of night vision and 20 seconds of fire resistance. |
+| `color` | Packed RGB integer from 0 to 16,777,215. The in-game editor accepts six hex digits. The inscription and activation aura share this tint. |
+
+Mourning Vault caches draw basic supplies 2–3 times. Arrows come in bundles of 1–6, steel ingots come singly, and iron ingots, leather, amethyst shards and spectral arrows come in bundles of 1–2. Treasury chests draw 4–6 times and can give up to 20 arrows in one draw.
+
+Defeat the Ossuary Regent and continue through the gate into the exit room. Each of the two treasury chests there holds one wearable relic. Every chest elsewhere in the dungeon is an ordinary cache and has an independent 3% chance to hold one. Both chest types use `isekaiexpansion:dungeon_rewards/relics`. It picks a common, uncommon or rare tier with relative weights of 30, 14 and 5, then draws equally among that tier’s rings, pendants, belts and other wearable relics.
+
+Ordinary caches use `isekaiexpansion:dungeon_rewards/cache` and the two exit chests use `isekaiexpansion:dungeon_rewards/treasury`. A full sweep opens 16 ordinary caches and 2 exit chests. The last column averages repeated full runs.
+
+| Reward | Ordinary cache | Treasury chest | Items per full run |
+| --- | ---: | ---: | ---: |
+| Bound spell manuscript | 3.6% | 27% | 1.116 |
+| Unidentified registered blueprint | 2.4% | 18% | 0.744 |
+| Eligible non-vanilla forge output | 5% | 40% | 1.60 |
+| Wand or staff | 1.25% | 7.5% | 0.35 |
+| Priced luxury | 4% | 18% | 1.00 |
+| Fusible Gem | 40% | 40% | 7.20 |
+| Imprint Crystal | 5% | 5% | 0.90 |
+| Recasting Prism | 2% | 2% | 0.36 |
+
+Manuscripts and blueprints share a draw, with 1.86 expected between them per full run. The forge and wand draws are independent. Catalog wands and staves use their own draw exclusively. It selects a common, uncommon or rare tier with weights of 30, 14 and 5, then chooses uniformly within the tier.
+
+Each purse contains either 1–20 bronze coins or one of 13 luxuries. Among luxuries, a Dragon’s Tear has a 0.1% share. The separate material draw awards at most one item and has a 53% chance to come up empty.
+
+### Face-mounted traps
+
+Place the plate against a solid face. Its image sits on the support surface. In Conquest Studio, set `Link` to three signed integers (−64 to 64 per axis) measured along the plate’s right, top and outward directions. The link turns and mirrors with the room. A floor plate facing north uses east, north and up for these axes.
+
+| Block | Effect |
+| --- | --- |
+| `ward_trap` | Set `Script` to an area encounter, or set `Spell` to an entity-compatible spell. `AimAtPlayer` switches from facing to target aim. `SpellOutput` scales spell output from 0.05 to 1 (default 1). |
+| `wayfold_trap` | Gathers a ground circle and a white silhouette for 28 ticks. The player can step seven blocks clear to escape. At release, the linked landing needs clear space and a dry, solid footing. |
+| `arrow_slit_trap` | `Variant` selects a plain arrow, `flame` or `arcane` (Spirit Arrow). |
+| `boulder_latch_trap` | A ground seal announces the release. A rock or `iron` counterweight rolls from the linked point, gathers speed on drops and rebounds from walls. Floor plates launch along their top direction. |
+
+`Radius` sets the sensor half-width (0.25–5 blocks, default 0.65). `Reach` sets its outward depth (0.25–16, default 4). `Cooldown` is 1–12000 ticks, default 60. Entering or crossing the sensor with line of sight fires the trap once. `ReadyAt` saves the next eligible world tick.
 ### Built-in temporary upgrades
 
 All IDs below use `isekaiexpansion:`. A draft offers up to `3` distinct eligible choices and stores the pending choices per participant. An unpicked offer is reused; choosing requires the active session, participant membership and an offered ID. Levels and pending choices survive reconnects, and levels are cleared on departure or resolution.
 
 | ID | Levels | Effect |
 | --- | --- | --- |
-| `vitality_surge` | `1` | Heals `6` health on grant; cannot be selected again in that session. |
-| `reapers_mending` | `1–3` | A credited enemy defeat heals `1`, `1.5` or `2` health. Enemies include monsters and entities attacking the player; allies are excluded. |
-| `iron_resolve` | `1–3` | Effective damage taken grants Resistance for `60` ticks (`3` seconds), amplifier level minus `1`. |
-| `windstep` | `1–3` | Each second refreshes Speed for `30` ticks (`1.5` seconds), amplifier level minus `1`. |
-| `frost_riposte` | `1–3` | On damage taken, retaliate against an enemy attacker with Slowness II/III/IV for `70/90/110` ticks (`3.5/4.5/5.5` seconds) and Iced for `80` ticks (`4` seconds). Cooldown `100` ticks (`5` seconds); normal harmful-effect resistance applies. |
-| `storm_conductor` | `1–3` | Every `4` eligible hits arc to up to `2/3/4` other visible enemies in a `6`-block search box, dealing `3/4/5` magic damage. Cooldown `10` ticks (`0.5` seconds). |
-| `predators_tempo` | `1–3` | A credited enemy defeat grants Haste I/II/III and Speed II/III/IV for `100` ticks (`5` seconds). |
-| `second_wind` | `1–3` | Surviving a hit at or below `30%` health heals `15/20/25%` maximum health and grants Regeneration I for `80` ticks (`4` seconds). Cooldown `600` ticks (`30` seconds); cannot revive. |
-| `lucid_mind` | `1–3` | Adds `25/50/75` Mental Resistance while bound to this run; restored after reconnect/respawn and removed on departure. |
-| `mirror_malice` | `1–3` | On damage taken, attempt Hallucination against the enemy attacker for `30/40/50` ticks (`1.5/2/2.5` seconds). Cooldown `160` ticks (`8` seconds); mental resistance and tenacity apply. |
+| `vitality_surge` | `1` | On picking this blessing, recover 40% of your maximum health. |
+| `reapers_mending` | `1–3` | Each enemy you defeat restores 8%/11%/14% of your maximum health. |
+| `iron_resolve` | `1–3` | After you take damage, gain Resistance I/II/III for 3 seconds. |
+| `windstep` | `1–3` | Gain Speed I/II/III throughout the run. |
+| `frost_riposte` | `1–3` | An enemy that hurts you suffers Slowness II/III/IV for 3.5/4.5/5.5 seconds and Iced for 4 seconds. Cooldown 5 seconds. |
+| `storm_conductor` | `1–3` | Every 4 enemy hits, the final hit arcs to up to 2/3/4 other visible enemies within 6 blocks of the target, dealing 3/4/5 lightning damage. Cooldown 0.5 seconds. |
+| `predators_tempo` | `1–3` | An enemy defeat grants Haste I/II/III and Speed II/III/IV for 5 seconds. |
+| `second_wind` | `1–3` | Survive a hit at 30% health or less to recover 20%/25%/30% of your maximum health. Cooldown 30 seconds. |
+| `lucid_mind` | `1–3` | Gain 25/50/75 Mental Resistance for this run. |
+| `mirror_malice` | `1–3` | An enemy that hurts you may suffer Hallucination for 1.5/2/2.5 seconds. Your Mental Interference affects the chance. Cooldown 8 seconds. |
+| `bastion_pulse` | `1–3` | Block an enemy attack with a shield while wounded to recover 10%/14%/18% of your maximum health. Cooldown 10 seconds. |
+| `breaching_blow` | `1–3` | Every 3 melee hits, the final hit knocks back enemies you can see within 3 blocks of the target and inflicts Slowness II for 2.5/3/3.5 seconds. |
+| `fletchers_snare` | `1–3` | Hit an enemy at least 8 blocks away with an arrow or bolt to inflict Slowness IV for 3/4/5 seconds. Cooldown 6 seconds. |
+| `skirmishers_step` | `1–3` | Hit an enemy within 6 blocks with an arrow or bolt to knock it back and gain Speed II/III/IV for 4 seconds. Cooldown 8 seconds. |
+| `prismatic_cadence` | `1–3` | Switch spell schools between astral energy payments to reclaim 30%/45%/60% of the new payment. Cooldown 6 seconds. |
+| `warding_verse` | `1–3` | At 50% health or less, spending astral energy on a spell restores 12%/16%/20% of your maximum health. Cooldown 20 seconds. |
 
-These effects require active membership in the session dimension. Proc cooldowns and hit counters survive reconnects and restarts. Proc-generated damage does not recursively trigger the same player’s upgrades. Clearing levels stops future hooks; timed statuses expire normally. All 10 icons live under `assets/isekaiexpansion/textures/gui/icon/roguelike_powers/`.
+The Mourning Vault includes all 16 upgrades. Each player draws from the general upgrades and the weapon or magic disciplines their class can use. Combat triggers operate inside the active run’s rooms. Hit counts, the previous spell school and cooldowns survive reconnects and server restarts. Secondary damage cannot trigger a recursive chain. Timed effects expire normally after departure.
 
 ### Completion advancement
 
@@ -249,9 +318,9 @@ The advancement trigger `isekaiexpansion:dungeon_completed` fires for online par
 
 The loader catches errors per file and publishes the valid subset, even if other files failed. Duplicate explicit dungeon IDs retain the first successfully inserted definition in loader iteration order and report the later duplicate. This is not an atomic rollback to the old catalogue.
 
-Definition parsing does not resolve every pool, connector, dimension, script reference, entity type or powerup. Entry later plans the Jigsaw graph and rejects missing/empty pools, missing starting connectors, unsupported pieces or a layout not containing its anchor. The layout may cover at most `256` chunks; guarded preloading adds a `1`-chunk border and has a `1024`-chunk limit.
+Loading resolves roster names and entity types. Entry resolves the dimension, start pool and named connector, validates native pieces and checks that the layout contains the anchor. A layout may occupy 256 chunks, with a one-chunk preload border and a total preload limit of 1024 chunks.
 
-The initial entry search checks up to `8` blocks horizontally and `8` vertically for empty, fluid-free feet/head space and a supporting collision shape below. It stores the chosen feet position before participants bind. Once populated, the session keeps that exact spawn; restoring a damaged layout does not silently relocate it.
+Place one or more `isekaiexpansion:dungeon_arrival` blocks on dry, solid footing with room for a standing player. Set each block’s facing to point into its route. The assembled layout consumes the markers and keeps their rotated landings for admission and respawn. Same-party members prefer to land together. Independent parties spread across the available points and may share when all are occupied. A layout without a marker cannot admit players.
 
 In a test world, verify successful entry and return, every script replay mode, restart during a wave and gate animation, missing references, failed spawn positions and completion near the timed deadline. Test actual party admission rather than inferring it from `team_policy`.
 
@@ -259,7 +328,7 @@ In a test world, verify successful entry and return, every script replay mode, r
 
 Definitions use server data reload. Valid entries replace the previous catalogue; malformed entries can disappear on `/reload`. Active sessions look up the current definition during ticking: removing or invalidating their definition fails them. Stored session origin, spawn, slot and deadline are not recalculated from edited structure/time fields.
 
-Editing a gateway or trigger updates its placed configuration; it does not rewrite the JSON definition. Full layout replacement is not guaranteed by a definition reload: an existing placed session with a safe arrival can continue using its current blocks.
+Once a party leaves, the gateway briefly waits while the original blocks, air, loot containers and gates are restored. Subsequent runs reuse the same physical entrance. After a data reload, the next vacant admission prepares the current definition.
 
 ## Related
 

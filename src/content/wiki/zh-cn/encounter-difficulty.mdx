@@ -1,0 +1,116 @@
+---
+title: "遭遇难度"
+description: "用建议等级和有界公式调整敌人属性、箭矢、刷怪笼与多人遭遇。"
+category: data
+order: 86
+updated: 2026-11-25
+---
+
+区域等级代表适合挑战该区域的玩家等级。大平原从 1 级开始，哀悼陵寝以 32 级为基准，内置区域最高为 100 级。数据包也可以填写更高的正整数。
+
+安装 Xaero’s Minimap 后，可以在小地图的信息显示设置中开启「区域等级」，查看脚下区域的难度评级与建议等级。Traveler’s Titles 会在地点标题下方显示同样的信息，并以标题出现时的位置为准。当群系和维度标题同时出现时，相同的文字和区域等级仅显示一次。两者都使用服务器数据包中的规则，包括建筑和运行中的副本房间。
+
+## 文件放在哪里
+
+服务端读取 `data/<namespace>/difficulty/`。`areas/*.json` 声明区域，`profiles/<id>.json` 定义可复用的规则，`dungeons/<id>.json` 绑定同命名空间、同路径的副本。同一路径使用优先级最高的数据包。
+
+## 最小示例
+
+内置的 `dungeons/mourning_vault.json` 按以下顺序应用两组规则。
+
+```json
+{
+  "level": 32,
+  "rank": "dangerous",
+  "profiles": [
+    "isekaiexpansion:wilderness",
+    "isekaiexpansion:mourning_vault"
+  ]
+}
+```
+
+将下列配置保存为 `data/example/difficulty/profiles/archers.json`，并把 `example:archers` 添加到目标区域或副本的规则列表。32 级骷髅的箭矢若基础伤害为 2，公式结果为 3.24，随后再按速度与命中情况结算。
+
+```json
+{
+  "rules": [
+    {
+      "when": {
+        "entities": [
+          "minecraft:skeleton",
+          "minecraft:stray"
+        ]
+      },
+      "arrow_damage": {
+        "value": "base + 0.04 * (level - 1)",
+        "min": 0,
+        "max": 12
+      }
+    }
+  ]
+}
+```
+
+## 字段
+
+| 字段 | 类型 | 默认值 | 作用 |
+| --- | --- | --- | --- |
+| `zones` | `array` | 必填 | 区域文件中的区域列表。取第一个命中项。 |
+| `priority` | `integer` | 0 | 优先匹配较大值。同值时按资源标识符顺序，再按文件内顺序。 |
+| `level` | `integer` | 必填 | 建议玩家等级，最低为 1。 |
+| `rank` | `string` | 必填 | 显示用翻译键后缀，由 1–128 个小写字母、数字或下划线组成。 |
+| `profiles` | `array` | 必填 | 按顺序列出规则配置 ID。对同一属性，以最后一条命中且指定该属性的规则为准。 |
+| `when.dimensions / when.biomes / when.structures` | `array` | 省略 | 列表接受完整 ID 或带 `regex:` 前缀的全 ID 正则表达式。群系与结构也接受 `#namespace:tag`。同一列表内任选其一，不同条件需同时满足。 |
+| `when.min_y / when.max_y` | `integer` | 省略 | 生成高度闭区间。 |
+| `rules` | `array` | 必填 | 规则配置文件中按顺序执行的规则，可以为空。 |
+| `when.entities / when.group` | `array / string` | 省略 | 匹配实体 ID、标签、正则表达式及 `monster` 等生成组。 |
+| `when.natural / when.roster` | `boolean / string` | 省略 | 按自然生成系统记录的来源或副本编组键匹配。 |
+| `attributes` | `object` | 省略 | 从属性 ID 映射到有界表达式。实体会跳过自身不支持的属性。 |
+| `mode` | `string` | 必填 | 属性操作。`add` 增加固定值，`multiply` 使用基础值倍率（1 为原值），`set` 设置绝对基础值。其他来源的修饰符继续生效。 |
+| `arrow_damage / experience` | `object` | 省略 | 箭矢类投射物的绝对基础伤害或原版经验掉落。玩家成长经验另用单人生命基准结算。 |
+| `spawner.count / spawner.nearby / spawner.delay` | `object` | 省略 | 配置刷怪笼生成尝试次数（1–64）、附近实体上限（1–128）与下次重置延迟（20–12000 刻）。 |
+| `value / min / max` | `string / number / number` | 必填 | exp4j 表达式及其有限闭区间。`base` 为原始基础值或函数输入，另可使用 `level`、`players`、`followers`、从 0 开始的 `wave`、`min(a,b)` 和 `max(a,b)`。 |
+
+## 完整示例
+
+将此区域文件保存为 `data/example/difficulty/areas/highlands.json`。主世界 90 格以上的山峰应用野外和弓手配置。提高 `priority` 可覆盖低优先级的群系规则。
+
+```json
+{
+  "zones": [
+    {
+      "priority": 120,
+      "when": {
+        "dimensions": [
+          "minecraft:overworld"
+        ],
+        "biomes": [
+          "regex:minecraft:.*_peaks"
+        ],
+        "min_y": 90
+      },
+      "level": 42,
+      "rank": "dangerous",
+      "profiles": [
+        "isekaiexpansion:wilderness",
+        "example:archers"
+      ]
+    }
+  ]
+}
+```
+
+## 校验
+
+未知字段、无效正则、空选择器数组、缺少规则配置或边界颠倒都会使难度目录加载失败。表达式最多 512 个字符，上下限须在 ±1,000,000 内。求值无效时保留基础值，并记录一次日志。未命中的区域使用 1 级、`common` 和空规则列表。
+
+## 重载
+
+`/reload` 成功后，已加载怪物按保存的生成地点重新应用规则。玩家登录、断线或切换维度会更新在线人数。各副本单独计算已入场玩家和实际位于该副本内的活跃随从。队伍变化时保留敌人当前生命比例，并更新尚待生成的批次。NPC 与分身沿用自身属性。
+
+副本只生成一名摄政王。队伍不带随从时，单人挑战的摄政王有 2,000 点生命，双人挑战时为 2,750 点。从第三名玩家起，每人增加的生命值比前一人少 50 点，四人时为 4,100 点，八人时为 6,200 点。最多计入八名玩家和六名活跃随从，每名随从在同一条曲线上按 0.45 名玩家计算。单人时摄政王的近战攻击属性为 10.35。
+
+## 相关页面
+
+- [地下城数据](/zh-cn/wiki/dungeon-data/)
+- [宝石数据](/zh-cn/wiki/gem-data/)

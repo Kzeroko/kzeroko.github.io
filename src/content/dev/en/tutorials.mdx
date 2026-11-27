@@ -3,7 +3,7 @@ title: "Tutorials"
 description: "Client tutorial definitions, progress, input handling, element-tracking targets and the target editor."
 category: systems
 order: 145
-updated: 2026-11-06
+updated: 2026-11-23
 ---
 
 Tutorials combine guided steps, screen-specific guidance and short popups. Completion is versioned in one local file, so the same installation remembers a tutorial across worlds and servers; the server can request playback but does not own that progress.
@@ -26,7 +26,7 @@ Definitions are registered in Java during client initialisation. There is no tut
 
 | Built-in identifier | Version | Content |
 | --- | --- | --- |
-| `isekaiexpansion:adventurer_basics` | 4 | 13 steps: welcome, forward movement, jump, target lock and weapon mining (hold E to continue), vitals, level, comfort, active skills, skill selection, skill screen, quests, emoji and completion. Movement holds for 1200 ms; skill selection holds for 700 ms. Offered after character setup and the opening farewell; starts only on the player’s hold gesture or an explicit API request. |
+| `isekaiexpansion:adventurer_basics` | 4 / 5 | The base guide has 13 steps. With Crawl installed, revision 5 has 14 steps, with crawling immediately after jumping. Forward movement takes 1200 ms and skill selection takes 700 ms. The invitation follows character setup and the opening farewell. |
 | `isekaiexpansion:inventory_playerex_tabs` | 1 | 4 inventory steps: primary tabs, expansion tabs, purse and team. Tab bounds are reported; the purse and team buttons are located as elements. |
 | `isekaiexpansion:tutorial_restart_hint` | 1 | 5200 ms popup requested after a guided tutorial finishes, if unseen. |
 
@@ -76,6 +76,7 @@ Blank lines, comments beginning with `#`, malformed records, invalid IDs and inv
 | `actionId` | Nullable identifier | Null in non-action factories | Required for `ACTION`; completion requires a matching notification while that step is active. |
 | `target` | Nullable target | Null | Highlight and context. A null target is still a HUD-context step. |
 | `image` | Nullable image | Null | Optional illustration; `withImage` returns a new step and rejects null. |
+| `anchor` | Nullable Identifier | Null | A guide author exposes an insertion point with `TutorialStep.withAnchor(id)`. |
 
 At runtime screen matching walks the actual class's superclass chain. Registration order selects the first matching screen tutorial, rather than the most specific class. Completion of that first match does not cause the registry to search for another matching tutorial.
 
@@ -138,6 +139,8 @@ A region is placed at `frame left + floor((frame width − width) × column / 2)
 Internal `TutorialHudBounds` keeps the last valid report for the requested ID in a frame. `TutorialScreenBounds` accepts only the exact requested screen instance and unions its valid matching reports. Both ignore nonpositive sizes. Report in scaled GUI pixels after the corresponding frame reset; a screen report is not a persistent registration. Missing images retain their authored space and frame.
 
 ## Extending it
+
+During client initialization, call `TutorialClientAPI.registerStepsAfter(guide, anchor, id, revision, steps)` to contribute to a guided tutorial. The base guide and the contribution can register in either order. The anchor must belong to the base guide. Each contribution has a unique ID and a positive revision. At client startup, contributions at one anchor are sorted by ID and their revisions are added to the base version. Unknown anchors and duplicate contribution IDs fail registration. The built-in jump anchor is `BuiltinTutorialIds.ADVENTURER_JUMP`.
 
 Register this example from a client initialiser; its keys must also exist in both language assemblies. Imports come from `api.client.tutorial`, Minecraft `Identifier` and `java.util.List`.
 

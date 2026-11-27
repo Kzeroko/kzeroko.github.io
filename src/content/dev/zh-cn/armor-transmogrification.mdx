@@ -3,7 +3,7 @@ title: "护甲外观渲染"
 description: "基于Trinkets的幻化存储、限定绘制范围的装备读取和共用护甲侧栏。"
 category: client
 order: 186
-updated: 2026-11-13
+updated: 2026-11-22
 ---
 
 护甲外观属于内部客户端渲染系统，物品保存在Trinkets背包中。玩家操作与隐琉封印的获取方式见[护甲幻化](/zh-cn/wiki/armor-transmogrification/)。
@@ -21,7 +21,7 @@ updated: 2026-11-13
 
 ## 运行时模型
 
-Trinkets 保存并同步幻化装备。每个客户端将自己的部位显示和物品显示规则保存在 `config/isekaiexpansion-armor-display.json`。编辑器在本地保存更改并即时更新预览。
+Trinkets 保存并同步幻化装备。服务器通过穿戴者的 `isekaiexpansion:armor_visibility` 保存四个部位开关，同步给本人和正在追踪该角色的客户端，重生后仍然生效。每位观察者的物品显示规则保存在本地 `config/isekaiexpansion-armor-display.json`。
 
 `ArmorAppearance` 在本次绘制期间替换装备读取，并在 `finally` 中恢复上一层状态。隐藏的部位返回空渲染堆栈。幻化槽为空或装有隐琉封印时显示实际护甲，放入对应护甲时则绘制其外观。
 

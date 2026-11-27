@@ -3,7 +3,7 @@ title: "Humanoid saves, editor and paint runtime"
 description: "Creation scopes, profile persistence, compact packets, paint storage and diagnostic commands."
 category: systems
 order: 101
-updated: 2026-11-13
+updated: 2026-11-22
 ---
 
 Character creation, saved appearances and painting share server-authoritative appearance state. This reference covers their internal persistence, editor permissions and network contracts.
@@ -111,7 +111,7 @@ The shared codec starts with a version VarInt and a section byte. Section bits 1
 | Parts | VarInt entry count, then slot unsigned byte and flags. Flags 1/2 omit the default namespace/slot path prefix; 4/8 include style/paint. String limits: namespace 64, path 192, style 64, paint 32. Invalid slot ordinal resolves to `BODY`; the reader does not cap the entry count. |
 | Origin | Identifier string, maximum 128 characters. |
 
-Component sync appends revision VarInt, creation-stage byte and an owner boolean after the profile. Only the owner receives the saved count and profiles. NPC profile tracking reuses the compact profile codec.
+Component sync appends revision VarInt, creation-stage byte and an owner boolean after the profile. Only the owner receives the saved count and profiles. NPCs, clones and afterimages send the same compact profile bytes inside a vanilla compound metadata field. Each client decodes the field once per change.
 
 The `submit_humanoid_profile` packet is request ID VarInt, scope byte and profile. `humanoid_profile_commit_result` returns request ID VarInt and result enum VarInt (`ACCEPTED`, `EXPIRED`, `NAME_UNAVAILABLE`). `open_introduction_fate` has no payload and queues server-approved fate recovery. Both peers must use this current protocol; there is no legacy decoder.
 

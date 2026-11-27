@@ -3,7 +3,7 @@ title: "游戏活动与开发公告"
 description: "世界级活动调度、ModernUI 冒险纪事与多语言公告文档。"
 category: systems
 order: 56
-updated: 2026-10-07
+updated: 2026-11-23
 ---
 
 异界扩展负责活动定义、说明与插画，IsekaiCore 负责调度、同步当前与待开放的活动和每日额度计算。玩家侧规则见[等级与经验](/zh-cn/wiki/leveling/)。
@@ -18,7 +18,7 @@ updated: 2026-10-07
 | `isekaiexpansion:gacha_riven_sky` | 从每个世界首次开放起，持续完整的 7 个游戏日。 | 10 |
 | `isekaiexpansion:adventurers_ascent` | 每个游戏周的第 6、7 天。 | 20 |
 
-冒险者的进境生效时，为每日战斗和战利品经验上限各增加 20%，不改变玩家最高等级，也不改变单次奖励的经验量。
+冒险者的进境生效时，每场战斗获得的经验提高 20%，每日战斗和战利品经验额度也各提高 20%。
 
 Core 的公共门面为 `net.kzeroko.isekaicore.api.GameEventAPI`。`EventDefinition`、`EventSnapshot` 和 `GameEventHook` 是 Core 的 `internal.gameevent` 包中的公开契约类型，并非独立门面。下述 Core 契约已对照本地源码及重新构建的 `0.4.0-build65` 依赖检查。
 
@@ -57,7 +57,7 @@ Core 在计分板组件中保存定长活动的起点：
 
 客户端与服务端须使用一致的当前活动数据包格式。
 
-`withDailyExpCapBonus(combatPercent, lootPercent)` 为两个类别分别接受 0 到 1000 的整数百分比。生效活动的百分比相加。有效上限为 `base + floor(base × totalPercent / 100)`，最大不超过整数上限。Core 的 `getDailyCombatBaseCap()` 与 `getDailyLootBaseCap()` 读取存储额度；`getDailyCombatCap()` 与 `getDailyLootCap()` 包含活动加成。写入器仍写基础额度。已得经验、休息重置与单次奖励量独立处理。异界扩展的家园休息和命运天平协调逻辑比较基础额度，因此活动不会重复叠乘自身。
+`withDailyExpCapBonus(combatPercent, lootPercent)` 为两个类别分别接受 0 到 1000 的整数百分比。生效活动的百分比相加。有效上限为 `base + floor(base × totalPercent / 100)`，最大不超过整数上限。Core 先以 `MODIFY_DAILY_XP_CAP` 计算个人额度，再计算日历活动加成。基础额度的读取和写入使用存储值。异界扩展通过 `MODIFY_GRANT` 调整战斗奖励。
 
 ### 展示与线程
 

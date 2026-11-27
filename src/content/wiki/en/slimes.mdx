@@ -3,10 +3,10 @@ title: "Slimes"
 description: "Slime sizes, ranged pressure and brief openings between attacks."
 category: combat
 order: 100
-updated: 2026-10-28
+updated: 2026-11-21
 ---
 
-Ordinary slimes are hostile at every size and can appear during daylight. Larger slimes have more health, stronger attacks and more frequent ranged pressure. They no longer use slime chunks or split on death; magma cubes keep their existing behaviour.
+Ordinary slimes are hostile at every size and can appear during daylight. Larger slimes have more health, stronger attacks and more frequent ranged pressure. Ordinary slimes spawn in their configured habitats. Both slimes and magma cubes hunt by hopping and die without splitting.
 
 ## Sizes and openings
 
@@ -24,6 +24,10 @@ Ordinary slimes are hostile at every size and can appear during daylight. Larger
 | Slime-ball drops before Looting | 1–2 | 2–4 | 3–6 |
 
 Weights compare eligible entries, so terrain, available space and population caps affect the final population. Other size-randomised spawns use 60%, 28% and 12% for the three sizes. Commands can still supply explicit entity size data.
+
+## Magma cubes
+
+Small, medium and large magma cubes have 10, 35 and 80 base health points. Dungeon encounters can raise these values. A line of embers marks a cinder fissure for 21 ticks (1.05 seconds). Step sideways before it erupts. A circle of embers marks a heat ring for 25 ticks (1.25 seconds). The centre and the ground beyond the rim are safe from the ring.
 
 ## Pounce and recovery
 

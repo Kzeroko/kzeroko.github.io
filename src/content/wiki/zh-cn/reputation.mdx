@@ -3,7 +3,7 @@ title: "声望与阵营"
 description: "声望变化、目击条件、受保护容器、通缉与报告区间。"
 category: world
 order: 10
-updated: 2026-11-16
+updated: 2026-11-18
 ---
 
 每个阵营独立记录你的声望，范围为 −1000 至 +1000，初始值为 0。声望不高于 −100 时，该阵营将你视为通缉对象；每次变化都依据对应阵营自己的当前声望计算。
@@ -63,14 +63,14 @@ updated: 2026-11-16
 
 | 阵营 | 成员 | 与谁同进退 | 敌对 |
 | --- | --- | --- | --- |
-| `isekaiexpansion:side/civilization` | 村民、守卫村民、铁傀儡、流浪商人和红商人 | 彼此 | 魔物、掠夺者、不死族和恶魔 |
+| `isekaiexpansion:side/civilization` | 村民、守卫村民、铁傀儡、流浪商人、红商人及归属文明阵营的 NPC | 彼此 | 魔物、掠夺者、不死族和恶魔 |
 | `isekaiexpansion:side/raider` | 掠夺者、卫道士、唤魔者、幻术师、劫掠兽、女巫、恼鬼，以及 Illager Invasion 和 Takes a Pillage 的灾厄村民 | 只有掠夺者 | 文明阵营和不死族；会追杀巨龙 |
 | `isekaiexpansion:side/undead` | `#isekaiexpansion:undead`标签成员；随包标签为空，由数据包填入 | 只有不死族 | 文明阵营和掠夺者 |
 | `isekaiexpansion:side/piglin` | 猪灵和猪灵蛮兵 | 只有猪灵 | 文明阵营 |
 | `isekaiexpansion:side/draconian_swarm` | Saints Dragons 的孽齿蠕、魇角魔和煞针翼 | 只有虫群 | 文明阵营 |
-| `isekaiexpansion:side/goblin` | Goblin Traders 的哥布林 | 彼此 | 无 |
+| `isekaiexpansion:side/goblin` | 哥布林巡逻队和 Goblin Traders 的哥布林商人 | 巡逻队成员会支援遇袭的队友 | 与文明阵营敌对。巡逻队见到村民、守卫村民或文明阵营的 NPC 就会主动攻击。 |
 
-掠夺者、不死族、猪灵和虫群同时带有`isekaiexpansion:side/monster`，文明阵营正是靠它判断要与谁为敌。这个阵营对自身是中立的：普通魔物不会抱团，所以僵尸不会为掠夺者或苦力怕复仇，互相误伤的魔物也可能打起来。其他敌对生物只在选敌时算作魔物，没有可以召集的同伴。第三方成员只在装有对应模组时生效。
+掠夺者、不死族、猪灵、哥布林和虫群同时带有`isekaiexpansion:side/monster`，文明阵营正是靠它判断要与谁为敌。这个阵营对自身是中立的：普通魔物不会抱团，所以僵尸不会为掠夺者或苦力怕复仇，互相误伤的魔物也可能打起来。其他敌对生物只在选敌时算作魔物，没有可以召集的同伴。第三方成员只在装有对应模组时生效。
 
 | 内置关系 | 对象 | 效果 |
 | --- | --- | --- |

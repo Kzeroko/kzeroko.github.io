@@ -3,7 +3,7 @@ title: "Reputation and factions"
 description: "Standing, witnesses, protected containers, wanted factions and report bands."
 category: world
 order: 10
-updated: 2026-11-16
+updated: 2026-11-18
 ---
 
 Each faction records your standing separately, from −1000 to +1000, with an initial value of 0. A faction considers you wanted at −100 or below; changes are evaluated against that faction's own standing.
@@ -63,14 +63,14 @@ A witness must see the attacker and have a clear line to the victim. A fighter i
 
 | Faction | Members | Stands with | Hostile to |
 | --- | --- | --- | --- |
-| `isekaiexpansion:side/civilization` | Villagers, guards, iron golems, wandering traders and red merchants | Each other | Monsters, raiders, undead and demons |
+| `isekaiexpansion:side/civilization` | Villagers, guards, iron golems, wandering traders, red merchants and civilization-aligned NPCs | Each other | Monsters, raiders, undead and demons |
 | `isekaiexpansion:side/raider` | Pillagers, vindicators, evokers, illusioners, ravagers, witches, vexes and the illagers of Illager Invasion and Takes a Pillage | Raiders only | Civilization and undead; hunts dragons |
 | `isekaiexpansion:side/undead` | Members of `#isekaiexpansion:undead`; the bundled tag is empty and data packs supply members | Undead only | Civilization and raiders |
 | `isekaiexpansion:side/piglin` | Piglins and piglin brutes | Piglins only | Civilization |
 | `isekaiexpansion:side/draconian_swarm` | The Saints Dragons latcher, whettled and winged | The swarm only | Civilization |
-| `isekaiexpansion:side/goblin` | Goblin Traders goblins | Each other | None |
+| `isekaiexpansion:side/goblin` | Goblin patrols and merchants from Goblin Traders | Fellow patrol members come to each other's defence | Civilization. Patrol goblins attack villagers, village guards and civilization-aligned NPCs on sight. |
 
-Raiders, undead, piglins and the swarm also carry `isekaiexpansion:side/monster`, which is how civilization knows to fight them. That side is neutral to itself: common monsters do not stand together, so a zombie never avenges a pillager or a creeper, and monsters that hit each other by accident may fight. Every other hostile mob counts as a monster for targeting only and has no community to rally. Third-party members apply only when their mod is installed.
+Raiders, undead, piglins, goblins and the swarm also carry `isekaiexpansion:side/monster`, which is how civilization knows to fight them. That side is neutral to itself: common monsters do not stand together, so a zombie never avenges a pillager or a creeper, and monsters that hit each other by accident may fight. Every other hostile mob counts as a monster for targeting only and has no community to rally. Third-party members apply only when their mod is installed.
 
 | Bundled relation | Who | Effect |
 | --- | --- | --- |

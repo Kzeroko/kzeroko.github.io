@@ -27,6 +27,8 @@ Entity data trackers synchronise owner UUID and bond kind. The current entity sa
 
 `AllegianceContractLedger` stores dormant entity snapshots in world persistence. Items carry a claim UUID, not a snapshot. Capture releases follower ownership, removes passengers and leash data from the snapshot and removes the live NPC. Redemption preserves its UUID, checks all loaded dimensions for a collision, validates a safe position and the eligible entity, then consumes the claim only after spawning succeeds. This is server-tick ordering, not an atomic disk transaction across chunk, player and persistent-state saves.
 
+A prepaid adventurer keeps an employment term across follower sessions. While the term is active the employer can give follower orders, and the NPC declines new allegiance bindings and contract-scroll storage. [Town runtime](/en/dev/npc/)
+
 | Item field | Type | Default | Contract |
 | --- | --- | --- | --- |
 | `Claim` | `UUID` | absent | One-use ledger lookup; consumed or unknown claim rejects redemption |

@@ -3,7 +3,7 @@ title: "NPC 基础"
 description: "市民与具名同伴共用的实体分层、可保存状态、物品栏与生命周期。"
 category: systems
 order: 60
-updated: 2026-11-13
+updated: 2026-11-19
 ---
 
 NPC 行为以 `entity.BaseNpcEntity` 为基础，通过角色子类与 `internal.ai` 管理器组合。这些属于项目实现及扩展类型，并非公开 NPC 门面。城市与复活集成应使用各自的公开门面。
@@ -88,10 +88,10 @@ NPC 行为以 `entity.BaseNpcEntity` 为基础，通过角色子类与 `internal
 | `HomeAnchor.X` | `int` | 0 | 方块 X 坐标。 |
 | `HomeAnchor.Y` | `int` | 0 | 方块 Y 坐标。 |
 | `HomeAnchor.Z` | `int` | 0 | 方块 Z 坐标。 |
-| `NpcCityBinding` | `compound` | 缺失 | 紧凑住所及可选职责路线引用；格式错误则为 null。 |
-| `NpcCityBinding.City` | `string` | 必需 | 城市 ID。 |
-| `NpcCityBinding.Residence` | `string` | 必需 | 经过校验的本地住所 ID。 |
-| `NpcCityBinding.Route` | `string` | 缺失 | 可选的本地路线 ID，需通过校验。 |
+| `NpcSettlementBinding` | `compound` | 缺失 | 紧凑住所及可选职责路线引用；格式错误则为 null。 |
+| `NpcSettlementBinding.Settlement` | `string` | 必需 | 聚落 ID。 |
+| `NpcSettlementBinding.Residence` | `string` | 必需 | 经过校验的本地住所 ID。 |
+| `NpcSettlementBinding.Route` | `string` | 缺失 | 可选的本地路线 ID，需通过校验。 |
 | `NpcInventory` | `list<compound>` | 空 | 非空 Minecraft ItemStack compound 的稀疏列表。 |
 | `NpcInventory[].Slot` | `int` | 列表序号 | 物理槽位数字索引；目的槽位无效时尝试重新存放。 |
 | `NpcFlying` | `boolean` | false | 保存的飞行标志；运行时仍受 setter 与移动逻辑约束。 |
@@ -116,6 +116,23 @@ NPC 行为以 `entity.BaseNpcEntity` 为基础，通过角色子类与 `internal
 收纳了已分配随从的契约卷轴由原持有人释放。服务器核对信赖条件和队伍容量，在持有人的当前会话中为新实体 UUID 预留名额。生成失败会释放名额，卷轴仍保留该 NPC。
 
 死亡在原版死亡处理前记录墓地。记录成功后，墓地保留自定义物品栏并阻止普通掉落，避免复活时复制物品。未记录墓地的默认死亡仅掉落自定义物品栏；除非子类修改 `dropInventoryOnly`，否则不掉落装备。死亡处理后立即清除队伍成员。复活清除临时战斗与跟随状态，恢复非跟随行为，之后才能重新加入跟随。
+
+### 布置城镇街区
+
+在已登记的聚落内放置开发方块，同一街区填写相同的 `District`。创造模式管理员可使用隐形方块的编辑器。居民锚点的 `Settlement`、`CreateSettlementRadius` 和 `CreateSettlementKind` 可建立聚落。人口档案通过 `settlement_kinds` 选择城市、城镇或两者。澄晶镇目前只生成建筑。
+
+| 方块 | 布置方式 |
+| --- | --- |
+| `town_population_anchor` | 每个街区放置一个锚点，选择人口 `Profile`，也可用 `Route` 指定街道路线。 |
+| `town_activity_anchor` | 给场所指定独立的 `Name`、逗号分隔的 `Tags`、容量 `Capacity` 和可选的角色限制 `Roles`。招募地点须同时具备作息所指的目的地标签和 `hire`。在方块正面留出足够站位。 |
+| `town_route_node` | 同一条街道的节点共用 `Name`，以互不重复的 `Order` 排序。开启 `Loop` 可连接首尾。 |
+| `town_event_relay` | 将 `Name` 设为目的地标签。红石信号上升沿或 `/townnpc pulse <pos>` 可召集街区成员前往该地，持续 `Duration` 刻，再次触发受 `Cooldown` 限制。 |
+
+服务端的 `town_npcs/populations`、`roles`、`routines` 和 `hire_terms` 分别定义人口名额、角色层级、作息时段及雇佣条款。名册保存每个人的持久标识，街区无人时可收存完整实体。公共活动点遵守结构空间边界。交谈、战斗和外部控制优先于街区移动。招募冒险者时，服务器检查城市声望、费用和随从队伍余量，通过后才扣费。默认雇期为 24,000 刻，费用为 8 颗绿宝石。
+
+作息的 `stagger_ticks` 按个人标识错开上下班时间。每个时段可指定雨天目的地 `rain_place`、雨天活动 `rain_activity`，以及 `work`、`inspect`、`social`、`welcome` 等到场动作。角色可在 `equipment` 中配置 `main_hand` 和 `off_hand` 物品。玩家下线后，预付雇期仍按服务器时间计算。重新遇见同一名冒险者，在指令菜单选择跟随即可恢复同行。原地待命会保留雇期，自由行动则结束雇佣。
+
+`/townnpc status` 显示街区和名册人数、已加载实体、延迟生成次数及当前预算。各世界每刻共享 32 次决策、4 次城镇寻路启动和 2 次实体生成尝试。环境 NPC 上限为 96，每个街区还受其人口配置的容量限制。 执行 `/townnpc profile` 可采样连续 100 个服务器刻的调度耗时。`SettlementNPCAPI.presence` 可查询个人标识、街区及已实际到达的活动点，`SettlementNPCAPI.pulse` 可触发已加载的中继方块，并遵守其冷却时间。
 
 ## 约定
 
@@ -146,7 +163,7 @@ static <T extends BaseNpcEntity> Optional<T> spawnResident(
 
 builder 使用方块底面中心位置，默认生成原因为 EVENT，默认在 16 格内找床。只选择球形距离内、未占用的床头，并应用可选谓词；不预订床，也不证明道路可达。负半径限制为 0。手动住所跳过搜索，`withoutHome` 关闭住所分配。两个模式 setter 都拒绝 FOLLOW。
 
-顺序为创建 → 定位 → 初始化 → configure 回调 → 住所 → 城市／模式 → 加入世界 → afterSpawn 回调。多个回调按注册顺序组合。创建结果为空或加入失败返回 Optional.empty；加入失败会丢弃创建的实体，并跳过 afterSpawn。回调异常向外传播。依赖实体已成功加入世界的工作放在 `afterSpawn`。
+生成器先创建并定位实体，执行 `beforeInitialize`，再初始化、应用配置回调并设置住所和移动模式。启用 `requireClearance()` 时，在加入世界前按最终体型检查碰撞箱。实体成功加入世界后才执行 `afterSpawn`。同类回调按注册顺序执行，异常向外传播。未能加入的实体会被丢弃，返回结果为空。
 
 编写的 NPC 默认以 `SpawnReason.EVENT` 部署，因此庭院及 landmark 保护允许这些由系统管理的人物进入世界。调用方仍可通过 `spawnReason(...)` 明确指定来源；若指定 `STRUCTURE` 等非托管来源，该次生成仍受自然生成禁令约束。唯一 NPC 与公会接待员锚点共用此默认值。加入世界被拒绝时，新锚点仍保持未部署，原因修正后由已有的错峰 40 tick 检查重试。
 

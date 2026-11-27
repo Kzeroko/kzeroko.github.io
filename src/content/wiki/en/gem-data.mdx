@@ -3,7 +3,7 @@ title: "Gem data"
 description: "Define gem rolls, sockets, difficulty scaling, curses and consumables with their validation and reload rules."
 category: data
 order: 60
-updated: 2026-10-31
+updated: 2026-11-22
 ---
 
 Gem resources control which bonuses can be rolled and where they fit. The server loads all gem families as one snapshot: an invalid resource keeps the previous snapshot active.
@@ -59,11 +59,11 @@ Use actual JSON numbers and booleans. Missing required fields or numeric convers
 | `random_roll_count[].weight` | `integer` | `0` | Non-negative; zero entries are removed. |
 | `random_requirement_roll` | `object` | `{}` | Controls whether a random gem receives an equipment restriction. |
 | `random_requirement_roll.base_chance` | `number` | `0.42` | Finite probability 0–1; used outside a difficulty context and for missing difficulty overrides. |
-| `random_requirement_roll.dungeon_difficulty_chances` | `object` | `{}` | Difficulty-to-probability map, finite 0–1. Keys: common, uncommon, rare, epic, legendary, unique. |
+| `random_requirement_roll.rarity_chances` | `object` | `{}` | Loot rarity maps to a probability from 0 to 1. The six keys are common, uncommon, rare, epic, legendary, unique. |
 | `random_requirement_pool` | `array<object>` | `[]` | Restriction candidates. Empty means no restriction can be rolled. |
 | `random_requirement_pool[].id` | `identifier` | required | Unique restriction ID; stored on the gem and used for its translation key. |
 | `random_requirement_pool[].weight` | `integer` | `1` | Non-negative default weight. At least this or a difficulty override must be positive. |
-| `random_requirement_pool[].dungeon_difficulty_weights` | `object` | `{}` | Same difficulty keys; exact non-negative integer weights override the default. |
+| `random_requirement_pool[].rarity_weights` | `object` | `{}` | Uses the same loot rarity keys. Exact non-negative integer weights override the default. |
 | `random_requirement_pool[].match` | `object` | required | At least one constraint is required; all populated groups must match. |
 | `random_requirement_pool[].match.items` | `array<item id>` | `[]` | Any listed item; IDs are syntax-checked, not required to exist in the item registry. |
 | `random_requirement_pool[].match.all_tags` | `array<tag id>` | `[]` | Every listed item tag must match; leading # is accepted but not required. |
@@ -97,7 +97,7 @@ Use actual JSON numbers and booleans. Missing required fields or numeric convers
 | `operations[].min` | `number` | required | Finite minimum rolled value. |
 | `operations[].max` | `number` | required | Finite maximum, at least min. |
 | `operations[].format` | `object` | `{decimals:2}` | Rounding format below; an integer shorthand is also accepted. |
-| `operations[].difficulty_scaling` | `object` | `{}` | Optional multiplier formulas described below; a formula string is also accepted. |
+| `operations[].level_scaling` | `object` | absent | Optional bounded multiplier object described below. |
 | `id` | `identifier` | required | Fixed, element, skill, curse and consumable definitions: unique within that definition family. |
 | `item` | `item id` | required | Fixed, element, skill and consumable definitions: registered item; unique within that family. A fixed/element/skill item cannot belong to another of those gem families. |
 | `modifiers` | `array<object>` | required | Fixed definition: nonempty modifier list. |
@@ -106,21 +106,16 @@ Use actual JSON numbers and booleans. Missing required fields or numeric convers
 | `modifiers[].operations[].name` | `enum(ADDITION, MULTIPLY_BASE, MULTIPLY_TOTAL)` | required | Same operation names as random rolls. |
 | `modifiers[].operations[].value` | `number` | required | Finite fixed value, rounded by format. |
 | `modifiers[].operations[].format` | `object` | `{decimals:2}` | Same rounding format. |
-| `modifiers[].operations[].difficulty_scaling` | `object` | `{}` | Same difficulty scaling format. |
+| `modifiers[].operations[].level_scaling` | `object` | absent | Uses the same bounded multiplier object. |
 
 ### Value formatting and difficulty scaling
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `format.decimals` | `integer` | `2` | 0–6 decimal places; values are rounded, not merely displayed with fewer digits. |
-| `difficulty_scaling.formula` | `string` | `absent` | Fallback multiplier formula. |
-| `difficulty_scaling.default` | `string` | `absent` | Overrides formula as the fallback. |
-| `difficulty_scaling.formulas` | `object` | `{}` | Map of band names to formula strings; overrides earlier fallback keys. |
-| `difficulty_scaling.<band>` | `string` | `absent` | Top-level formula keys override formulas. Runtime bands: common, default, dangerous, mythic. |
-| `difficulty_scaling.min_multiplier` | `number` | `0` | Finite non-negative lower bound; min is an alias. |
-| `difficulty_scaling.min` | `number` | `0` | Used only when min_multiplier is absent. |
-| `difficulty_scaling.max_multiplier` | `number` | `1.7976931348623157E308` | Finite upper bound, at least the lower bound; max is an alias. |
-| `difficulty_scaling.max` | `number` | `1.7976931348623157E308` | Used only when max_multiplier is absent. |
+| `level_scaling.formula` | `string` | required | An exp4j expression of up to 512 characters. |
+| `level_scaling.min_multiplier` | `number` | required | Finite minimum multiplier, at least 0. |
+| `level_scaling.max_multiplier` | `number` | required | Finite maximum up to 100, at least the minimum. |
 
 ### Element and skill gems
 
@@ -210,16 +205,7 @@ Use actual JSON numbers and booleans. Missing required fields or numeric convers
 
 Weapon restrictions accept `none`, `sword`, `rapier`, `greatsword`, `glaive`, `dagger`, `lance`, `scythe`, `axe`, `halberd`, `spear`, `mace`, `hammer`, `wand`, `staff`, `katana`, `chakram`, `gauntlet`, `boomerang`, `bow`, `crossbow`, `gun`, `magigun`. Matching ignores case and surrounding whitespace. Unknown names reject the reload.
 
-Formulas produce a multiplier, then the operation's rounding format applies to `base × multiplier`. Variables `areaLv` and `level` both hold area level; `base` and `value` both hold the unscaled attribute value. Formula bands differ from the requirement-map keys:
-
-| Dungeon difficulty | Formula band |
-| --- | --- |
-| `common`, `uncommon` | `common` |
-| `rare`, `epic` | `default` |
-| `legendary` | `dangerous` |
-| `unique` | `mythic` |
-
-A missing band falls back to `default`. Missing formulas, non-finite results and evaluation errors use multiplier 1; evaluation errors log at use, not reload. The bundled exp4j dependency evaluates formulas. Formula keys and expressions cross the network with limits of 64 and 512 characters respectively; stay within those limits even though loading does not enforce them. Scaling applies to random and fixed attributes, not element or skill gems.
+Clamp the formula result to the configured bounds, multiply the saved unscaled `base` by that multiplier, then round using the operation format. `level` is the encounter level and `rarity` is the loot tier from 0 (common) to 5 (unique). Undefined results use multiplier 1. Random and fixed attributes accept this object. The `isekaiexpansion:level_gem` loot function samples the server loot origin. Its optional `rarity` field defaults to common. A loot chest preserves an explicitly rolled tier and records the level at the chest itself.
 
 ### Consumable actions
 
@@ -265,8 +251,8 @@ Save this as `data/example/gem_attributes/random_roll/attack_damage.json` after 
       "format": {
         "decimals": 2
       },
-      "difficulty_scaling": {
-        "formula": "1 + areaLv * 0.02",
+      "level_scaling": {
+        "formula": "1 + (level - 1) * 0.01",
         "min_multiplier": 1,
         "max_multiplier": 2
       }

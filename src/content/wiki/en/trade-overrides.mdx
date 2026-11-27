@@ -3,7 +3,7 @@ title: "Trade overrides"
 description: "Profession catalogues, offer selection, stacks and transactional reload validation."
 category: data
 order: 20
-updated: 2026-11-13
+updated: 2026-11-26
 ---
 
 A trade override owns a merchant profession's complete catalogue. Every tier contributes its selected stock on the first visit. The same definition can serve villagers and NPCs; personal Trade Rapport controls courtesies separately.
@@ -177,6 +177,10 @@ REI previews read the bundled catalogue, not the server's reloaded overrides. Th
 The bundled catalogue generator and validator exclude Donner, Schlag, bounty contracts and bounty boards, as well as developer tools, test items, internal icons and world-authoring anchors or structure blocks. These items must not become shop stock. The checks cover costs and results, every item-array candidate and NPC catalogues. Creative, debug, placeholder and testing tokens are excluded in every mod namespace, as are spawn eggs and internal projectile items. Both sides of a trade also check the item tag `#isekaiexpansion:trade_blacklist`. It covers the Ego Arrow, Mythic Metals Froge and SaintsDragons weapons, armour and tools, including the dragon brush. Ordinary dragon meals and collectible eggs remain eligible. The Icarus, Icarus Rewinged and MCDE namespaces are excluded from trade. Registry-dump membership alone does not make an item eligible for trade.
 
 Command blocks, command-block minecarts and all music discs are forbidden in costs and results. Runtime availability, construction and REI previews reject the entire stack definition if any item-array candidate is forbidden. The check covers command-block and music-disc IDs, registered music-disc items and the music-disc item tag. The generator and validator also exclude all IsekaiExpansion `disc_*` items; music discs have no collector-turn-in exception.
+
+The bundled generator reserves items listed under `guild_loot` for the receptionist. The catalogue validator checks merchant costs and results against those appraisal files. See [Bounty Data](/en/wiki/bounty-data/).
+
+The tier 2 `sell_return_crystal` offer at `villagersplus:occultist` guarantees one `isekaiexpansion:return_crystal` per restock for a base price of 1200 bronze. It is available on the first visit. See [Dungeon data](/en/wiki/dungeon-data/).
 
 ## Related
 

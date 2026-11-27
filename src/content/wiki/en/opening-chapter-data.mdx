@@ -3,7 +3,7 @@ title: "Opening chapter data"
 description: "Bind the garden's personal introduction to its reviewed structure, scenes, dialogue routes and quests."
 category: data
 order: 94
-updated: 2026-11-13
+updated: 2026-11-22
 ---
 
 The opening descriptor binds one complete chapter. It does not execute arbitrary actions or create another chapter system. Coordinates refer to the garden's shared local frame.
@@ -168,7 +168,7 @@ Every scene, dialogue and quest ID must explicitly include its namespace and use
 
 ### Destination guidance
 
-After awakening, the admitted party follows reveal, selene and construction in order. The construction marker remains through body creation and the supply conversation. The portal marker appears only after the ritual is complete and a usable entrance exists. Returning parties receive it when their entrance is available. Waiting parties receive no destination from another party's session.
+After awakening, the admitted party follows reveal, selene and construction in order. The construction marker remains through body creation and the supply conversation. The portal marker appears only after the ritual is complete and a usable entrance exists. Returning parties receive it when their entrance is available. Each party and solo player sees the destination for their own session.
 
 The distance label measures from your player to the destination and displays rounded metres as `X m`; one block is one metre. Portal guidance stands 2 blocks in front of the live entrance along its facing direction, at the same elevation. Only the marker and text can appear through walls within `through_wall_distance`. Beyond that range, a visual-shape raycast decides visibility and ignores fluids. The light beam remains occluded by world depth and has no ground sigil. Screens, cinematics, a hidden HUD, debug display, death, creative mode and spectator mode hide guidance.
 
@@ -188,7 +188,7 @@ Dialogue routes use their terminal keys as decisions. Changing a line does not c
 | `body_invitation`, `creation_resume` | end_ready; only this player's creation is allowed at the circle; end_wait remembers the invitation |
 | `body_invitation_team` | end; explains creation to the party and opens separate personal decisions |
 | `creation_choice` | end_ready allows only this player's creation at the circle; end_wait postpones it |
-| `first_steps`, `first_steps_team` | `end_receive` acknowledges the offer. Each character receives the kit independently after creation. |
+| `first_steps`, `first_steps_team` | `end_receive` accepts the offer. Each character must finish creation and accept before receiving their own kit. |
 | `departure`, `departure_team`, `return_request` | end_open; return_request acquires a new return session after departure |
 | `portal_ready`, `portal_ready_team`, `supplies_delayed`, `portal_delayed`, `construction_wait`, `team_creation_wait`, `return_preparing`, `return_ready` | None; information or retry dialogue |
 

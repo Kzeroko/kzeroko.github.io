@@ -3,7 +3,7 @@ title: "Persistent state storage"
 description: "Versioned save paths, world scope, key validation and the shared persistence helper."
 category: systems
 order: 130
-updated: 2026-10-25
+updated: 2026-11-25
 ---
 
 Most project world-save records use the internal `IsekaiPersistData` helper and a versioned filename below `data/isekaiexpansion/`. The selected persistent-state manager determines world scope; a version in the filename does not itself migrate old data.
@@ -23,7 +23,7 @@ Paths below are relative to the selected manager's data directory. Records are l
 | Scope | Relative file | Owner |
 | --- | --- | --- |
 | Server | `isekaiexpansion/blacksmith/commissions_v1.dat` | Forge commissions |
-| Server | `isekaiexpansion/dungeon/runtime_v2.dat` | Dungeon sessions, entrance allocations and participant progress |
+| Server | `isekaiexpansion/dungeon/runtime_v10.dat` | Dungeon sessions, entrance allocations and participant progress |
 | Server | `isekaiexpansion/faction/reputation_v1.dat` | Player reputation |
 | Server | `isekaiexpansion/faction/relations_v1.dat` | Faction relation overrides |
 | Server | `isekaiexpansion/humanoid/paint_v1.dat` | Shared humanoid paint |
@@ -34,7 +34,7 @@ Paths below are relative to the selected manager's data directory. Records are l
 | Server | `isekaiexpansion/quest/shards/state_00_v2.dat` through `state_3f_v2.dat` | 64 quest profile shards |
 | Server | `isekaiexpansion/scene/trigger_memory_v3.dat` | Persistent scene-trigger replay memory |
 | Server | `isekaiexpansion/taming/companions_v1.dat` | Global tame reservations and pending owner death notices |
-| Selected world | `isekaiexpansion/city/cities_v1.dat` | Cities and their substructures |
+| Selected world | `isekaiexpansion/settlement/settlements_v1.dat` | Settlements and their substructures |
 | Selected world | `isekaiexpansion/structure/limited_structures_v1.dat` | Structure placement limits |
 | Selected world | `isekaiexpansion/structure/spaces_v2.dat` | Housing spaces and membership |
 
@@ -44,7 +44,7 @@ Faction and scene state also expose manager overloads; calling those directly ca
 
 Use `api.taming.TamedCompanionsAPI` to read `limit(player)` and `occupied(player)` or to reserve and release ownership. Ownership mutations run on the server thread; a rejected `reserve(entity, owner)` must cancel the assignment. The facade supports `TameableEntity` and `AbstractHorseEntity` families.
 
-`internal.taming.TamedCompanionLedger` uses the overworld helper record. It indexes entity UUID → owner UUID and owner UUID → occupied entities. `TamedCompanionsComponent` is an owner-only synchronised projection; it does not decide whether a slot is available. Reservations are checked and changed on the server thread before ownership changes. Repeating the same assignment consumes no extra slot.
+`internal.taming.TamedCompanionLedger` uses the overworld helper record. It indexes entity UUID → owner UUID and owner UUID → occupied entities. `RetinueComponent` is an owner-only synchronised projection; it does not decide whether a slot is available. Reservations are checked and changed on the server thread before ownership changes. Repeating the same assignment consumes no extra slot.
 
 Death removes the live reservation and queues a named grave notice. An online owner receives a component refresh and the notice immediately. An offline owner's queue survives saving; login refreshes the projection from the ledger, sends the notices and clears their grave entries. Unloading a live entity or moving it between dimensions leaves its reservation intact. Explicit discard or release removes it. A dead entity loaded from a save cannot restore a live reservation.
 
@@ -57,7 +57,7 @@ Death removes the live reservation and queues a named grave notice. An online ow
 | `Graves[].Entity` | `array<integer>` | required | Dead entity UUID encoded as 4 integers. |
 | `Graves[].Owner` | `array<integer>` | required | Recipient UUID encoded as 4 integers. |
 | `Graves[].Name` | `string` | empty text | JSON-serialized Minecraft text. A decoded null becomes empty text; malformed text is not migrated. |
-| `Occupied` | `integer` | `0` | Player component count, clamped to at least 0 when read and reconciled from the ledger on login. |
+| `TAMED` | `integer` | `0` | Player component count, clamped to at least 0 when read and reconciled from the ledger on login. |
 
 ### World-tree exception
 

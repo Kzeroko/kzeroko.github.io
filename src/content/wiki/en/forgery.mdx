@@ -3,12 +3,12 @@ title: "Forgery"
 description: "Shape hot components, finish their material and assemble equipment while retaining smithing-stone upgrades and scrapping."
 category: crafting
 order: 10
-updated: 2026-11-16
+updated: 2026-11-27
 ---
 
 Forge individual components from their material, then assemble equipment on the Forgery Anvil. Work stays in the world or in its portable workpiece: cuts, heat and defects remain when you change stations.
 
-The weaponsmith stocks the crucible forge, anvil, quench trough, honing wheel, tongs and hammer. The leatherworker stocks the tanning stations and finishing tools. In KTM2, workstation construction uses Hearthfire nails, trestles and sawn timbers. Finish the opening woodworking lesson to reach The First Billet.
+The weaponsmith stocks the kiln, crucible forge, anvil, quench trough, honing wheel, tongs and hammer. The leatherworker stocks the tanning stations and finishing tools. In KTM2, the later workstations use Hearthfire nails, trestles and sawn timbers. Finish the opening woodworking lesson to reach The First Billet.
 
 ## Workmanship and material loss
 
@@ -19,6 +19,48 @@ The weaponsmith stocks the crucible forge, anvil, quench trough, honing wheel, t
 | Clean honing pass | +0.025 quality on hardenable materials or +0.05 on direct-honed materials, up to 4 passes. |
 | Process defect | −0.15 quality; 3 defects ruin the workpiece. |
 | Completed assembly | Component-count-weighted quality; unmarked materials contribute 0.8. |
+
+## Smelt the first ingots
+
+In KTM2, picking up a Conquest Small Kiln unlocks the **Treadle Smelting Kiln** recipe. Assemble it on a crafting table.
+
+| Row | Left | Centre | Right |
+| --- | --- | --- | --- |
+| Top | Iron Plate | Small Iron Plate | Iron Plate |
+| Middle | Bellows | Small Kiln | Bricks |
+| Bottom | Trestle | Polished Deepslate Slab | Empty |
+
+The armorer stocks both sizes of Antique Legacy plate. The mason sells the Small Kiln, Bricks and Polished Deepslate Slab. Get the Bellows from the engineer and the Trestle from the carpenter. You can also make the Trestle in the opening woodworking lesson.
+
+Leave the space above the hearth clear, with room beside it for the bellows and in front for the low casting bed.
+
+1. Feed the upper mouth one piece at a time. Each of its four positions holds one item. For plain ingots, use raw ore. For alloys, load the refined ingredients in the table below in any order. While cold, an empty hand takes back the last ingredient and any identical pieces loaded consecutively with it.
+2. Use one coal or charcoal on the lower hearth once the charge makes a complete recipe. An incomplete mix stays cold and leaves the fuel in your hand. Stand next to the side treadle and use it empty-handed to start the bellows. Watch the leather expand. When the brass marks meet and the stop clicks, press again. Each 40-tick (2-second) turn accepts one attempt. A dull knock means the next turn is yours to try. Sneak-use the treadle or step away to let another smith take over.
+3. One raw iron needs 3 full strokes. Add one stroke per extra piece, so 4 raw iron need 6 strokes and still cost one fuel. Copper and gold start at 2 strokes. The ore sinks as the pool brightens. A resonant note and a lifted tap handle signal that the whole charge is ready.
+4. Use the lower hearth empty-handed to pour. Follow the stream into the clay cup. It runs down the channel and fills one recessed mould per output ingot over 20 ticks (1 second). The edges darken first. After 60 ticks (3 seconds) of cooling, a quiet hiss signals that the bars are ready.
+5. Use the wooden grip beside the casting bed with an empty hand. The pins raise the bars over half a second. Stand at the bed and use the face of the ingot you want. It gives a short metallic pop and lifts into your main hand. You can keep taking matching ingots into the same stack. If you walk away or change to an incompatible item during the reach, the bar settles back into its mould. Take them to the Crucible Forge to choose a part.
+
+The kiln also takes Mythic Metals raw ores and Antique Legacy raw tin when those mods are installed. Each raw piece gives one ingot. Breaking any section before tapping returns the original ingredients. After tapping, it returns the remaining cast bars.
+
+## Fire an alloy
+
+Use ingots for metals unless the table specifies raw ore or a stone. Either mod’s tin ingot works for bronze. Metallurgium and Celestium each start with a bar from a previous firing.
+
+| Alloy | Charge for one recipe | Bars | Bellows strokes |
+| --- | --- | --- | --- |
+| Bronze | 2 copper + 1 tin | 3 | 4 |
+| Steel | Iron + manganese | 1 | 4 |
+| Durasteel | Quadrillum + manganese | 2 | 5 |
+| Star Platinum | Starrite + platinum | 1 | 5 |
+| Hallowed | Adamantite + mythril + orichalcum | 1 | 6 |
+| Metallurgium | Hallowed + palladium + Unobtainium | 1 | 7 |
+| Celestium | Star Platinum + kyber + carmot + Unobtainium | 1 | 8 |
+| Hydrargym (Mythic Metals Decorations) | Silver + mythril | 2 | 5 |
+| Starshine Alloy | Nightshade Alloy Ingot + mythril ingot + raw Stormyx, then Starshine Stone + Starshine Crystal + Magi Crystal Stone | 1 | 6 then 4 |
+
+Two complete two-piece charges fit together. For steel, 2 iron and 2 manganese produce 2 bars in 6 strokes on one fuel. A spare piece that does not complete a second charge must come out before firing.
+
+Starshine takes one fuel for both charges. When the first charge melts, a low pop sounds at the mouth. The tap stays down. Bright seams move across the pool inside a violet rim, visible even in a dark workshop. Add the stones at the mouth in any order. Their impact sends a ripple across the surface, and the rim turns pale as you work the bellows. Pour when the handle rises and the bell sounds. In the mould, the edges go dark before the centre.
 
 ## Heat and shape the parts
 
@@ -53,7 +95,7 @@ Reveal and bind the required blueprint, then insert the current assembly stage's
 
 Two smiths can share the hammer work. Changing the current stage’s materials clears that stage’s unfinished strikes. Once the stage has enough work, further blows cannot change its originality. If two players open the same crucible pattern book, the first accepted choice stands. Reopen the book to choose again.
 
-Finished parts and assembled equipment show a workmanship grade and score out of 100. An original blacksmith with Blacksmith Craftsmanship rolls an affix using the quantity-weighted quality of the components. With all three bundled tiers eligible at mastery 1, a score of 80 gives a 10% chance of Unique. A score of 100 gives about 28%. Gem Atelier imprints and rerolls also read the finished item’s score. See [equipment affix data](/en/wiki/equipment-affixes/) for pack tuning.
+Finished parts and assembled equipment show a workmanship grade and score out of 100. The original smith rolls an affix using the quantity-weighted quality of the components; equipment whose hammer work several smiths shared rolls none. Ordinary smiths roll the forge tier: Common, Uncommon or Rare. With all three tiers eligible at mastery 1, a score of 80 gives an 18% chance of Rare and a score of 100 gives about 34%. Blacksmith Craftsmanship rolls Epic, Legendary or Unique instead. With those three tiers eligible, a score of 80 gives a 10% chance of Unique and a score of 100 gives about 28%. Gem Atelier imprints and rerolls also read the finished item’s score. See [equipment affix data](/en/wiki/equipment-affixes/) for pack tuning.
 
 Materials used on the top face insert 1 at a time; side use inserts the fitting stack. Empty-hand or hammer use removes the last material, with top use taking 1 and side use taking the stack. Sneak-use can recover an unused blueprint or review an advanced plan when its material slots are empty.
 

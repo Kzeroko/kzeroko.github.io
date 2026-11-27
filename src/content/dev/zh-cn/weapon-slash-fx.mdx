@@ -94,6 +94,7 @@ updated: 2026-11-15
 | `anchors.mode` | `enum(auto, model_space)` | auto | 未知字符串回退到 auto；自动模式在可用时使用手部原点与探测出的可见尖端。 |
 | `anchors.root_inset` | `number` | 0 | 限制为探测手部到尖端长度的 0–0.9，仅自动模式使用。 |
 | `anchors.tip_inset` | `number` | 0 | 限制为 0–0.9；端点至少为根部内缩 + 0.01，再限制到 0.01–1。 |
+| `anchors.tip_extension` | `number` | 0 | 限制为 0–0.65；把解析出的尖端沿根部到尖端方向再延长该比例。 |
 | `window` | `object` | {} | 归一化攻击进度采集窗口。 |
 | `window.use_upswing_start` | `boolean` | true | 使用同步的前摇进度，而不是编写的起点。 |
 | `window.start` | `number` | 0.35 | 限制为 0–1；仅在关闭前摇起点时使用。 |

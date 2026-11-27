@@ -3,11 +3,11 @@ title: "结构放置数据"
 description: "本模组地表结构的起点选址、可接受的地面、结构之间如何保持距离，以及地形如何为它们平整。"
 category: data
 order: 95
-updated: 2026-10-16
+updated: 2026-11-25
 tags: []
 ---
 
-世界之门遗迹、冒险者公会、复苏神殿和三座地下城入口由 `isekaiexpansion:ex_random_spread` 放置规则选址，由 `isekaiexpansion:surface` 结构类型建造。每个间距区域最多尝试 16 个候选区块才放弃，所以不接受水域或山地的结构会在本区域内另找位置，而不是整片区域都没有。遗迹、公会与神殿还会预留一块平整地基：地形生成时把建筑下方的地面整平，再向四周平缓过渡回原有地貌，使建筑落在平整地面上。
+世界之门遗迹、冒险者公会、复苏神殿和哀悼修道院由 `isekaiexpansion:ex_random_spread` 放置规则选址，由 `isekaiexpansion:surface` 结构类型建造。每个间距区域最多尝试 16 个候选区块才放弃，所以不接受水域或山地的结构会在本区域内另找位置，而不是整片区域都没有。遗迹、公会与神殿还会预留一块平整地基：地形生成时把建筑下方的地面整平，再向四周平缓过渡回原有地貌，使建筑落在平整地面上。
 
 ## 文件放在哪里
 
@@ -18,19 +18,21 @@ tags: []
 | `isekaiexpansion:world_portal_ruins` | `isekaiexpansion:world_portal_ruins` | 144 / 127 区块 | 32 区块 | 16 次，半径 28 | `ocean`、`river`、`lake`、`wetland`、`coast`、`mountain` | 村庄 7 区块，公会 8 区块，复苏神殿 24 区块，敌对据点 10 区块，敌对营地 6 区块 |
 | `isekaiexpansion:adventurers_guild_structure_set` | `isekaiexpansion:adventurers_guild` | 32 / 12 区块 | 19 区块 | 16 次，半径 48 | `ocean`、`river`、`lake`、`wetland`、`coast`、`mountain` | 村庄 7 区块，复苏神殿 24 区块，敌对据点 10 区块，敌对营地 6 区块 |
 | `isekaiexpansion:respawn_temple_structure_set` | `isekaiexpansion:respawn_temple` | 60 / 30 区块 | 31 区块 | 4 次 | `mountain` | 村庄 7 区块 |
-| `isekaiexpansion:dark_delves_entrance` | `isekaiexpansion:dark_delves_entrance` | 128 / 96 区块 | 50 区块 | 6 次，半径 24 | `ocean`、`river`、`lake`、`wetland`、`mountain` | 村庄 10 区块 |
-| `isekaiexpansion:sunken_sanctum_entrance` | `isekaiexpansion:sunken_sanctum_entrance` | 160 / 112 区块 | 75 区块 | 6 次，半径 24 | `ocean`、`river`、`lake`、`wetland`、`mountain` | 村庄 10 区块 |
-| `isekaiexpansion:verdant_temple_entrance` | `isekaiexpansion:verdant_temple_entrance` | 192 / 128 区块 | 112 区块 | 6 次，半径 24 | `ocean`、`river`、`lake`、`wetland`、`mountain` | 村庄 10 区块 |
+| `isekaiexpansion:mourning_abbey` | `isekaiexpansion:mourning_abbey` | 64 / 32 区块 | 32 区块 | 6 次，半径 32 | `ocean`, `river`, `lake`, `wetland`, `mountain` | 村庄 8 区块 |
 
 | 随模组提供的平整地基 | 平整核心 | 过渡带 | 过渡带最大坡度 | 核心最大起伏 | 高出水线 |
 | --- | --- | --- | --- | --- | --- |
 | `isekaiexpansion:world_portal_ruins` | 24 方块 | 16–64 方块 | 0.5 | 24 方块 | 至少 2 方块 |
 | `isekaiexpansion:adventurers_guild_structure_set` | 40 方块 | 16–96 方块 | 0.5 | 32 方块 | 至少 2 方块 |
-| `isekaiexpansion:respawn_temple_structure_set` | 36 方块 | 16–96 方块 | 0.5 | 32 方块 | 不要求；位于水下的地点保持原样 |
+| `isekaiexpansion:respawn_temple_structure_set` | 23 方块 | 16–96 方块 | 0.5 | 32 方块 | 水下地点保留原有地形高度 |
 
 世界之门遗迹的标称间距为2304格。127区块的隔离值保证起点中心至少相距2048格，重新选址和负坐标也遵守此下限；当前模板旋转后，锚点之间仍超过2000格。不适合的地形或避让规则可能使区域没有遗迹，因此这不是最大旅行距离。
 
-复苏神殿是唯一允许建在开阔水面上的内置结构。它的模板池运行 `isekaiexpansion:exterior_fluid_processor`，所以在水线那一层，海水会贴着墙体，而不是在墙外留下一圈干燥的空隙。
+复苏神殿可以建在开阔水面上。生成时，底层的地基标记会换成石材，穿过空气、水和植被向下铺设，直到接到实地。选址时会在距中心 23 方块处取样，允许的地表高差为 6 方块。
+
+在 FreeTerraForged 世界中，本模组及其他结构包的刚性地表模板会沿地基与周围地形衔接，过渡带最宽为 8 方块。模板外围的空气会保留边缘地表，地基围住的内部空间仍可挖空。
+
+开启结构避让后，其他结构包的地表建筑可以在同一位置分层生成。在配置的搜索范围内，如果建筑部件相交，则按结构 ID 和起始区块决定优先顺序。
 
 ## 最小示例
 
@@ -92,7 +94,7 @@ tags: []
 1. 位于出生点距离之内。
 2. 中心所在群系被该结构集中某个结构接受，因此不会在结构随后拒绝生成的地方许下起点。
 3. 地面通过 `site` 检查。
-4. 在 ReTerraForged 世界中，世界的结构规则接受该中心。否则 ReTerraForged 会在放置之后拒绝这个结构；其默认预设拒绝山地地形与河岸。
+4. 候选中心须通过所有生效的 FreeTerraForged 结构规则。内置预设使用各结构集自己的地形排除条件。数据包可另行添加规则。
 5. 与所有排斥目标保持距离。
 6. 设有 `earthwork` 时，地面能在其限制内整平。
 
@@ -104,7 +106,7 @@ tags: []
 | `placement.site.radius` | `integer` | `0` | 从候选区块中心到另外四个地面采样点（北、南、东、西）的方块距离，范围 `0–128`。为 `0` 时只采样中心。 |
 | `placement.site.avoid` | `array<enum>` | `[]` | 候选在任一采样点都不能站在其上的地形类别，取值见下表。空列表不做采样。 |
 
-| 地形类别 | ReTerraForged 世界 | 其他世界 |
+| 地形类别 | FreeTerraForged 世界 | 其他世界 |
 | --- | --- | --- |
 | `ocean` | 浅海或深海地形 | 群系属于 `#minecraft:is_ocean` 或 `#minecraft:is_deep_ocean` |
 | `river` | 河流地形 | 群系属于 `#minecraft:is_river` |
@@ -115,7 +117,7 @@ tags: []
 | `volcano` | 火山地形 | 不会匹配 |
 | `landform` | KTM2 地形区域塑造的地面，或世界树的地面 | 不会匹配 |
 
-ReTerraForged 直接判断地面本身，与覆盖在上面的群系无关：平原群系下面也可能是湖泊或海湾。在 ReTerraForged 世界中，群系检查读取中心地面高度处的群系；其他世界无法得知高度，因此在 Y 256 处采样群系，高于任何地表，这样返回的是地表群系，而不是下方的洞穴群系。结构规则只在中心检测；避开 `mountain` 还会检查外围四个采样点。
+FreeTerraForged 直接判断地面本身，与覆盖在上面的群系无关：平原群系下面也可能是湖泊或海湾。在 FreeTerraForged 世界中，群系检查读取中心地面高度处的群系；其他世界无法得知高度，因此在 Y 256 处采样群系，高于任何地表，这样返回的是地表群系，而不是下方的洞穴群系。结构规则只在中心检测；避开 `mountain` 还会检查外围四个采样点。
 
 ### 排斥
 
@@ -130,7 +132,7 @@ ReTerraForged 直接判断地面本身，与覆盖在上面的群系无关：平
 
 ### 平整地基
 
-平整地基是放置规则为每个起点预留的地面：以起点区块中心为圆心的平整核心，加上一圈让地面平缓回到原有高度的过渡带。地形生成在 ReTerraForged 自身的地形中、侵蚀运行之前塑造它，所以过渡带像周围土地一样受侵蚀、排水，而核心保持平整且不受侵蚀。最终密度为两者提供唯一确定的地表，ReTerraForged 的洞穴在原始地面与平整地面中较低者下方 8 格内逐渐消失。两块平整地基覆盖同一列时，由影响更强的一块塑造。
+平整地基是放置规则为每个起点预留的地面：以起点区块中心为圆心的平整核心，加上一圈让地面平缓回到原有高度的过渡带。地形生成在 FreeTerraForged 自身的地形中、侵蚀运行之前塑造它，所以过渡带像周围土地一样受侵蚀、排水，而核心保持平整且不受侵蚀。最终密度为两者提供唯一确定的地表，FreeTerraForged 的洞穴在原始地面与平整地面中较低者下方 8 格内逐渐消失。两块平整地基覆盖同一列时，由影响更强的一块塑造。
 
 候选被接受之前，先在原始地面上勘测：
 
@@ -149,7 +151,7 @@ ReTerraForged 直接判断地面本身，与覆盖在上面的群系无关：平
 | `placement.earthwork.max_relief` | `integer` | 无限制 | 核心下方原始地面的最大起伏，范围 `0–256` 方块。超出时拒绝该候选，区域改试下一个。 |
 | `placement.earthwork.min_above_water` | `integer` | 无 | 平整高度至少高出水线的方块数，范围 `0–64`。缺省时，平整高度位于水线及以下的地点保持原样。 |
 
-只有 KTM2 地形引擎会平整地面。其他 ReTerraForged 世界仍按这些限制勘测候选，但不平整任何地面；没有 ReTerraForged 地形的世界无法读取高度，候选直接接受且没有平整地基，仅由结构自身的选址勘测决定。结构的 `site.radius` 应位于平整地基的 `radius` 之内，这样它勘测的是已平整的核心，而不是过渡带。ReTerraForged 按高度判断哪些海岸地面属于沙滩，所以平整海岸地点可能改变那里的沙滩范围；群系不接受沙滩的结构应像公会一样避开 `coast`。
+只有 KTM2 地形引擎会平整地面。其他 FreeTerraForged 世界仍按这些限制勘测候选，但不平整任何地面；没有 FreeTerraForged 地形的世界无法读取高度，候选直接接受且没有平整地基，仅由结构自身的选址勘测决定。结构的 `site.radius` 应位于平整地基的 `radius` 之内，这样它勘测的是已平整的核心，而不是过渡带。FreeTerraForged 按高度判断哪些海岸地面属于沙滩，所以平整海岸地点可能改变那里的沙滩范围；群系不接受沙滩的结构应像公会一样避开 `coast`。
 
 ### 地表结构
 
@@ -194,7 +196,7 @@ ReTerraForged 直接判断地面本身，与覆盖在上面的群系无关：平
 | `site.max_height_variation` | `integer` | required | 最高与最低表面的最大高差，范围 `0–256` 方块。 |
 | `site.max_water_depth` | `integer` | 允许开阔水面 | 任一采样点可站立的最深水深，范围 `0–256` 方块；`0` 要求地面干燥。 |
 
-每一列的表面是该处最高的方块，水也算在内；水深是表面减去水下地面的高度。平整度按表面判断，因为结构就建在表面上。起点是放置规则所选区块的中心，也就是平整地基的圆心。无论结构如何旋转，都以这一列为中心：先摆放起始部件，再整体移动所有部件，使起始部件的占地中心落在这一列上。
+每一列的表面是该处最高的方块，水也算在内；水深是表面减去水下地面的高度。平整度按表面判断，因为结构就建在表面上。起点是放置规则所选区块的中心，也就是平整地基的圆心。无论结构如何旋转，都以这一列为中心：先摆放起始部件，再整体移动所有部件，使起始部件的占地中心落在这一列上。预留的开场遗迹以旋转后的传送门方块对齐该列。
 
 ### 外部流体处理器
 
@@ -269,8 +271,6 @@ ReTerraForged 直接判断地面本身，与覆盖在上面的群系无关：平
 | `#isekaiexpansion:overworld_hostile_strongholds` | 10 区块 | `minecraft:pillager_outposts`、`minecraft:woodland_mansions`、`takesapillage:pillager_structure`、`illagerinvasion:illager_fort`、`illagerinvasion:illusioner_tower`、`illagerinvasion:labyrinth`、`saintsdragons:igni_roost_set`、`saintsdragons:varasuchus_roost` |
 | `#isekaiexpansion:overworld_hostile_camps` | 6 区块 | `minecraft:swamp_huts`、`illagerinvasion:firecaller_hut`、`illagerinvasion:sorcerer_hut` |
 
-积雪候选位置上方必须没有方块遮挡。装饰性屋顶也算遮挡，初次生成时同样检查，因此有屋顶覆盖的公会地板不会再生成积雪。这条规则不会移除区块中已经保存的雪。
-
 ## 校验
 
 - **缺少必填键、数值超出范围或枚举值未知**：世界生成注册表加载失败，世界无法打开。Minecraft 会给出出错的文件与键名。
@@ -288,6 +288,6 @@ ReTerraForged 直接判断地面本身，与覆盖在上面的群系无关：平
 
 ## 相关页面
 
-- [地形](/zh-cn/wiki/terrain/)：选址地形类别所读取、平整地基所改造的 ReTerraForged 地形。
+- [地形](/zh-cn/wiki/terrain/)：选址地形类别所读取、平整地基所改造的 FreeTerraForged 地形。
 - [世界出生点](/zh-cn/wiki/world-spawn/)：原点附近的出生点如何选定。
-- [地下城数据](/zh-cn/wiki/dungeon-data/)：三座地下城入口通往的内容。
+- [地下城数据](/zh-cn/wiki/dungeon-data/) 介绍哀悼修道院通往的陵寝。

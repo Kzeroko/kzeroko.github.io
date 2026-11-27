@@ -3,7 +3,7 @@ title: "对话对象与界面"
 description: "Blabber 阻塞对象、可重复交易、可继承的对话界面、面板与资源包主题。"
 category: client
 order: 135
-updated: 2026-10-29
+updated: 2026-11-27
 ---
 
 对话对象让服务端交互暂时用目录、交易柜台或一组简短回答替代普通选项。客户端的整个对话界面是一个 ModernUI fragment，宿主通过继承来改造外观；目录与交易对象由可替换的面板呈现，外观则来自资源包主题。
@@ -12,7 +12,7 @@ updated: 2026-10-29
 
 服务端 API 属于 Blabber：`io.github.ladysnake.blabber.api.DialogueAPI`、`DialogueScreenObject`、`DialoguePanel` 与 `DialogueObjectResult`。客户端约定位于 `io.github.ladysnake.blabber.api.client`：门面 `DialogueClientAPI`、可继承的 `DialogueScreenFragment` 与 `DialogueObjectPanel` 及其工厂、不可变的 `DialogueFrame` 与 `DialogueObjectView`、共享的 `DialogueHistory`、`DialogueTheme` 和 `DialogueCurrency`。默认控件位于 `api.client.widget`。
 
-本仓库使用 Blabber `0.5.1-build43` 和 Isekai Core `0.4.0-build69`。下述依赖约定根据本地 Blabber 源码检核，没有与已编译 jar 做二进制一致性比较。客户端与服务端应使用匹配构建，因为数据包包含交互版本、对象 token 与数量。
+本仓库使用 Blabber `0.5.1-build44` 和 Isekai Core `0.4.0-build75`。下述依赖约定根据本地 Blabber 源码检核，没有与已编译 jar 做二进制一致性比较。客户端与服务端应使用匹配构建，因为数据包包含交互版本、对象 token 与数量。
 
 异界扩展在 `client.dialogue.IsekaiDialogueClient.init()` 中安装自己的界面：以 `IsekaiDialogueScreen` 作为 fragment，以金银铜币面额作为货币，为 `isekaiexpansion:catalogue` 对象类型注册 `MerchantTradePanel`，并加入诊断详情的文本过滤器和说话者名称解析器。这些都是内部客户端类，其他模组应使用 Blabber 门面。
 
@@ -198,7 +198,9 @@ DialogueClientAPI.registerPanel(new Identifier("example", "ledger"), ExampleLedg
 
 `DialogueCataloguePanel` 用分页代替滚动：一页放下空闲高度允许的行数。过滤标签、搜索，以及 `TRADE` 的全部、买入、卖出方向会缩小条目范围；`resultMoney` 为正即算卖出。服务条目位于工具栏。详情条显示所选条目的名称、所选数量的合计、附带数量的易物货品，并在数量达到上限时说明原因。子类可覆写 `columns()`、`drawCell`、`labelColor`、`subtitle()`、`confirmLabel`、`drawDetail`、`rowHeight`、`matches`、`quantified` 与 `maxQuantity`。
 
-异界扩展的 `MerchantTradePanel` 显示库存、单价和玩家已持有的数量，把操作按钮写作带数量的买入或卖出，并在标题旁显示商人等级与价格调整。`IsekaiDialogueScreen` 在左上角加入 NPC 关系卡（好感徽记与进度条、心情、个性、指令模式）和商人信誉卡，右上角显示钱袋。持有数量和钱袋在客户端线程采样。
+异界扩展的 `MerchantTradePanel` 显示库存、单价和玩家已持有的数量，把操作按钮写作带数量的买入或卖出，并在标题旁显示商人等级与价格调整。货品行和带物品的选项通过 `host.tooltips().bind(view, stack, lines)` 绑定展示用的物品栈和附加说明。界面绘制完后，Blabber 调用 Minecraft 的物品提示渲染器。指针停在原处时，物品组件和按键展开的说明也会更新。纯文字提示使用 `bind(view, lines)`。
+
+`IsekaiDialogueScreen` 在左上角显示 NPC 关系卡和商人信誉卡，右上角并排显示个人钱袋和带标题的小队金库，空间不足时上下排列。余额在客户端线程采样。金库同步包携带小队 ID 和以铜币计的余额，HUD 只显示与当前小队匹配的数值。
 
 ### 操作
 

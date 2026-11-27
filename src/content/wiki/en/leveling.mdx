@@ -3,7 +3,7 @@ title: "Levels and experience"
 description: "Player levels, equipment growth, adventurer promotion and NPC favour, with verified experience thresholds."
 category: core
 order: 30
-updated: 2026-10-25
+updated: 2026-11-27
 ---
 
 Player level, equipment level, adventurer rank and NPC favour are separate progression tracks. IsekaiCore owns their storage and curves; IsekaiExpansion connects them to the skill tree, equipment bonuses, quests and NPC interactions.
@@ -12,7 +12,7 @@ Player level, equipment level, adventurer rank and NPC favour are separate progr
 
 | Track | Range | Role |
 | --- | --- | --- |
-| Player level | 1–100 | Main-tree points and player-level requirements; active class powers can add level-scaled attributes. |
+| Player level | 1–100 | Health growth, main-tree points and player-level requirements. Active class powers add their own attributes. |
 | Equipment level | 1–100 | Per-item stat growth and socket level locks. |
 | Adventurer rank | 0–8 | Qualified promotion and authored rank conditions; stored separately from player experience. |
 | NPC favour | 0–11 | Per-player relationship gates; ordinary favour gains stop at 10, while an accepted proposal sets 11. |
@@ -21,7 +21,13 @@ The dependency facts here were checked in the local IsekaiCore source for the co
 
 ## Player experience and points
 
+Combat XP compares your level with the [encounter level](/en/wiki/encounter-difficulty/) of the defeated enemy. The level multiplier stays at 1 within 3 levels. Fighting above that range increases it and outlevelling an area reduces it. Party health bonuses do not inflate the XP calculation. Core’s level-based quest formula uses a 5-level full-reward window.
+
 Increasing player level adds the level difference as points to the [Wheel of Fate](/en/wiki/skill-tree/). Reverting a level resets that tree's unlocked skills and sets its automatic points to the new level minus 1. Resetting player level erases the main category's state.
+
+Every level above 1 adds **0.2 max HP**, **0.003 HP per second** of passive regeneration and **0.05 percentage points** of Heal Amplification for any class. At level 21 that adds up to 4 max HP, 0.06 HP per second and 1% more healing received. Losing levels removes the corresponding bonuses.
+
+Each level change shows a banner between the top readouts and the crosshair. Its medallion rolls to the new level, with the combat power, attribute and skill point changes below it. A revert adds *Unlocked skills refunded*. A reset adds *Main skill tree erased*. Levels gained while the banner shows join it. It waits while a screen or cutscene is open, and after a quest result that is already showing.
 
 Active class level-bonus powers scale their configured attributes by levels above 1. Their bonuses recalculate with the current level and are removed when the power is lost or inactive; they are not permanent additions earned only at the instant of levelling.
 
@@ -29,14 +35,14 @@ Active class level-bonus powers scale their configured attributes by levels abov
 | --- | --- |
 | IsekaiCore hostile-mob kills | Requires a player killer outside creative and spectator modes; daily combat limit and repeated-kill reduction apply. |
 | IsekaiCore generated loot | A server-side inventory loot-fill event with a player opener; has a separate daily loot limit. |
-| `isekaiexpansion:xp` quest reward | Grants the authored positive amount directly; does not use the combat or loot limits. |
-| Level Potion·Beta, `isekaiexpansion:typeb_potion_level` | Grants 300 player experience directly. |
+| `isekaiexpansion:xp` quest reward | Grants the authored base XP, subject to your Sanity Fracture stacks in a dungeon. |
+| Level Potion·Beta, `isekaiexpansion:typeb_potion_level` | Grants 300 base character XP, subject to the same penalty. |
 
 Core's combat and loot limits are budgets established when they reset. Combat's budget is 95% of the current level requirement at level 1, declining to 80% by level 61; loot is 25%, declining to 20% over the same interval. Both stay at those latter ratios thereafter. Limits are rounded to integers and do not automatically increase whenever a level changes.
 
-Fate Balance modifies loot experience and the loot cap only. Home-rest effects manage the combat cap separately. Each affected cap is recalculated from the current level every second, and its last modifier removal restores that cap once without clearing consumed experience. Fate experience effects use Core's loot/quest grant routes; combat and direct quest/potion grants bypass them.
+Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent.
 
-Adventurer's Ascent (`isekaiexpansion:adventurers_ascent`) adds 20% to both daily combat and loot EXP caps while active. The bonus rounds down: a base allowance of 101 becomes 121. It preserves EXP already earned and does not multiply individual rewards or raise the maximum player level. Reconnecting does not replenish the allowance. The event returns on days 6 and 7 of each in-game week; open Event journal from the Escape menu for its notice.
+Adventurer’s Ascent raises combat XP earned per battle and both daily allowances by 20% on days 6 and 7 of each in-game week. An allowance of 101 becomes 121. Active dungeon participants earn combat and loot XP without using their daily allowances and keep their adventurer XP on death.
 
 The wake reset is for players who were sleeping when their world skips the night. It is not a real-world midnight reset, and an awake player in that world is not included by that wake hook. Core also resets these budgets after a successful pending spawn-item grant and when loading a saved component with a nonpositive cap.
 

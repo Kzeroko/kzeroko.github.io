@@ -3,7 +3,7 @@ title: "世界之门"
 description: "传送门锚点的编写、持久配对与有界目的地搜索。"
 category: systems
 order: 96
-updated: 2026-10-28
+updated: 2026-11-25
 ---
 
 `WorldGateAPI`是永久传送门的服务端门面。每个隐形锚点保存外观设置，并重建一个传送门实体；世界存档保存双向配对。共用渲染器沿用原有材质层，把传送门绘制在固定的世界平面上。
@@ -18,7 +18,7 @@ updated: 2026-10-28
 
 独立遗迹使用拼图`size: 1`；地表结构编解码器接受`1–30`并拒绝`0`，因为Minecraft 1.20.1会在深度为零时产生空起点。选址使用`spacing: 144`与`separation: 127`区块：标称间距2304格，起点中心至少相距2048格，当前模板旋转后的锚点间距超过2000格。全部16次尝试都留在同一个有限区域内。地形或避让导致区域没有遗迹时，间隔会增大。
 
-ReTerraForged地形单元提供自然高度与地形分类。KTM2预留24格半径的平整核心和16–64格的过渡带，至少高出水线2格，核心起伏超过24格时拒绝选址。共用预留流程使地点避开已塑形地貌和其他结构。高空与地下地貌区域只在实际占地区域内阻止地基平整；区域外的普通地面可承载传送门或公会地基。生成、原版定位与模组搜索复用同一个重新选定的起点。
+FreeTerraForged地形单元提供自然高度与地形分类。KTM2预留24格半径的平整核心和16–64格的过渡带，至少高出水线2格，核心起伏超过24格时拒绝选址。共用预留流程使地点避开已塑形地貌和其他结构。高空与地下地貌区域只在实际占地区域内阻止地基平整；区域外的普通地面可承载传送门或公会地基。生成、原版定位与模组搜索复用同一个重新选定的起点。
 
 ## 运行时模型
 
@@ -38,7 +38,9 @@ ReTerraForged地形单元提供自然高度与地形分类。KTM2预留24格半�
 
 离开门面、断线、死亡或切换维度都会取消目的地准备。传送会检查两侧是否有支撑、干燥且能站立的净空。落点受阻时失败，不修改地形。骑乘状态无法蓄力；传送冷却避免立即返回。接触门面还会更新全局传送魔法使用的世界之门共鸣锚点。
 
-`WorldGateAPI.findOneWayDestination(world, source)`返回服务端线程使用的`WorldGateDestination`租约，供无需建立配对的单向抵达使用。持续调用`tick()`直到`done()`，读取`destination()`，逐人检查`findArrival`；落点被堵时调用`rejectDestination()`继续查找。取消或最后一人抵达后关闭租约。开场先尝试已登记的空频道锚点，包括已有配对的锚点，再搜索8192格内的天然遗迹；每刻最多请求2个区块、判断1个区域，2400刻（120秒）后超时。既有配对和命名频道不会被改派。
+首座遗迹以旋转后模板中唯一的世界之门方块对齐已保存的区块中心。六种遗迹布局与城镇中心的距离都精确等于配置值。
+
+赛琳使用 `WorldGateAPI.findOpeningDestination(world, source)` 加载已保存的开场遗迹。`findOneWayDestination` 依次搜索已登记的空频道锚点和附近普通遗迹。两者都返回 `WorldGateDestination`，须逐刻更新，用 `findArrival` 检查落点，并在到达或取消时关闭。传送保留门原有的配对。
 
 ## 约定
 
@@ -61,13 +63,13 @@ ReTerraForged地形单元提供自然高度与地形分类。KTM2预留24格半�
 
 未来地标可直接放入同一锚点，用开发编辑器配置外观，并在两侧留出足够地面。原生Jigsaw放置应加入`isekaiexpansion:atelier_editor_nbt`处理器：方块状态负责基本朝向，处理器在镜像时对局部yaw偏移取反。Atelier整包放置也使用该适配器。不保留旧基座别名或调色板版本兼容读取。
 
-自然遗迹与公会使用同一地形融合和预留流程，显式避开村庄、公会、重生地标、要塞与营地。新增结构关系应写入共用选址数据，无需另建重叠检测器。IsekaiTweaks将`world_portal_ruins`登记为Atlas遗迹类别的主要兴趣点。
+自然遗迹与公会使用同一地形融合和预留流程，显式避开村庄、公会、重生地标、要塞与营地。新增结构关系应写入共用选址数据，无需另建重叠检测器。异界扩展将`world_portal_ruins`登记为Atlas遗迹类别的主要兴趣点。
 
-Atlas接入需要IsekaiTweaks中的两项资源：`data/isekaitweaks/atlas/interest_types/world_portal_ruins.json`中的服务端登记，以及`assets/isekaitweaks/atlas/styles/isekaitweaks.json`中以`isekaiexpansion:world_portal_ruins`为键、使用`ruins`图标的客户端样式。类别不会自动提供样式。缺少客户端样式时，即使服务端已经记录结构，地图标记和发现提示也都不会显示。
+Atlas接入需要异界扩展中的两项资源：`data/isekaiexpansion/atlas/interest_types/world_portal_ruins.json`中的服务端登记，以及`assets/isekaiexpansion/atlas/styles/isekaiexpansion.json`中以`isekaiexpansion:world_portal_ruins`为键、使用`ruins`图标的客户端样式。类别不会自动提供样式。缺少客户端样式时，即使服务端已经记录结构，地图标记和发现提示也都不会显示。
 
 ## 验证
 
-检查Atlas时，在客户端与服务端安装重新构建的IsekaiTweaks，再以生存或创造模式走近自然生成的遗迹，确认发现提示和地图标记。旁观模式不会触发发现。检查jar是否同时包含上述两项资源；只更新异界扩展不会更新Atlas的登记或样式。
+在客户端与服务器安装异界扩展后，以生存或创造模式走近自然生成的遗迹，确认发现提示与地图标记出现，并检查模组包是否包含上述两项资源。旁观模式不会触发发现。
 
 在Atelier目录运行`python -m unittest discover -s tests -p test_world_gates.py`，检查编辑器的类型化负载和遗迹导出几何。
 

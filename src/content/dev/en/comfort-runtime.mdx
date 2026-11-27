@@ -3,7 +3,7 @@ title: "Comfort runtime"
 description: "Player state, persistence, synchronisation and internal Comfort hooks."
 category: systems
 order: 10
-updated: 2026-11-16
+updated: 2026-11-27
 ---
 
 Comfort state belongs to the player component registered as `isekaiexpansion:comfort`. It is server-ticked, automatically synchronised and copied across respawn. This page covers internal state and hooks; the [player guide](/en/wiki/comfort/) and [food format](/en/wiki/comfort-food/) own gameplay values and data-pack authoring.
@@ -34,6 +34,10 @@ Reading NBT invalidates the cached applied band so the next server tick reconcil
 The component key uses `RespawnCopyStrategy.ALWAYS_COPY`. Value/history sync and food-table sync are separate: the former uses the component, the latter sends the resolved table on data-pack content synchronisation.
 
 `ComfortPlayerEntityMixin` wraps `applyDamage`, compares health before and after mitigation, and passes the actual loss to `ComfortComponent.recordInjury`; it also wraps block-breaking speed. `InjuryStrain` retains fractional strain and a transient 100-tick burst budget. Its per-hit base limit is 4, its burst limit is 5, and Comfort scales strain by `1 − 0.55 × comfort / 100`. No injury transient is saved or migrated. Whole-point deductions use the normal DAMAGE fate path. `ServerWorldComfortMixin` calls recovery at the head of `wakeSleepingPlayers`, while sleeping flags are still present. `ComfortSystem` filters by `isSleeping` and `canResetTimeBySleeping`. Awake players receive no sleep recovery.
+
+`isekaiexpansion:persistent_powerups` stores positive ranks under their namespaced IDs in the player's server-side component. The component copies on every respawn. A purchase rechecks the quoted starting rank and the total inventory cost before charging or advancing the rank. `InjuryStrain` applies Moonlit Composure to the accepted part of the burst budget, then carries the fraction into the next hit. The relief is 10% per rank.
+
+`IsekaiDamageCondition` registers Crescent Ward after outgoing damage modifiers. PlayerEx runs the condition at the start of damage processing, before vanilla armour, the personal barrier and the Demon reserve. A positive hit from another living attacker qualifies when the player already has half health or less. Reduction scales linearly from 20% at half health through 25% at quarter health toward 30% at zero. Self-inflicted damage and sources that bypass effects or invulnerability pass through.
 
 ### Fate Balance meals
 

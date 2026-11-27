@@ -1,0 +1,116 @@
+---
+title: "Encounter difficulty"
+description: "Set recommended levels and tune enemies, arrows, spawners and multiplayer encounters with bounded formulas."
+category: data
+order: 86
+updated: 2026-11-25
+---
+
+An area level is the recommended player level. The Great Plains starts at level 1, the Mourning Vault is tuned for level 32 and the strongest shipped zone reaches level 100. Packs may assign higher positive levels.
+
+With Xaero’s Minimap installed, enable **Area level** in its info display settings to see the rank and recommended level at your feet. Traveler’s Titles adds the same line beneath a travel title and keeps it tied to the place where the title appeared. When biome and dimension titles overlap, identical text and the area level appear once. Both displays use the server’s data pack, including structures and active dungeon rooms.
+
+## Where the files live
+
+Place server data under `data/<namespace>/difficulty/`. Each `areas/*.json` contributes zones, each `profiles/<id>.json` defines reusable rules, and `dungeons/<id>.json` binds a dungeon with the same namespace and path. The highest-priority pack supplies a resource at a given path.
+
+## Minimal example
+
+The shipped `dungeons/mourning_vault.json` applies the second profile after the first.
+
+```json
+{
+  "level": 32,
+  "rank": "dangerous",
+  "profiles": [
+    "isekaiexpansion:wilderness",
+    "isekaiexpansion:mourning_vault"
+  ]
+}
+```
+
+To change arrow damage, save this profile as `data/example/difficulty/profiles/archers.json` and append `example:archers` to the desired zone or dungeon. At level 32 an arrow with base damage 2 becomes 3.24 before Minecraft resolves velocity and impact.
+
+```json
+{
+  "rules": [
+    {
+      "when": {
+        "entities": [
+          "minecraft:skeleton",
+          "minecraft:stray"
+        ]
+      },
+      "arrow_damage": {
+        "value": "base + 0.04 * (level - 1)",
+        "min": 0,
+        "max": 12
+      }
+    }
+  ]
+}
+```
+
+## Fields
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `zones` | `array` | required | Zones in an area file. The first match wins. |
+| `priority` | `integer` | 0 | Higher first. Ties follow resource identifier order, then file order. |
+| `level` | `integer` | required | Recommended level, starting at 1. |
+| `rank` | `string` | required | Display translation suffix, 1–128 lowercase letters, digits or underscores. |
+| `profiles` | `array` | required | Ordered profile IDs. The last matching rule that supplies each property wins. |
+| `when.dimensions / when.biomes / when.structures` | `array` | absent | Each list accepts exact IDs or full-ID regex prefixed with `regex:`. Biomes and structures also accept `#namespace:tag`. Match any item in a list and all supplied filters. |
+| `when.min_y / when.max_y` | `integer` | absent | Inclusive spawn altitude bounds. |
+| `rules` | `array` | required | Ordered rules in a profile. An empty list is valid. |
+| `when.entities / when.group` | `array / string` | absent | Match entity IDs, tags or regex and a Minecraft spawn group such as `monster`. |
+| `when.natural / when.roster` | `boolean / string` | absent | Match recorded natural-spawn origin or the dungeon roster key. |
+| `attributes` | `object` | absent | Map attribute IDs to bounded expressions. A mob skips attributes it does not support. |
+| `mode` | `string` | required | Attribute operation. `add` adds a flat amount, `multiply` multiplies the base (1 preserves it), and `set` writes an absolute base. External modifiers still apply. |
+| `arrow_damage / experience` | `object` | absent | Absolute projectile base damage or vanilla XP drop. Player progression XP uses a separate solo health budget. |
+| `spawner.count / spawner.nearby / spawner.delay` | `object` | absent | Optional spawn attempts (1–64), nearby cap (1–128) and next reset delay (20–12000 ticks). |
+| `value / min / max` | `string / number / number` | required | An exp4j expression and its inclusive finite bounds. `base` is the original base or function input. Use `level`, `players`, `followers`, `wave` (first wave = 0), `min(a,b)` and `max(a,b)`. |
+
+## Full example
+
+Save this zone as `data/example/difficulty/areas/highlands.json`. Overworld peaks at Y 90 or above use the wilderness and archers profiles. Priority 120 takes precedence over lower-priority biome rules.
+
+```json
+{
+  "zones": [
+    {
+      "priority": 120,
+      "when": {
+        "dimensions": [
+          "minecraft:overworld"
+        ],
+        "biomes": [
+          "regex:minecraft:.*_peaks"
+        ],
+        "min_y": 90
+      },
+      "level": 42,
+      "rank": "dangerous",
+      "profiles": [
+        "isekaiexpansion:wilderness",
+        "example:archers"
+      ]
+    }
+  ]
+}
+```
+
+## Validation
+
+Unknown keys, invalid regex, empty selector arrays, missing profiles or reversed bounds reject the difficulty catalog. Expressions allow up to 512 characters and bounds within ±1,000,000. An undefined result preserves the baseline and logs that formula once. An unmatched area resolves to level 1, rank `common` and an empty profile list.
+
+## Reloading
+
+A successful `/reload` reapplies rules to loaded mobs using their saved spawn sites. Joining, disconnecting and changing dimensions update the online population. Each dungeon counts its admitted players and physically present active followers. Party changes preserve enemy health fractions and update remaining spawn batches. NPCs and clones keep their own attributes.
+
+The dungeon spawns one Regent. A party without followers faces 2,000 HP solo or 2,750 HP in a duo. Each player after the second adds 50 HP less than the previous one, giving 4,100 HP for four players and 6,200 HP at the eight-player cap. Up to six active followers each count as 0.45 of a player on the same curve. The Regent's solo melee attack attribute is 10.35.
+
+## Related
+
+- [Dungeon data](/en/wiki/dungeon-data/)
+- [Gem data](/en/wiki/gem-data/)

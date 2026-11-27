@@ -3,7 +3,7 @@ title: "自然生成运行时"
 description: "服务端生成选择、原版集成边界与普通史莱姆战斗约定。"
 category: systems
 order: 100
-updated: 2026-11-16
+updated: 2026-11-25
 ---
 
 `internal.spawning` 管理服务端数据与生成候选池组合，`internal.slime` 管理普通史莱姆战斗；两个包都不是公开门面。玩法见[自然生成](/zh-cn/wiki/natural-spawning/)，数据包格式见[自然生成数据](/zh-cn/wiki/natural-spawning-data/)。
@@ -12,7 +12,7 @@ updated: 2026-11-16
 
 `NaturalSpawnHelperMixin` 修改自然生成候选池返回值、采样高度与新区块动物概率。`NaturalSpawnCadenceMixin` 修改 `ServerChunkManager.tickChunks` 的动物间隔除数。原版调度、种群计数、生成限制、碰撞检查和成功生成回调仍然运行。
 
-条目规则只影响运行中的自然生成。区块生成阶段的条目仍由群系提供，生成线程不会查询实时实体密度；该阶段只从不可变设置快照读取有上限的填充概率。系统不复制或替换地形、群系生成或 Reterraforged 的实现。
+条目规则只影响运行中的自然生成。区块生成阶段的条目仍由群系提供，生成线程不会查询实时实体密度；该阶段只从不可变设置快照读取有上限的填充概率。系统不复制或替换地形、群系生成或 FreeTerraForged 的实现。
 
 ## 运行时模型
 
@@ -22,9 +22,9 @@ updated: 2026-11-16
 
 同一条目在候选池查询间保持对象身份。原版会在群体成员的最终位置再次验证池成员资格，群系、时间或光照改变时可以拒绝该成员。局部密度检查位于原版候选验证之后，只查询有限盒状范围内的已加载实体，达到上限便停止。只统计同属地表或洞穴环境的匹配类型或密度标签成员，包括持久化生物。
 
-`EncounterPlacement`通过原版距离、类型、实例和密度检查预先安排成员，不足最小队伍便全部放弃。成功成员共享初始化数据，并执行正常生成计数回调。`EncounterMemory`保存按规则区分的安静单元。`HabitatBudget`在原版已有计数遍历中统计合格怪物，划分原有名额，并立即计入成功生成的成员。`HostilePressureState`只保存独立的`Surface`与`Caves`列表，不读取已退役的共享`Cells`列表。
+`EncounterPlacement`通过原版距离、类型、实例和密度检查预先安排成员，不足最小队伍便全部放弃。`EncounterSpawnData`让社交家族与群体配置相同的战斗兵种共享群体初始化数据，其他物种则分别保存初始化数据。成功成员执行正常生成计数回调；局部密度只统计范围内符合条件的预备成员。`EncounterMemory`保存按规则区分的安静单元。`HabitatBudget`在原版已有计数遍历中统计合格怪物，划分原有名额，并立即计入成功生成的成员。`HostilePressureState`只保存独立的`Surface`与`Caves`列表，不读取已退役的共享`Cells`列表。
 
-`FantasySlimeMixin`仅作用于`EntityType.SLIME`；岩浆怪与其他史莱姆子类保留原有目标和机制。`SlimeHuntGoal`驱动服务端状态机与原版寻路，`SlimeHopControl`以离散跳跃跟随路径节点。`SlimeCombat`管理蓄力、锁定后的飞行、单次命中限制及停顿。目标效果暂停会打断控制器，友好阵营关系会阻止直接伤害与弹体伤害。
+`FantasySlimeMixin` 为 `EntityType.SLIME` 和 `EntityType.MAGMA_CUBE` 安装追猎控制器。岩浆怪通过 `MagmaDischarge` 施放带预警的熔裂与火环。`SlimeHuntGoal`驱动服务端状态机与原版寻路，`SlimeHopControl`以离散跳跃跟随路径节点。`SlimeCombat`管理蓄力、锁定后的飞行、单次命中限制及停顿。目标效果暂停会打断控制器，友好阵营关系会阻止直接伤害与弹体伤害。
 
 `SlimeTier`按体型组织属性、移动、扑击、远程和特殊攻击参数。`SlimeAttackPlanner`管理独立冷却和距离条件，不访问世界。满足条件的特殊攻击优先于普通攻击，两者同时就绪时交替优先使用。小型和中型史莱姆在远程冷却期间继续追击；大型史莱姆会在目标可见、处于射程内且超出扑击距离时保持原位。视线受阻或目标离开这个区间后，寻路恢复。
 
@@ -34,7 +34,7 @@ updated: 2026-11-16
 
 ## 约定
 
-加载时将规则级`spawn_chance`解析到每个新增条目，条目明确填写的值会覆盖默认值。`NaturalSpawnHelperMixin`只拦截实时`spawnEntitiesInChunk`中的`pickRandomSpawnEntry`，由`NaturalSpawning.encounter`在原版抽取群体数量之前判定一次。空结果沿原版分支结束当前遭遇，不立即选择替代条目；后续成员复用已选条目，不再判定概率。空选择、概率0和概率1均不额外消耗随机数。候选池组合、成员资格检查和检查命令都不抽取概率；未配置的群系或结构条目按概率1直接通过。
+加载时将规则级`spawn_chance`解析到每个新增条目，条目明确填写的值会覆盖默认值。`NaturalSpawnHelperMixin`只拦截实时`spawnEntitiesInChunk`中的`pickRandomSpawnEntry`，由`NaturalSpawning.encounter`在原版抽取群体数量之前判定一次。空结果沿原版分支结束当前遭遇，不立即选择替代条目；配置了遭遇时，首次选中的条目决定请求数量与最小数量；之后每次放置尝试都从同一规则当前生效的条目中按权重抽取成员，排除概率为零的条目，并在候选位置重新检查该成员的条件。成员不重复判定遭遇准入概率。未配置遭遇的群体仍沿用原版同条目组成。空选择、概率0和概率1均不额外消耗随机数。候选池组合、成员资格检查和检查命令都不抽取概率；未配置的群系或结构条目按概率1直接通过。
 
 | 边界 | 约定 |
 | --- | --- |

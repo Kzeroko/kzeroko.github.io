@@ -3,7 +3,7 @@ title: "Starter satchel data"
 description: "Define shared supplies and complete starting outfits for a class satchel."
 category: data
 order: 188
-updated: 2026-11-05
+updated: 2026-11-25
 ---
 
 When a traveler reaches the world below, their class satchel offers one outfit to take alongside its provisions. Keep a wand and its inscribed book together in the same outfit.
@@ -42,28 +42,28 @@ Each file under `data/<namespace>/lootbags/<path>.json` defines one bag. The cas
 
 | Field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `supplies` | `array<object>` | required | Shared stacks awarded with any choice. May be empty. |
+| `supplies` | `array<object>` | required | Shared stacks awarded with any choice. May be empty; at most 64 stacks after splitting. |
 | `presets` | `array<object>` | required | Between 1 and 5 selectable outfits, in display order. Choose one. |
 | `presets[].id` | `identifier` | required | Unique within this bag. Supplies the translation stem `lootbag.<namespace>.<path>` for the .title and .description keys. |
 | `presets[].icon` | `object` | required | Exactly one of `item` or `texture`. Item icons use the item's GUI model and lighting. |
 | `presets[].icon.item` | `identifier` | absent | Required when `texture` is absent. Registered item; air is invalid. |
 | `presets[].icon.nbt` | `string` | absent | SNBT compound for the displayed item, including custom model data. Only valid with `item`; does not change the awarded stacks. |
 | `presets[].icon.texture` | `identifier` | absent | Required when `item` is absent. Artwork path including textures/ and .png. |
-| `presets[].color` | `string` | required | Card accent in #RRGGBB. |
-| `presets[].items` | `array<object>` | required | At least one stack. All entries are delivered together. |
+| `presets[].color` | `string` | required | Accent for the preset's row, frame and light, in #RRGGBB. |
+| `presets[].items` | `array<object>` | required | At least one stack and at most 64 after splitting. All entries are delivered together. |
 | `item` | `identifier` | required | Registered item for either stack list. Air is invalid. |
 | `count` | `integer` | `1` | 1–64 items. Quantities above the item’s stack limit split across stacks. |
 | `nbt` | `string` | absent | SNBT compound copied onto each stack, including inscribed spells. |
 
 ## Validation
 
-A missing item, malformed compound, duplicate preset ID, empty outfit, or invalid colour disables the affected bag and logs its file. The icon must be an object; mixed item/artwork fields and unknown icon fields also reject the bag. Trying to open it leaves it in hand.
+A missing item, malformed compound, duplicate preset ID, empty outfit, a stack list over 64 stacks, or invalid colour disables the affected bag and logs its file. The icon must be an object; mixed item/artwork fields and unknown icon fields also reject the bag. Trying to open it leaves it in hand.
 
 ## Reloading
 
 After a data reload, reopen any outstanding offer. The server checks the held bag and personal `isekaiexpansion:chapter_01/departed` milestone at claim time. Overflow drops beside the player.
 
-Item icons follow resource-pack models and keep their appearance NBT. Captured models follow card clipping, scaling and fading, and refresh when client resources reload.
+The satchel window lists every preset with its icon and stack count. The preset in hand shows each of its stacks, then the supplies, each with the game's own item tooltip. Item icons follow resource-pack models and keep their NBT; captured models clip, scale and fade with the window and refresh when client resources reload.
 
 ## Related
 

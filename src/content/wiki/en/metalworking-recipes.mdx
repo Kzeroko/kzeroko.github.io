@@ -3,7 +3,7 @@ title: "Metalworking recipe data"
 description: "Material charges, pixel silhouettes and heat windows for physical part forging."
 category: data
 order: 184
-updated: 2026-11-13
+updated: 2026-11-26
 ---
 
 Each part recipe defines a silhouette cut from a full billet. A shared material profile governs its temperature and toughness.
@@ -102,6 +102,55 @@ Put recipes in `data/<namespace>/recipes/<path>.json` and material profiles in `
 | `toughness` | `number` | required | 0.5–3. Higher values reduce the hammer radius. |
 | `mask` | `identifier` | `isekaiexpansion:textures/artisan/metal_heat.png` | Opaque grayscale surface used until honing finishes. Cold metal uses `base_color`. Heating and cooling use the same mask and UVs. |
 | `palette` | `array<string>` | 983f41, fa4930, ffda9c, ffb526 | Four six-digit RGB colours, ordered from faint red to gold. |
+
+## Kiln firing
+
+Raw-ore and alloy recipes share the firing type. The plain iron recipe lives at `data/isekaiexpansion/recipes/artisan/ore_smelting/iron.json`. Starshine adds a second charge to a molten base.
+
+```json
+{
+  "type": "isekaiexpansion:kiln_firing",
+  "inputs": [
+    { "item": "isekaiexpansion:nightshade_alloy_ingot" },
+    { "tag": "c:mythril_ingots" },
+    { "tag": "c:raw_stormyx_ores" }
+  ],
+  "strokes": 6,
+  "melt_color": "655677",
+  "additions": [
+    {
+      "inputs": [
+        { "item": "isekaiexpansion:starshine_stone" },
+        { "item": "isekaiexpansion:starshine_crystal" },
+        { "item": "isekaiexpansion:magi_crystal_stone" }
+      ],
+      "strokes": 4,
+      "melt_color": "a4bad7"
+    }
+  ],
+  "result": { "item": "isekaiexpansion:starshine_alloy_ingot", "count": 1 }
+}
+```
+
+| Field | Type | Default | Meaning |
+| --- | --- | --- | --- |
+| `type` | `identifier` | required | `isekaiexpansion:kiln_firing`. |
+| `inputs` | `array<ingredient>` | required | 1–4 entries. Each consumes one item in any order. Repeat an entry to require another piece. Alternatives inside one entry share a single position. |
+| `inputs[].item` | `identifier` | item or tag | Registered input item. |
+| `inputs[].tag` | `identifier` | item or tag | Item tag without the leading #. An empty tag cannot match. |
+| `result` | `object` | required | Stack cast by one complete recipe. |
+| `result.item` | `identifier` | required | Registered output item. Air is rejected. |
+| `result.count` | `integer` | 1 | 1–4 bars, bounded by the total input count across all charges and the output item’s stack limit. |
+| `strokes` | `integer` | required | 1–8 full strokes for the first charge. Each additional piece from repeating that charge adds one stroke. |
+| `melt_color` | `string` | output material | Six hexadecimal RGB digits for the oxide rim. The centre retains the color of hot metal. |
+| `additions` | `array<object>` | empty | Up to 7 further charges, in the order they enter the same molten bath. |
+| `additions[].inputs` | `array<ingredient>` | required | 1–4 entries under the same item, tag and alternative rules as the initial inputs. |
+| `additions[].strokes` | `integer` | required | 1–8 full strokes for this addition, with the same repeated-charge scaling. |
+| `additions[].melt_color` | `string` | output material | Six hexadecimal RGB digits. The rim blends toward this color as the addition melts. |
+
+The first charge selects the recipe and fixes the number of lots. Each later charge must fit those same lots into four positions, and the whole firing can fill four dies. If first charges overlap, the match with more initial inputs wins, then the lexically first qualified recipe ID. Give alloys with different finishing steps distinct starting charges. Ignition locks the ingredients, stroke targets and output. See `data/isekaiexpansion/recipes/artisan/alloying/starshine_alloy.json` for a complete hot addition.
+
+In KTM2, KubeJS removes every recipe in the upstream `mythicmetals` namespace, including equipment upgrades. Put pack-authored kiln recipes in the `isekaiexpansion` namespace. Villager trades exclude Alloy Forgery controllers.
 
 ## Validation
 

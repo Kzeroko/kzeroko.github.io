@@ -3,7 +3,7 @@ title: "Humanoid architecture and extension points"
 description: "Profile ownership, authoritative mutation, shared presentation and safe extension of the humanoid system."
 category: systems
 order: 100
-updated: 2026-10-14
+updated: 2026-11-22
 ---
 
 Players and NPCs share the humanoid appearance model and rendering pipeline. This reference identifies the internal owners of that state and the entry points for changing it.
@@ -26,7 +26,7 @@ Most Java types described here live in `internal.humanoid` or client implementat
 | `HumanoidPartCatalogRegistry` | Server-authored part definitions, compatibility sanitisation and catalogue revision. |
 | `HumanoidPartAssetRegistry` | Client resource discovery; distinct from server catalogue membership. |
 | `HumanoidRenderResolver` | Resolves body, visible layers, styles, tint/paint textures and armour/trait hiding into a snapshot. |
-| `HumanoidProfileCodec` / `HumanoidProfileTracker` | Shared compact wire format for component and tracked-entity presentation. |
+| `HumanoidProfileCodec` / `HumanoidProfileTracker` | Components and entities share one compact profile codec. Entities carry its bytes in a vanilla NBT metadata field. |
 
 A player's live profile, revision and creation stage synchronise to recipients; personal saved slots are included only for the owner. Component setters skip equal replacements, recalculate dimensions when needed and bump revision on accepted changes. Revision is a cache invalidation counter, not an authorisation token.
 
@@ -58,11 +58,11 @@ Catalogue sanitisation checks slot, gender and origin compatibility, repairs sty
 
 NPCs run catalogue sanitisation only, through `HumanoidPartCatalogRegistry.sanitizeNpc`. `BaseNpcEntity.setHumanoidProfile` sanitises every base profile against the origin it declares: generated, authored, loaded from NBT, after a gender change, and when a data-pack reload re-validates a generated character. `NpcOutfitManager.resolveAppearance` sanitises the outfit-composed result too. An outfit therefore cannot remove a racial trait: a cleared trait slot is refilled from the race, and parts the NPC's gender or race may not wear are dropped. Audience, unlock gates and paint validation are player rules and are not applied to NPCs.
 
-`sanitizeNpc` differs from the player rule in one way: it does not fill an empty or unusable body. An NPC without a body is drawn as the bare rig, a white mannequin. The allegiance broker's preset declares only its shop and the guild receptionist declares no preset, so this mannequin is their placeholder look. A player's empty body is filled with the catalogue default.
+An empty NPC body renders the bare white rig. The allegiance broker uses this look. The guild receptionist gets her body, uniform and accessories from her service appearance profile. The player sanitizer fills an empty body with the catalogue default.
 
 ### Race tint on NPCs
 
-A player's slime body comes from the `isekaiorigins:trait_slime` power. An NPC has no powers, so `GeoHumanNpcRenderer` reads its race instead: a profile whose origin is `isekaiorigins:slime` draws its body with an entity translucent layer, tinted by the `skin` channel at alpha `0.9`. `HumanoidPartGeoLayer` passes the same tint to every worn layer, so hair, clothes and traits are tinted too. Every other race draws as authored. `HumanoidProfileGenerator` gives slime NPCs one of 6 pale slime skin tones instead of the 8 human tones, because a human tone seen through the tint reads as an ordinary person.
+A player's slime body comes from the `isekaiorigins:trait_slime` power. An NPC has no powers, so `GeoHumanNpcRenderer` reads its race instead: a profile whose origin is `isekaiorigins:slime` draws its body with an entity translucent layer, tinted by the `skin` channel at alpha `0.9`. `HumanoidPartGeoLayer` passes the same tint to every worn layer, so hair, clothes and traits are tinted too. Every other race draws as authored. Town palettes define named skin swatches and a separate ramp for `isekaiorigins:slime`.
 
 Creation-stage changes normally advance monotonically; explicit reset is separate. `HumanoidCreationFlow.owedScope` decides the owed step, and `OpenHumanoidCreationPacket.send` grants a scoped session before asking the client to display it. The exact scope matrix and current request-handler limitations belong in the runtime reference.
 
@@ -138,7 +138,7 @@ Its tail-colour hook takes `traitColor` so the tail matches the horns, ears and 
 - For a new slot/channel, round-trip NBT and network state, check enum compatibility, then export it through the plugin.
 - Test an interrupted first-join sequence and a held screen without replacing an active screen.
 - Spawn allegiance recruits of several races, including dragon, kitsune and slime. Compare their traits with a player of the same race, confirm the slime is translucent, then reload data packs and check the traits remain.
-- Give an NPC an outfit that clears a trait slot and the body; confirm the trait returns and the body shows the mannequin. Confirm the allegiance broker and guild receptionist stand as white mannequins.
+- Clear the body and a trait slot in an outfit. Verify the bare rig and the restored trait, then check the guild receptionist in her fitted uniform.
 - Swim as a humanoid player with a Mermod tail. Confirm the legs and leg layers hide exactly while the tail draws, on land too if the tail style is permanent, and that afterimages keep their legs.
 
 Names and culture selection are documented in [Naming API](/en/dev/naming/).

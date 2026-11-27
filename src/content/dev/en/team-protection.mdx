@@ -3,14 +3,16 @@ title: "Team protection"
 description: "Player anchors, follower ownership, damage attribution and non-beneficial effect filtering."
 category: systems
 order: 140
-updated: 2026-11-15
+updated: 2026-11-27
 ---
 
 Team protection compares the player behind each combatant, or an explicit social family/cohort shared by unowned combat mobs. Damage, effects and targeting use the same allegiance resolver.
 
 ## What it does
 
-The internal `TeamAllegiance`, `TeamDamageGuard` and `TeamStatusEffectGuard` classes live under `internal.team`. They are not public API facades. Same-team membership delegates to IsekaiCore's `TeamLogic.server().areOnSameSide`; this checkout consumes `isekaicore_version=0.4.0-build72`.
+The internal `TeamAllegiance`, `TeamDamageGuard` and `TeamStatusEffectGuard` classes live under `internal.team`. They are not public API facades. Same-team membership delegates to IsekaiCore's `TeamLogic.server().areOnSameSide`; this checkout consumes `isekaicore_version=0.4.0-build75`.
+
+Encounter monsters spawned by the same dungeon run also protect each other from friendly fire. Owned attacks resolve through their source, so a projectile inherits its shooter’s allegiance.
 
 The integration does not define a second party roster or persist alliance state. NPC follower ownership remains governed by the live follower session, and formal team semantics belong to IsekaiCore.
 
@@ -36,7 +38,7 @@ Client presentation can therefore recognise the same owner from tracked state, b
 
 `responsibleFor` follows projectile or `Ownable` ownership for at most eight steps, stopping at a missing or self owner. Player-anchor traversal has the same depth bound and also recognises charm, bound summons, registered summons and live NPC followers.
 
-Damage preserves the original attacker and direct source, allowing allegiance to resolve their anchors without mistaking an owned attack on its owner for self-damage. Explicit self-damage passes. Magic and persistent-projectile damage also consult `CombatTargetPolicy.blocksIndirectHarm`; either allied source marks friendly fire. The event listener returns the original value for damage at or below `0`, otherwise returns `0` for friendly fire.
+Damage retains the original attacker and direct source. Explicit self-damage passes. `CombatTargetPolicy.blocksAttributedHarm` checks the player's current targeting mode for every player-attributed hit, including melee and martial arts. Magic and persistent projectiles from other sources also check their owner's protection. An allied direct source can independently veto the hit. The event listener preserves damage at or below `0` and returns `0` for a blocked hit.
 
 | Pair after source resolution | Team guard result |
 | --- | --- |
@@ -53,7 +55,7 @@ An explicit self-inflicted source passes this guard. Other combat rules can stil
 
 The status-effect wrapper runs on the server and defines “harmful” as `!effect.getEffectType().isBeneficial()`. This includes neutral effects as well as harmful ones. It calls the team guard before debuff-accuracy rolls, tenacity adjustment and the original application. Beneficial effects bypass team filtering. A null source has no anchor and is not blocked; callers must supply attribution if they want protection.
 
-`TeamStatusEffectGuard.isBlocked` delegates to the shared indirect-harm policy, which checks allegiance, vanilla teams and player-owner targeting policy. It takes no effect parameter; the wrapper supplies the non-beneficial classification.
+`TeamStatusEffectGuard.isBlocked` uses the same attributed-harm check for allegiance, vanilla teams and the player's targeting mode. The wrapper supplies the non-beneficial classification.
 
 ### Integration points
 

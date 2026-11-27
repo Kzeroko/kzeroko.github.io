@@ -3,7 +3,7 @@ title: "Fate Balance API"
 description: "Register choices and effects, evaluate drafts, and commit authoritative Fate Balance profiles."
 category: api
 order: 145
-updated: 2026-11-03
+updated: 2026-11-25
 ---
 
 `FateBalanceAPI` is the public facade for Fate Balance registration, queries and validated server commits. Definitions are common-side content shared by preview and validation; effects are separately registered and reconciled through the runtime.
@@ -144,9 +144,9 @@ The commit packet sends identifier intent only. Negative or greater-than-`128` d
 
 `FateBalanceAPI.foodComfort(player, stack, base)` applies meal bonuses; a null player returns the base. `mealRepetitionMultiplier(player)` and `sleepComfortMultiplier(player)` query the selected effects with an existing player. Use these on the player's game thread, on either side, after component initialization.
 
-Daily caps reconcile each second and after profile, login and respawn events. The dispatcher tracks home combat caps and Fate Balance loot caps separately, using current-level IsekaiCore defaults with level at least `1`. Removing a cap's last modifier restores that cap once. Neither route clears consumed experience. Loot traits cannot refresh the combat budget.
+Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent. [Level progression](/en/wiki/leveling/).
 
-Experience uses `ICPlayerExpEvents.MODIFY_GRANT`; Expansion's `XpRewardLogic` and `TypeBLevelPotion` call `PLAYER_LEVELER.addExperience` directly and bypass it. Effects run in registration order within a choice, with no per-effect exception isolation. Do not rely on cross-choice order.
+Experience uses `ICPlayerExpEvents.MODIFY_GRANT`. Expansion’s scripted quest XP and level potions use `PlayerExperienceAPI.grantFixed`, which applies dungeon Sanity Fracture independently of Fate Balance. Effects run in registration order within a choice, with no per-effect exception isolation. Do not rely on cross-choice order.
 
 ### Icon composition
 

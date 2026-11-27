@@ -3,7 +3,7 @@ title: "Projectile attachments and patterns"
 description: "Reusable attachment sets, homing volleys and overhead projectile rain."
 category: systems
 order: 35
-updated: 2026-11-14
+updated: 2026-11-27
 ---
 
 `AttachmentAPI` owns groups of orbiting projectiles. `ProjectilePatternAPI` combines the existing `MagicProjectileAPI` delivery with delayed volleys and rain. Art, damage policy, targeting, placement and release timing remain separate inputs.
@@ -22,7 +22,7 @@ The server owns membership, aim and release times. A launch request reserves sel
 
 Empty-handed swings, swings with a usable main-hand item, and Better Combat attacks with a usable weapon use `AttachmentAPI.swing`. `EntityUtil.spellCursor` resolves the cursor against terrain and eligible entities using spell relations and visibility; the impact policy supplies additional exclusions. Range is the larger of the configured target range and 15 blocks plus Magic Sword Sense, capped at 64 blocks. A selected enemy may be tracked after launch; otherwise shots fly toward the captured cursor point. Prepared shots never acquire or release at nearby enemies automatically, and do not search for replacements after losing a selected target.
 
-Kitsune Foxfire uses the same set policy. Activating an existing set without a valid target returns failure before skill energy and cooldown are spent. One or two enemies can receive all available flames through round-robin assignment. Damage must apply before an entity impact consumes the flame; protected targets do not attract it. Reform adds one flame through the same capacity and spawn checks as summoning.
+Kitsune Foxfire uses the same set policy. Activating an existing set without a valid target returns failure before skill energy and cooldown are spent. One or two enemies can receive all available flames through round-robin assignment. Damage must apply before an entity impact consumes the flame; protected targets do not attract it. Spending one flame for an afterimage or pounce removes the last free member; a flame already queued for release is never spent.
 
 `AttachablePositioner` samples one pose for simulation and presentation. Models, sprites and `EntityEffekAPI` use the owner's interpolated position, yaw and pitch while attached; yaw interpolation follows the shortest turn across the wrap boundary. Formation positions stay level as the owner looks up or down, while the shots face the aim direction. Orbiting arrays share the same geometry and continuous world-time phase. Rendering has no accumulated position filter and performs no target search.
 

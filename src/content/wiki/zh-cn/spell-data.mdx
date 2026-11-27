@@ -3,7 +3,7 @@ title: "法术数据"
 description: "当前法术阶段、弹射物、表现、绑定池、物品分配与星界能量映射。"
 category: data
 order: 40
-updated: 2026-10-20
+updated: 2026-11-26
 ---
 
 Spell Engine 负责法术定义、绑定池及物品分配；异界扩展另行提供星界能量费用映射。本页以 Spell Engine 1.10.10+1.20.1 为核对版本，说明本集成使用的主动法术、弹射物、表现及物品格式。
@@ -18,6 +18,10 @@ Spell Engine 负责法术定义、绑定池及物品分配；异界扩展另行�
 | 星界能量 | `data/<namespace>/spell_energy/<path>.json` | 每个文件将法术 ID 字符串映射到费用。 |
 
 同路径法术及分配资源按数据包优先级选取，不逐字段合并。能量文件按未显式排序的迭代顺序合并；避免在多个文件重复定义同一法术费用。仓库中的法术参考目录位于实际 `spell/` 路径之外，其中嵌套的示例不会注册为可施放法术。
+
+### 指定法术类别
+
+在 `data/isekaiexpansion/tags/spell/tradition/` 下，为每个可学法术选一个注册表标签。神官与牧师用 `divine.json`，魔法师用 `arcane.json`，全职业通用的法术用 `common.json`。文件与绑定池一样使用 `values` 列表和 `replace` 标志。需要纳入学习池时，另将法术 ID 加入 `all_spells`。法术的学派仍决定亲和与威力。
 
 ## 最小示例
 

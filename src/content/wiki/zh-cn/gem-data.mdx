@@ -3,7 +3,7 @@ title: "宝石数据"
 description: "定义随机词条、插槽、难度缩放、诅咒与耗材，并了解校验及重载规则。"
 category: data
 order: 60
-updated: 2026-10-31
+updated: 2026-11-22
 ---
 
 宝石资源决定能抽到哪些加成，以及能镶嵌到哪些装备上。服务端将所有宝石类别作为一个快照加载；任意资源无效时，保留原快照。
@@ -59,11 +59,11 @@ gem_consumables/*.json
 | `random_roll_count[].weight` | `integer` | `0` | 非负；零权重条目会被移除。 |
 | `random_requirement_roll` | `object` | `{}` | 控制随机宝石是否获得装备限制。 |
 | `random_requirement_roll.base_chance` | `number` | `0.42` | 有限概率 0–1；没有难度上下文或对应覆盖值时使用。 |
-| `random_requirement_roll.dungeon_difficulty_chances` | `object` | `{}` | 难度到概率的映射，有限值 0–1。键为 common、uncommon、rare、epic、legendary、unique。 |
+| `random_requirement_roll.rarity_chances` | `object` | `{}` | 战利品稀有度到概率的映射，有限值 0–1。键为 common、uncommon、rare、epic、legendary、unique。 |
 | `random_requirement_pool` | `array<object>` | `[]` | 装备限制候选。空数组表示不会抽到限制。 |
 | `random_requirement_pool[].id` | `identifier` | 必填 | 唯一限制 ID；存入宝石，并用于生成翻译键。 |
 | `random_requirement_pool[].weight` | `integer` | `1` | 非负默认权重；此值或至少一个难度覆盖权重必须大于零。 |
-| `random_requirement_pool[].dungeon_difficulty_weights` | `object` | `{}` | 使用相同难度键；覆盖默认权重，值必须是精确的非负整数。 |
+| `random_requirement_pool[].rarity_weights` | `object` | `{}` | 使用相同的战利品稀有度键；覆盖默认权重，值必须是精确的非负整数。 |
 | `random_requirement_pool[].match` | `object` | 必填 | 至少包含一种限制；所有非空限制组必须同时满足。 |
 | `random_requirement_pool[].match.items` | `array<item id>` | `[]` | 物品须在列表中；只校验 ID 语法，不要求对应物品已注册。 |
 | `random_requirement_pool[].match.all_tags` | `array<tag id>` | `[]` | 须符合全部标签；可省略开头的 #。 |
@@ -97,7 +97,7 @@ gem_consumables/*.json
 | `operations[].min` | `number` | 必填 | 随机值的有限下限。 |
 | `operations[].max` | `number` | 必填 | 有限上限，不小于 min。 |
 | `operations[].format` | `object` | `{decimals:2}` | 舍入格式见下文；也可直接填写整数。 |
-| `operations[].difficulty_scaling` | `object` | `{}` | 倍率公式见下文；也接受公式字符串。 |
+| `operations[].level_scaling` | `object` | 省略 | 可选的有界倍率对象，见下文。 |
 | `id` | `identifier` | 必填 | 固定、元素、技能、诅咒与耗材定义的 ID；在各自定义类别内唯一。 |
 | `item` | `item id` | 必填 | 固定、元素、技能及耗材定义的已注册物品；同类不可重复，固定／元素／技能宝石也不可跨类别共用物品。 |
 | `modifiers` | `array<object>` | 必填 | 固定定义：非空的属性修饰列表。 |
@@ -106,21 +106,16 @@ gem_consumables/*.json
 | `modifiers[].operations[].name` | `enum(ADDITION, MULTIPLY_BASE, MULTIPLY_TOTAL)` | 必填 | 与随机属性使用相同的操作名。 |
 | `modifiers[].operations[].value` | `number` | 必填 | 有限固定值，按 format 舍入。 |
 | `modifiers[].operations[].format` | `object` | `{decimals:2}` | 使用相同舍入格式。 |
-| `modifiers[].operations[].difficulty_scaling` | `object` | `{}` | 使用相同难度缩放格式。 |
+| `modifiers[].operations[].level_scaling` | `object` | 省略 | 使用相同的有界倍率对象。 |
 
 ### 数值格式与难度缩放
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
 | `format.decimals` | `integer` | `2` | 0–6 位小数；实际数值会被舍入，并非只改变显示。 |
-| `difficulty_scaling.formula` | `string` | `absent` | 默认倍率公式。 |
-| `difficulty_scaling.default` | `string` | `absent` | 覆盖 formula，作为默认公式。 |
-| `difficulty_scaling.formulas` | `object` | `{}` | 难度分组名到公式字符串的映射；覆盖前面的默认键。 |
-| `difficulty_scaling.<band>` | `string` | `absent` | 顶层公式键覆盖 formulas；运行时分组为 common、default、dangerous、mythic。 |
-| `difficulty_scaling.min_multiplier` | `number` | `0` | 有限非负倍率下限；min 为别名。 |
-| `difficulty_scaling.min` | `number` | `0` | 仅在 min_multiplier 缺失时使用。 |
-| `difficulty_scaling.max_multiplier` | `number` | `1.7976931348623157E308` | 有限倍率上限，不小于下限；max 为别名。 |
-| `difficulty_scaling.max` | `number` | `1.7976931348623157E308` | 仅在 max_multiplier 缺失时使用。 |
+| `level_scaling.formula` | `string` | 必填 | 最长 512 个字符的 exp4j 表达式。 |
+| `level_scaling.min_multiplier` | `number` | 必填 | 有限的倍率下限，最低为 0。 |
+| `level_scaling.max_multiplier` | `number` | 必填 | 有限的倍率上限，最高为 100，须大于或等于下限。 |
 
 ### 元素与技能宝石
 
@@ -210,16 +205,7 @@ gem_consumables/*.json
 
 武器限制接受 `none`, `sword`, `rapier`, `greatsword`, `glaive`, `dagger`, `lance`, `scythe`, `axe`, `halberd`, `spear`, `mace`, `hammer`, `wand`, `staff`, `katana`, `chakram`, `gauntlet`, `boomerang`, `bow`, `crossbow`, `gun`, `magigun`。忽略大小写及首尾空格；未知名称导致重载失败。
 
-公式计算倍率，再对 `base × multiplier` 应用舍入格式。`areaLv` 与 `level` 都是区域等级；`base` 与 `value` 都是未缩放属性值。公式分组与装备限制映射的难度键不同：
-
-| 地牢难度 | 公式分组 |
-| --- | --- |
-| `common`、`uncommon` | `common` |
-| `rare`、`epic` | `default` |
-| `legendary` | `dangerous` |
-| `unique` | `mythic` |
-
-没有对应分组时回退到 `default`。缺少公式、结果非有限或求值出错时，倍率为 1；求值错误在使用时记录，不在重载阶段报错。公式由依赖 exp4j 求值。公式键与表达式的网络传输上限分别为 64 和 512 字符；即使加载时未检查，也应遵守。缩放只作用于随机与固定属性，不作用于元素或技能宝石。
+将公式倍率限制在配置范围内，乘以保存的未缩放 `base`，再按操作的数值格式舍入。`level` 为遭遇等级，`rarity` 为战利品稀有度，从 0（普通）至 5（独特）。无效结果使用倍率 1。随机和固定属性均接受此对象。`isekaiexpansion:level_gem` 战利品函数从服务端掉落地点取样。可选的 `rarity` 字段默认使用普通。战利品箱保留已抽取的稀有度，并记录箱子所在地点的等级。
 
 ### 耗材动作
 
@@ -265,8 +251,8 @@ gem_consumables/*.json
       "format": {
         "decimals": 2
       },
-      "difficulty_scaling": {
-        "formula": "1 + areaLv * 0.02",
+      "level_scaling": {
+        "formula": "1 + (level - 1) * 0.01",
         "min_multiplier": 1,
         "max_multiplier": 2
       }

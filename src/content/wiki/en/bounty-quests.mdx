@@ -3,7 +3,7 @@ title: "Guild Bounties"
 description: "Take a notice, confirm with the guild receptionist, and report your work for payment."
 category: world
 order: 110
-updated: 2026-11-16
+updated: 2026-11-26
 ---
 
 The guild board offers work; its receptionist records your signature and pays the reward. Stand within 2 blocks of the board's front and point at a paper to read it. Take the notice, then speak to a guild receptionist. Board interactions never settle commissions.
@@ -87,24 +87,25 @@ Choose the crystal-recycling branch at the guild desk to sell a carried stack. T
 | Material | Base bronze per item | Base bronze per stack of 64 |
 | --- | ---: | ---: |
 | Magi Crystal Shard · `isekaiexpansion:magi_crystal_shard` | 5 | 320 |
-| Magi Crystal Stone · `isekaiexpansion:magi_crystal_stone` | 40 | 2560 |
+| Magi Crystal Stone · `isekaiexpansion:magi_crystal_stone` | 60 | 3840 |
 | Magi Crystal Chunk · `isekaiexpansion:magi_crystal_chunk` | 300 | 19200 |
 
 The ordinary reputation payout adjustment of −20%…+5% applies once to the stack total, rounded in bronze. A shard stack therefore pays 256–336 bronze. Bargaining does not apply. Review the exact count and payment before confirming; a changed stack or valuation needs a new quote. If payment cannot fit after consuming the selected stack, nothing is exchanged. Recycling has no merchant stock limit and grants no Trade Rapport, courtesy renewal or guild standing.
 
 Only the selected main-inventory stack is sold. Return to the catalogue for another stack; leaving the receptionist or ending the conversation invalidates the pending exchange.
 
-## Goblin loot appraisal
+## Guild spoils appraisal
 
-The loot-appraisal choice follows crystal recycling at the receptionist. Finger, ear and clan-token stacks are valued separately from crystals; selling them never substitutes for a bounty's kill objective.
+Ask the receptionist to appraise your spoils and select a stack from your pack. The guild buys these trophies at the following base rates. The Ossuary Regent drops his escutcheon when defeated by a player.
 
 | Material | Base bronze per item |
 | --- | ---: |
-| Goblin finger | 3 |
-| Goblin ear | 8 |
-| Goblin clan token | 30 |
+| Goblin Finger | 10 |
+| Goblin Ear | 20 |
+| Goblin Clan Token | 80 |
+| Regent’s Escutcheon | 240 |
 
-Eloquence adds `floor(15 × eloquence / (100 + eloquence))` percent to the stack's base value, then the same −20%…+5% reputation payout adjustment applies. At 100 Eloquence the appraisal bonus is 7%. Each stage rounds down in bronze. Confirmation shows the exact amount; changing the goods, skill or final valuation requires a fresh quote. The sale is atomic and uses the same currency and counter-session checks as crystals. It grants no kill credit or guild standing.
+Positive Eloquence adds `floor(15 × eloquence / (100 + eloquence))` percent to the stack's value. At 100 Eloquence, the 7% bonus brings one escutcheon to 256 bronze before the −20%…+5% reputation adjustment. The receptionist quotes the final amount and checks the stack and appraisal again when you accept. Selling a trophy leaves your bounty progress and guild standing untouched. Data packs can change what the desk buys and how much it pays. See [Bounty Data](/en/wiki/bounty-data/).
 
 ## Placing a guild receptionist
 

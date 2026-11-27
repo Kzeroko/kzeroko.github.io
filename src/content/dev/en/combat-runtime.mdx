@@ -3,7 +3,7 @@ title: "Combat attributes and status runtime"
 description: "Attribute metadata, damage stages, energy and shield storage, status application and lifecycle contracts."
 category: systems
 order: 35
-updated: 2026-11-14
+updated: 2026-11-17
 ---
 
 This subsystem connects registered attributes, Data Attributes mappings, PlayerEx damage functions and status-effect lifecycle hooks. Its helpers are internal implementation surfaces; the [player attribute guide](/en/wiki/attributes-and-effects/) and [effect catalogue](/en/wiki/status-effects/) cover gameplay outcomes.
@@ -149,7 +149,7 @@ Both components tick on the server and synchronise through CCA. NBT reads use th
 | Shield · `lockGauge` | boolean | false | Post-consumption recovery pause. |
 | Shield · `lockGaugeTimer` | int | 0 | Elapsed lock ticks. |
 
-Energy recovers 1 per `max(1, (int)(20 / regen))` ticks after player attributes settle. Removal clamps current energy to 0, starts a 20-tick lock and synchronises. `setEnergy` clamps to 0 through current capacity; `addEnergy` uses an overflow-safe sum, and gains/costs reject negative amounts. NBT reads preserve the nonnegative saved reserve until that final capacity is available. Respawn restores persistent capacity and its talent modifier before reconciliation. The lock timer advances only while below maximum, so a lock can remain set while the reserve is full.
+Energy recovers 1 per `max(1, (int)(20 / regen))` ticks after player attributes settle. `ASEnergyComponent.spendEnergy` pays at most the current reserve, returns the actual debit, and starts a 20-tick recovery lock only when energy was spent. It reveals the reserve and awards its practice through the shared [talent payment path](/en/dev/talents/). Zero spending and client, creative or spectator calls leave the reserve unchanged. `setEnergy` clamps to 0 through current capacity; `addEnergy` uses an overflow-safe sum, and gains/costs reject negative amounts. NBT reads preserve the nonnegative saved reserve until that final capacity is available. Respawn restores persistent capacity and its talent modifier before reconciliation. The lock timer advances only while below maximum, so a lock can remain set while the reserve is full.
 
 Shield capacity is `max(0, round(baseGauge × shieldPowerMultiplier))`; recovery amount is `max(1, round(5 × shieldPowerMultiplier))`, with interval `max(1, round(20 / regen))` or 20 for nonpositive regen. A block pauses recovery for 40 ticks. A pulse may exceed maximum until the next tick. Cooldown ticks return early and do not regenerate.
 

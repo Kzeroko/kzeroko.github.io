@@ -3,7 +3,7 @@ title: "教程系统"
 description: "客户端教程定义、进度、输入处理、追踪元素的目标与目标编辑器。"
 category: systems
 order: 145
-updated: 2026-11-06
+updated: 2026-11-23
 ---
 
 教程包括分步引导、特定界面引导和短提示。完成记录按版本保存在本地文件中，同一游戏安装会在不同世界与服务器间共享这些记录；服务端只能请求播放，不持有教程进度。
@@ -26,7 +26,7 @@ updated: 2026-11-06
 
 | 内置标识符 | 版本 | 内容 |
 | --- | --- | --- |
-| `isekaiexpansion:adventurer_basics` | 4 | 13 个步骤：欢迎、前进、跳跃、目标锁定与武器采掘（长按 E 继续）、生命状态、等级、舒适度、主动技能、技能选择、技能界面、任务、表情和结束。前进需按住 1200 ms，技能选择需按住 700 ms。角色创建与开场告别结束后提供提示，仅在玩家长按或显式API请求时开始。 |
+| `isekaiexpansion:adventurer_basics` | 4 / 5 | 基础教程共 13 步。安装 Crawl 后采用版本 5，在跳跃后加入爬行，共 14 步。前进需按住 1200 ms，技能选择需按住 700 ms。角色创建与开场告别结束后，玩家会收到引导邀请。 |
 | `isekaiexpansion:inventory_playerex_tabs` | 1 | 4 个物品栏步骤：主要标签、扩展标签、钱袋和队伍。标签使用报告区域，钱袋与队伍按钮按元素定位。 |
 | `isekaiexpansion:tutorial_restart_hint` | 1 | 持续 5200 ms 的提示；分步教程结束后，尚未看过时请求。 |
 
@@ -76,6 +76,7 @@ completed isekaiexpansion:adventurer_basics 4
 | `actionId` | 可空标识符 | 非动作工厂为 null | `ACTION` 必需；仅当前步骤收到匹配通知时完成。 |
 | `target` | 可空目标 | null | 控制高亮与上下文；null 目标仍属于 HUD 上下文。 |
 | `image` | 可空图片 | null | 可选插图；`withImage` 返回新步骤并拒绝 null。 |
+| `anchor` | 可空 Identifier | Null | 教程作者可通过 `TutorialStep.withAnchor(id)` 定义供扩展使用的插入位置。 |
 
 运行时沿当前界面的父类链匹配。注册顺序决定第一个匹配的界面教程，不会优先选择最具体的类。若第一个匹配项已完成，也不会继续查找其他匹配教程。
 
@@ -138,6 +139,8 @@ completed isekaiexpansion:adventurer_basics 4
 内部 `TutorialHudBounds` 保留一帧内请求 ID 的最后一个有效报告。`TutorialScreenBounds` 只接受同一请求界面实例的报告，并合并有效匹配矩形。两者均忽略非正尺寸。应在对应帧重置后按缩放后的 GUI 像素报告；界面报告不是持久注册。图片缺失时仍保留编写的占位与边框。
 
 ## 扩展方式
+
+在客户端初始化时，可调用 `TutorialClientAPI.registerStepsAfter(guide, anchor, id, revision, steps)` 为分步教程添加步骤。基础教程和扩展的注册顺序不限。锚点须由基础教程提供，每个扩展须使用唯一 ID 和正整数版本。客户端启动时，同一锚点的扩展按 ID 排序，各扩展的版本号累加到基础版本。锚点不存在或扩展 ID 重复时会报错。内置跳跃步骤的锚点为 `BuiltinTutorialIds.ADVENTURER_JUMP`。
 
 在客户端初始化器中注册下例，并在两个语言组装文件中提供翻译键。导入来自 `api.client.tutorial`、Minecraft `Identifier` 与 `java.util.List`。
 

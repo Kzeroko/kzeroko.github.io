@@ -3,7 +3,7 @@ title: "Spell integration"
 description: "Registration, delivery contracts, energy payment, item data and dependency bridges."
 category: systems
 order: 30
-updated: 2026-11-11
+updated: 2026-11-27
 ---
 
 Spell integration uses Spell Engine's world registry and custom-delivery handlers. IsekaiExpansion's types under `spell` and `internal.spell` are internal integration points, not public API facades; [Spell data](/en/wiki/spell-data/) is the pack-author reference.
@@ -37,7 +37,9 @@ Player deliveries look up the spell's formula through `FormulaCasting.active`. T
 
 ### Casting and payment
 
-The pre-attempt gate bypasses creative players. Otherwise it rejects class-restricted magic, rejects Stagger, checks talent eligibility and checks astral energy. A woven formula replaces the talent check with its guard verdict and formula affinity. A matching ongoing channel skips the extra admission energy check so it can finish without paying for another delivery.
+The pre-attempt gate checks broken equipment, action-disrupting effects and the permission to cast with the equipped item. Creative players then bypass class, affinity and energy checks. For a woven formula, the guard verdict and formula affinity replace the plain spell’s talent check. Finishing an ongoing channel skips the extra admission energy check.
+
+The cast gate and the binding desk resolve the same `SpellTradition` tags across the lead, followers and infusions. `isekaiclasses:divine_spellcasting` grants Divine access and `isekaiclasses:arcane_spellcasting` grants Arcane access. Common spells require no class power. Untagged magic from other packs uses the general magic discipline. Item tooltips and the binding dossier read the synchronised spell tags.
 
 Energy cost is the nonnegative rounded product of the energy-map value, or a woven formula's rated energy, talent multiplier, every applicable origin cost power and airborne modifier. Missing entries use `SpellEnergyBudget`: tier 1–6 whole-cast budgets are 5, 10, 18, 28, 40 and 60. Channel budgets divide by total deliveries, round up and retain a minimum of 1 per delivery; tiers above 6 use the 60-energy fallback budget. This fallback does not limit the supported spell tier. Admission, consumption and tooltip code use the same cost function.
 
@@ -89,7 +91,7 @@ See [Combat targeting](/en/wiki/spell-targeting/) for controls. Each local `Clie
 
 Camera ownership stays on the client; the shared harmful-target policy adds server validation and a preference packet. The native target stream carries selection changes, with a final refresh before charge release or cancellation. An obstructed lock sends an empty entity selection during its grace period and stops steering. Spell Engine owns server timing, charge-scaled range validation and the wire format; these hooks are checked against [the pinned controller source](https://github.com/ZsoltMolnarrr/SpellEngine/blob/1.10.10%2B1.20.1-fabric/common/src/main/java/net/spell_engine/client/casting/ClientCastController.java). The client does not add server visibility validation or eliminate network latency.
 
-The `LockProfile` for bows supplies the target for the validated archery hint. The Better Combat profile recognizes resolved weapon attributes and steers player facing while its native swing logic handles reach and hits. `TargetLockMarker` projects the interpolated aim point with the world view and projection matrices. The retained ModernUI view receives normalized coordinates and draws a cached radial gradient.
+The `LockProfile` for bows supplies the target for the validated archery hint. The Better Combat profile steers facing for weapons with resolved attributes. Better Combat owns swing reach and geometry. Its client candidate list and server attack request both apply `CombatTargetPolicy.allowsHarm`, so protected targets do not count toward sweeping damage or on-hit callbacks. `TargetLockMarker` projects the interpolated aim point with the world view and projection matrices. The retained ModernUI view receives normalized coordinates and draws a cached radial gradient.
 
 ### Learning and the binding desk
 
@@ -99,7 +101,7 @@ The mergeable item tag includes `isekaiexpansion:spell_scroll`. Additive `trinke
 
 Miku's assignment uses pool `isekaiexpansion:all_spells`, 8 slots, `extra_tier_binding` 7 and an empty initial list. This pool marks a universal vessel: offers contain its bound spells plus valid spells on the inserted mergeable scroll, regardless of namespace. It does not offer the whole registry for free. The current server material and native handler remain authoritative; a successful bind consumes one manuscript. Unbinding follows the upstream setting and does not refund material. Installed third-party Spell Engine spells use this same contract without a namespace allowlist.
 
-`SpellScrollLoot` adds independent, built-in chest pools referencing `spell_scrolls/grade_1` through `grade_3`. Those loot tables emit the native scroll item with `spell_engine:spell_bind_randomly`, the local all-spells tag and the grade's range: 1–4, 5–8 or 9–13. Native scroll styling runs after that function binds the spell. The creative group instead builds manuscripts from world-registry learnable entries, including other mods.
+Dungeon loot chests bind the dynamic drop `isekaiexpansion:dungeon/scroll` through `LootAPI.createDungeonChestContext`. It samples registered IsekaiExpansion spells with a learning definition and positive tier, then calls `SpellScrollAPI.create` to bind and style the manuscript. The cache and treasury reward profiles call `dungeon_rewards/knowledge` with a 6% and 45% chance respectively. Its single draw weights manuscripts at 3 and blueprints at 2. This physical chest context carries through nested tables and preserves the spell binding in a mapmaker’s namespace. The creative group also lists other mods’ registered learnable spells.
 
 `SpellBindingScreenRegistrationMixin` substitutes the ModernUI `MenuScreenFactory` during Spell Engine's original binding-screen registration. It forwards every registration exactly once and changes only the binding handler's factory; no client-start callback registers that handler again. The Adventurer desk has vessel/manuscript dropdowns, a filtered spell catalog and a detail dossier. Choices use native slot insertion rules, are sorted by tier/name and have a 176-dp scrolling limit; opening one closes the other. Scroll labels include their spell name. `SpellSigilView` draws the spell or fused icons in a school-coloured ring, adding a tier numeral seal at 52 dp and larger. The dossier separates native effect prose, four combat metrics and affinity requirements; its action stays below the scroll viewport. `AdventurerViews` in `client.screen.adventurer`, shared with the Formula Weaver, clips each panel, content layout and scroll viewport, so cards cannot cross fixed headers or footers. Long choice/card labels wrap to two lines with ellipsis and retain a full tooltip. Entrance, selection, feedback, hover and press animations use `ModernUiMotion`; closing cancels owned animations.
 

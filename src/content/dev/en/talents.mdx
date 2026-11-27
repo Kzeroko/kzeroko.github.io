@@ -3,7 +3,7 @@ title: "Talent runtime"
 description: "Talent registration, rolls, practice formulas, saved state, synchronisation and operator tools."
 category: systems
 order: 160
-updated: 2026-11-13
+updated: 2026-11-18
 ---
 
 Each player stores an innate rank, hidden potential, proficiency level and practice counter for every talent, plus a separate reveal component. Most bonuses read the effective rank after practice; Astral reserve effects read the innate rank and capacity level separately. Visibility is a presentation concern and does not gate bonuses or practice awards.
@@ -83,7 +83,7 @@ The step from reservoir level n costs `60 + 15 × n` practice. `AstralReservoir.
 
 One payment of cost c from e energy held, with capacity m, earns `round((2 + 60 × L × (1 + 2L) × (1 + 3D³)) × T)` practice, where `L = min(1, c / m)`, `D = 1 − min(1, max(0, e − c) / m)` and T is the innate practice multiplier; a nonpositive cost or capacity earns nothing. `TalentProficiencyService.awardReservoir` reads the stored innate rank on the server and passes it to `AstralReservoir.practice`. The multiplier applies before the single final rounding. This rewards equal relative exertion more at higher innate ranks; the same fixed payment uses a smaller share of a larger reserve.
 
-`AstralReservoir.effectiveRank` adds level to the innate standing offset and uses thresholds `0, 10, 25, 45, 70, 100, 150` for E through S+. Potential does not cap this curve. `nextRankLevel` returns the next capacity-level milestone, or 0 at S+. Capacity growth, practice and recovery still use innate rank, preventing a second bonus at rank crossings. `TalentSnapshot` and the growth popup colour reservoir S+ red; spell-school S+ keeps its existing presentation. The snapshot also reads the innate practice and recovery helpers for its bonus rows.
+`AstralReservoir.effectiveRank` adds level to the innate standing offset and uses thresholds `0, 10, 25, 45, 70, 100, 150` for E through S+. Potential does not cap this curve. `nextRankLevel` returns the next capacity-level milestone, or 0 at S+. Capacity growth, practice and recovery still use innate rank, preventing a second bonus at rank crossings. `TalentSnapshot` and the talent reveal colour reservoir S+ red; spell-school S+ keeps its existing presentation. The snapshot also reads the innate practice and recovery helpers for its bonus rows.
 
 ### Practice, consumers and visibility
 
@@ -94,9 +94,9 @@ One payment of cost c from e energy held, with capacity m, earns `round((2 + 60 
 | Melee talent damage modifier | 8 to the tagged melee weapon type; another 8 to dual wielding if both currently held weapons qualify. Direct damage source must be a player. |
 | Ranged talent damage modifier | 11 to the tagged ranged weapon type; uses projectile-owner/ranged-attacker resolution. |
 | Magic spell `RELEASE` with progress > 0.30 | 10 to the mapped school; weapon arts award nothing. |
-| Every energy payment for a spell | Reservoir practice from the payment formula above: once per non-channelled release, once per paid channel delivery. |
+| Every paid Astral Energy action | `ASEnergyComponent.spendEnergy` reveals the reserve and awards reservoir practice from the actual debit and the pre-payment reserve/capacity. Spells, archery arts and triggerable skills use this same path. |
 
-Damage awards occur inside modifier evaluation, without a positive-damage predicate, final-health-loss confirmation or per-swing deduplication. Dual wielding does not require separate successful hits with both hands. School awards follow a qualifying release regardless of a positive energy charge, including the channelled release path; an unmapped school earns none. Reserve practice follows the payment instead, so a channel trains the reserve on every paid delivery but its school only on release.
+Damage awards occur inside modifier evaluation, without a positive-damage predicate, final-health-loss confirmation or per-swing deduplication. Dual wielding does not require separate successful hits with both hands. School awards follow a qualifying release regardless of a positive energy charge, including the channelled release path; an unmapped school earns none. Reserve practice follows the payment instead, so a channel trains the reserve on every paid delivery but its school only on release. New consumers call `spendEnergy` after their activation checks; they must not award reservoir practice separately. Zero-cost or rejected actions, an empty reserve, creative/spectator calls, restoration and direct state assignment do not train it.
 
 Melee/ranged/spell bonuses read effective rank. Attack-speed refresh runs on the server living-entity tick and adds both hands' melee deltas plus one dual-wield delta with `EntityAttributeModifier.Operation.ADDITION`. The current UI percentage formatting does not change that operation. `DualWieldTalentUtil.offHandMultiplier` exists but has no consumer in this checkout; its extra offhand factors are not applied by the current damage integration.
 
@@ -148,7 +148,9 @@ On first generation, patch rolls all entries, syncs and applies capacity. On lat
 
 Raw practice calls sync at most once per 40 ticks (2 seconds) of world time. This is checked when another award arrives, not by a scheduled trailing flush. A final award inside the throttle window can remain invisible until another sync or reconnect. Level changes sync immediately.
 
-`isekaiexpansion:player_talent_growth` carries talent identifier, proficiency level, effective rank and ascension as identifier/VarInt/VarInt/VarInt. It announces only an increase in effective rank or in S+ level, not every proficiency level. `isekaiexpansion:player_talent_unlocked` carries only the revealed identifier. Neither packet replaces component state.
+`isekaiexpansion:talent_milestone` carries one internal `TalentMilestone`: its kind (`AWAKENED`, `REFINED` or `ASCENDED`), the talent identifier, the previous rank and S+ level, then the new rank and S+ level, as enum/identifier/enum/VarInt/enum/VarInt. A reveal through `TalentUnlockUtil` sends `AWAKENED` with the talent's current standing. Practice sends `REFINED` when the effective rank rises and `ASCENDED` when only the S+ level rises; a proficiency level that raises neither sends nothing. The packet never replaces component state.
+
+The client stages each milestone as the talent reveal in `client.render.hudoverlay.talent`. Milestones wait in arrival order, at most 6, and further growth of a talent still waiting folds into its milestone. A reveal waits up to 20 ticks for the talent component to reach the new standing, so its effect rows (the screen's bonus lines for that talent, at most 4) describe the new rank. It opens only while the world is in view, plays `isekaiexpansion:ui.player_level_up`, and takes its turn on `CeremonyStage` with quest resolutions and the level banner. Its light is the `isekaiexpansion:talent_reveal` core shader; rank colours are the screen's frame colours.
 
 The client screen captures a fixed `TalentSnapshot` when opened. Hidden entries mask names, bonuses and mastery but the synced component still contains progress and potential: hiding the number is a UI convention, not secrecy from the client. Revealed statistics use the same bonus helpers as gameplay. The card band uses personal mastery headroom, while the dossier's earned-tier denominator uses potential's maximum tiers; an innate A with deep potential can therefore have a one-tier trainable ladder but a two-tier potential denominator.
 

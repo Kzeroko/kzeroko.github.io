@@ -3,7 +3,7 @@ title: "Talents"
 description: "Innate ranks, practice, combat bonuses, hidden aptitude and reading the talent screen."
 category: core
 order: 45
-updated: 2026-11-13
+updated: 2026-11-17
 ---
 
 Talents give each character an innate rank from E to S. Practice can add up to 2 ranks, subject to that talent's hidden potential and the S ceiling; the effective rank controls its current bonuses even before the talent is revealed on screen. Spell schools can go further: once a school stands at S, practice keeps adding levels of S+ without end. Astral Energy Capacity grows differently again, adding at least 2 energy with every level and earning higher ranks through training.
@@ -98,11 +98,11 @@ The cost of a proficiency step increases with proficiency and effective rank. Po
 | The same melee processing while dual wielding | 8 | Also trains Twin-Blade Coordination; it does not require a hit from each hand first. |
 | Recognised ranged damage processing | 11 | Trains the associated ranged weapon talent. |
 | Magic spell release with progress greater than 0.30 | 10 | Trains the mapped spell school. Weapon arts do not award. |
-| Any payment of Astral Energy for a spell | round((2 + 60 × L × (1 + 2L) × (1 + 3D³)) × T) | Trains Astral Energy Capacity. L is the cost as a share of the reserve, at most 1; D is how empty the reserve is left, from 0 when full to 1 when dry; T is 1 plus the innate training bonus above. |
+| Actual Astral Energy spent on an action, including spells, archery arts and triggerable skills | round((2 + 60 × L × (1 + 2L) × (1 + 3D³)) × T) | Trains Astral Energy Capacity. L is the cost as a share of the reserve, at most 1; D is how empty the reserve is left, from 0 when full to 1 when dry; T is 1 plus the innate training bonus above. |
 
-Awards require a server-side player outside creative/spectator mode, an existing talent entry and remaining room to grow. Visibility is not a requirement: unrevealed talents can still receive practice. Weapon awards happen during qualifying damage processing, not once per swing or only after a final positive health loss; they have no separate per-target cooldown here. Channel pulses alone do not give the school award, but every pulse that pays energy trains the reserve.
+Awards require a server-side player outside creative/spectator mode, an existing talent entry and remaining room to grow. Visibility is not a requirement: unrevealed talents can still receive practice. Weapon awards happen during qualifying damage processing, not once per swing or only after a final positive health loss; they have no separate per-target cooldown here. Channel pulses alone do not give the school award, but every pulse that pays energy trains the reserve. Actual spending also reveals Astral Energy Capacity, even through a nonmagical skill. Free or rejected actions, an empty reserve and energy restoration give no reserve practice.
 
-The reserve rewards spending it hard. At innate E, a spell that costs 5 of a full 100 earns 5 practice; one that costs 40 earns 53; the same 40 paid from 45 earns 156. At innate S, that last payment earns 195. The innate multiplier applies before the final rounding.
+The reserve rewards spending it hard. At innate E, an action that costs 5 of a full 100 earns 5 practice; one that costs 40 earns 53; the same 40 paid from 45 earns 156. At innate S, that last payment earns 195. The innate multiplier applies before the final rounding.
 
 ## Discovering and reading talents
 

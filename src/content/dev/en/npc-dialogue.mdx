@@ -65,6 +65,8 @@ The reward day uses `floorDiv(6000 + timeOfDay, 24000) + 1`, wrapped into positi
 
 Relationship resolution is a pure snapshot. `NpcRelationships` owns explicit marriage bindings; maximum favour never creates or replaces a spouse. Allegiance permissions are evaluated separately by `NpcAccessPolicy`; see [relationship runtime](/en/dev/npc-allegiance/).
 
+An active guild hire prevents a new engagement. Completing a town introduction records name recognition for that listener and that individual. [Town runtime](/en/dev/npc/) · [Dialogue names](/en/dev/naming/)
+
 ## Contracts
 
 ### Gift processing

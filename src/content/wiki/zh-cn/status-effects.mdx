@@ -3,7 +3,7 @@ title: "状态效果"
 description: "完整注册效果目录、清除规则、持续伤害和法术易伤的实际行为。"
 category: combat
 order: 15
-updated: 2026-11-05
+updated: 2026-11-27
 ---
 
 状态效果可以修改属性、限制动作、保存战斗层数，或执行自身更新。清除规则与增益同样重要：牛奶、有害效果净化和自然到期并不采用同一种约定。
@@ -27,6 +27,7 @@ updated: 2026-11-05
 | 力量增强 · `isekaiexpansion:enhanced_strength` | 是 | 攻击伤害 +150% 总量乘算; 攻击击退 +2.2 |
 | 恶魔加护 · `isekaiexpansion:demonic_power` | 是 | 移动速度 +0.05; 攻击伤害 +5 |
 | 重生之火 · `isekaiexpansion:fire_of_rebirth` | 否 | 每次恢复已损生命的五分之一；间隔由 50 ticks 按放大器右移计算。 |
+| 弦月守护 · `isekaiexpansion:crescent_ward` | 是 | 持续 10 分钟。受到其他生物或玩家攻击时，按受击前的生命值减伤。半血时减免 20%，四分之一血时减免 25%，濒危时接近 30%。[月下定心](/zh-cn/wiki/comfort/#月下定心)满阶后可向瑟怜求取。 |
 | 失衡 · `isekaiexpansion:stagger` | 是 | 状态钩子阻止挥手。 |
 | 无暇回归 · `isekaiexpansion:ego_return` | 否 | 武器特殊箭矢授予的层数标记；效果本身没有周期更新逻辑。 |
 | 渐入佳境 · `isekaiexpansion:groove` | 否 | 攻击速度 +0.1. 服务端玩家双手均未持渡鸦时移除。 |
@@ -80,11 +81,11 @@ updated: 2026-11-05
 | 酣战沸血 · `isekaiexpansion:dwarf_drunken_battle_blood` | 是 | 韧性 +45 |
 | 磐石之怒 · `isekaiexpansion:dwarf_stone_rage` | 是 | 攻击伤害 +3% 总量乘算; 土属性法强 +4% 总量乘算 |
 | 精灵风引 · `isekaiexpansion:elf_wind_guidance` | 否 | 移动速度 +25% 基础乘算 |
-| 灵魂迟滞 · `isekaiexpansion:kitsune_soul_snare` | 是 | 移动速度 -35% 总量乘算. 符合条件的移除会施加失神，持续 40 ticks（2 秒），增加至少放大器 + 1 层，上限 5 层。 |
+| 灵魂迟滞 · `isekaiexpansion:kitsune_soul_snare` | 是 | 移动速度 -35% 总量乘算. 至少 2 层时，符合条件的移除会施加失神，持续 40 ticks（2 秒），增加放大器 + 1 层，上限 5 层；仅 1 层时只有减速。 |
 | 失神 · `isekaiexpansion:kitsune_loss_of_spirit` | 是 | 移动速度 -100% 总量乘算. 注册高级沉默。玩家会踉跄，并在 40 ticks（2 秒）内无法使用物品、移动或跳跃；该动作限制本身仍允许攻击。 |
 | 残像余波 · `isekaiexpansion:kitsune_afterimage_wound` | 是 | 有害攻击类别标记；此定义未附加属性修饰符或周期更新。 |
-| 空蝉灵步 · `isekaiexpansion:kitsune_spiritual_step_haste` | 是 | 施法急速 +0.2 |
-| 彼岸杀意 · `isekaiexpansion:kitsune_soul_burn` | 是 | 魔法贯通 +0.03; 法术暴击伤害 +0.06 |
+| 空蝉灵步 · `isekaiexpansion:kitsune_spiritual_step_haste` | 是 | 施法急速 +15% 基础乘算 |
+| 彼岸杀意 · `isekaiexpansion:kitsune_soul_burn` | 是 | 魔法贯通 +3; 法术暴击伤害 +0.06；均按层数计算。 |
 | 遁影 · `isekaiexpansion:feline_umbral_stealth` | 是 | 隐蔽效能 +80; 移动速度 +30% 总量乘算. 渲染透明度为 0.35；效果本身不强制隐身，也不完全阻止侦测。 |
 | 影刃 · `isekaiexpansion:feline_shadow_contract` | 是 | 全能吸血 +2 |
 | 罗刹 · `isekaiexpansion:oni_rakshasa_form` | 是 | 攻击速度 +20% 总量乘算 |

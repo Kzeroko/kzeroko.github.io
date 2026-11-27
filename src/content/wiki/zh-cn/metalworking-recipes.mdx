@@ -3,7 +3,7 @@ title: "金属加工配方数据"
 description: "实体部件锻造的材料数量、像素轮廓与温度区间。"
 category: data
 order: 184
-updated: 2026-11-13
+updated: 2026-11-26
 ---
 
 部件配方描述从整块坯料中敲出的轮廓。金属的温区、升降温速度与韧性由材料文件统一定义。
@@ -102,6 +102,55 @@ updated: 2026-11-13
 | `toughness` | `number` | 必填 | 0.5–3。越坚韧，锤击半径越小。 |
 | `mask` | `identifier` | `isekaiexpansion:textures/artisan/metal_heat.png` | 磨砺完成前整块坯料共用的不透明灰阶表面。冷态取 `base_color` 着色，升温和冷却时均沿用相同蒙版与 UV。 |
 | `palette` | `array<string>` | 983f41, fa4930, ffda9c, ffb526 | 从微红至金黄依序填写四个六位 RGB 色值。 |
+
+## 冶炼与合金配方
+
+粗矿和合金都使用同一种冶炼配方类型。粗铁配方位于 `data/isekaiexpansion/recipes/artisan/ore_smelting/iron.json`。下面的星闪合金配方要等首批金属熔清，再向炉口加料。
+
+```json
+{
+  "type": "isekaiexpansion:kiln_firing",
+  "inputs": [
+    { "item": "isekaiexpansion:nightshade_alloy_ingot" },
+    { "tag": "c:mythril_ingots" },
+    { "tag": "c:raw_stormyx_ores" }
+  ],
+  "strokes": 6,
+  "melt_color": "655677",
+  "additions": [
+    {
+      "inputs": [
+        { "item": "isekaiexpansion:starshine_stone" },
+        { "item": "isekaiexpansion:starshine_crystal" },
+        { "item": "isekaiexpansion:magi_crystal_stone" }
+      ],
+      "strokes": 4,
+      "melt_color": "a4bad7"
+    }
+  ],
+  "result": { "item": "isekaiexpansion:starshine_alloy_ingot", "count": 1 }
+}
+```
+
+| 字段 | 类型 | 默认值 | 含义 |
+| --- | --- | --- | --- |
+| `type` | `identifier` | 必填 | 填 `isekaiexpansion:kiln_firing`。 |
+| `inputs` | `array<ingredient>` | 必填 | 1–4 项，每项消耗一件，投放顺序不限。重复列出即可增加用量，同一项内的多个备选只占一个位置。 |
+| `inputs[].item` | `identifier` | 物品或标签 | 已注册的原料物品。 |
+| `inputs[].tag` | `identifier` | 物品或标签 | 物品标签，省略开头的 #。空标签匹配不到原料。 |
+| `result` | `object` | 必填 | 完成一份配方时浇出的物品堆。 |
+| `result.item` | `identifier` | 必填 | 已注册的产物物品，不能填空气。 |
+| `result.count` | `integer` | 1 | 每份浇出 1–4 锭，不能超过各批原料的总件数或产物的堆叠上限。 |
+| `strokes` | `integer` | 必填 | 首批炉料需有效鼓风 1–8 次。同炉合烧多份时，本批每多一件原料就多鼓风一次。 |
+| `melt_color` | `string` | 产物材质色 | 六位十六进制 RGB 值，指定熔池边缘的氧化色。池心保留热金属的颜色。 |
+| `additions` | `array<object>` | 空 | 最多追加 7 批炉料，依序加入同一熔池。 |
+| `additions[].inputs` | `array<ingredient>` | 必填 | 1–4 项。物品、标签和备选项的写法与首批原料相同。 |
+| `additions[].strokes` | `integer` | 必填 | 本批需有效鼓风 1–8 次。合烧多份时按本批增加的件数追加次数。 |
+| `additions[].melt_color` | `string` | 产物材质色 | 六位十六进制 RGB 值。随着本批原料熔入，池边逐渐变为此色。 |
+
+首批炉料决定配方和合烧份数。每次追加的原料都按同样的份数备齐，并要能装进四个炉口位置；整炉最多浇满四个锭槽。若首批可匹配多个配方，优先选首批件数较多的，再按完整配方 ID 的字典序选第一项。收尾不同的合金应使用不同的起始配比。点火时锁定原料、鼓风次数和产物。完整的热加料示例见 `data/isekaiexpansion/recipes/artisan/alloying/starshine_alloy.json`。
+
+在 KTM2 中，KubeJS 移除上游 `mythicmetals` 命名空间中的所有配方，装备升级配方也在其中。整合包自制的冶炼炉配方写入 `isekaiexpansion` 命名空间。村民交易不再提供 Alloy Forgery 的锻炉控制器。
 
 ## 校验
 

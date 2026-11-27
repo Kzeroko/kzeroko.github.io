@@ -3,7 +3,7 @@ title: "舒适度运行机制"
 description: "玩家舒适度状态、存档、同步与内部调用。"
 category: systems
 order: 10
-updated: 2026-11-16
+updated: 2026-11-27
 ---
 
 舒适度由玩家组件`isekaiexpansion:comfort`保存，在服务端推进，自动同步，并在重生时复制。本页说明内部状态与钩子；游戏规则见[舒适度](/zh-cn/wiki/comfort/)，数据包编写见[食物舒适度数据](/zh-cn/wiki/comfort-food/)。
@@ -34,6 +34,10 @@ updated: 2026-11-16
 组件采用`RespawnCopyStrategy.ALWAYS_COPY`。玩家数值和历史通过组件同步，食物表则在数据包内容同步时单独发送，两者不是同一条同步路径。
 
 `ComfortPlayerEntityMixin`包装`applyDamage`，比较减伤前后实际生命值，将损失交给`ComfortComponent.recordInjury`，同时包装挖掘速度。`InjuryStrain`保留小数压力和临时的100-tick连续受伤预算，单次基础上限为4，连续上限为5；舒适度按`1 − 0.55 × comfort / 100`缩放压力。这些受伤临时量不存档，也不迁移。整点扣除仍走正常的DAMAGE命运修正路径。`ServerWorldComfortMixin`在`wakeSleepingPlayers`开头、睡眠标记仍存在时调用恢复。`ComfortSystem`使用`isSleeping`和`canResetTimeBySleeping`筛选，清醒玩家不会获得睡眠恢复。
+
+玩家的服务端组件 `isekaiexpansion:persistent_powerups` 以带命名空间的 ID 保存大于零的阶位，每次重生都会复制。确认供奉时，组件会重新核对报价中的起始阶位及背包内的遗骨总数，再扣除材料、写入新阶位。`InjuryStrain` 先计算本次可计入连续受伤预算的压力，再应用月下定心每阶 10% 的减免，小数留到后续受伤时结算。
+
+`IsekaiDamageCondition` 在攻击方的伤害修正之后注册弦月守护。PlayerEx 在受伤流程开始时执行判定，早于原版护甲、个人屏障和魔族储备。受击前生命值不高于一半，且伤害为正、攻击者是另一名生物时，守护按比例减免整次伤害。减免随生命值下降线性增长，从半血时的 20% 增至四分之一血时的 25%，生命值趋近于零时接近 30%。自伤以及绕过效果或无敌的伤害源照常结算。
 
 ### 命运天平饮食
 

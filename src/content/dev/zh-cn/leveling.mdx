@@ -3,7 +3,7 @@ title: "成长系统运行时"
 description: "等级存储、经验授予路径、玩家回调与装备成长的完整公式。"
 category: systems
 order: 34
-updated: 2026-10-07
+updated: 2026-11-27
 ---
 
 IsekaiCore 负责等级曲线和存储，异界扩展通过内部装备等级工具与事件处理器将其接入玩法。本页说明这些内部约定及依赖边界，并不新增公共门面。
@@ -48,17 +48,23 @@ NPC 好感使用 `NpcFavorTarget` 和 NPC 身份，不采用物品 NBT。其写�
 
 ### 奖励路径与回调
 
-Core 的战斗和战利品授予路径先运行奖励修正，再限制到类别剩余额度，随后变更等级并发布实际授予量。其任务路径没有每日类别额度。异界扩展的 `XpRewardLogic` 和 `TypeBLevelPotion` 直接调用玩家等级处理器：仍触发等级变更，但绕过 Core 的授予修正和授予后事件。等级药水提供 300 经验。
+Core 的战斗和战利品授予路径先运行奖励修正，再限制到类别剩余额度，随后变更等级并发布实际授予量。其任务路径没有每日类别额度。异界扩展的固定任务经验和等级药水·贝塔通过 `PlayerExperienceAPI.grantFixed` 发放。药水的基础值为300点角色经验，两种奖励都会先按领取者的理智裂痕层数折算，再计入角色等级。
 
-异界扩展的服务端回调在升级时按等级差增加主技能树自动点数；回退时重置已解锁技能并将点数设为新等级减 1；重置时清除类别状态。类别为 `isekaiskills:main`，自动点数使用 `isekaiexpansion:auto`。正向经验通知与等级变更通知是不同路径。
+异界扩展的服务端回调交给内部类 `PlayerLevelRewards` 处理：升级时按等级差增加主技能树自动点数；回退时重置已解锁技能并将自动点数设为新等级减 1；重置时清除类别状态。类别为 `isekaiskills:main`，自动点数使用 `isekaiexpansion:auto`。正向经验通知与等级变更通知是不同路径。
 
-`PlayerLevelChangePacket` 按下表顺序写入整数。客户端接收时要求玩家存在，替换已有等级提示，并为操作 0 播放升级音效，为操作 1 和 2 播放失败音效。
+`PlayerLevelGrowth` 为每项通用成长属性维护一个持久加法修饰符。从 1 级起，每升一级，`minecraft:generic.max_health` 增加 0.2，`playerex:health_regeneration` 增加 0.003，`isekaiexpansion:heal_amplification` 增加 0.05。等级变化、登录和重生时按实际等级校准。各项修饰符的 ID 固定，重置时只移除等级提供的数值。
+
+技能树更新后，`PlayerLevelRewards.report` 生成内部记录 `PlayerLevelChange`，由 `PlayerLevelChangePacket` 按下表顺序发送。技能点变化取两个等级的 `max(0, level - 1)` 之差。属性变化合并通用成长与所有生效的 `LevelUpBonusPower`，按属性和运算方式求和，去掉合计为零的项，再按变化幅度排序。
 
 | 传输字段 | 类型 | 默认值 | 含义 |
 | --- | --- | --- | --- |
-| `operation` | int | 必填 | 0 = 升级，1 = 回退，2 = 重置。 |
-| `oldLevel` | int | 必填 | 原等级。 |
-| `newLevel` | int | 必填 | 结果等级。 |
+| `kind` | enum | 必填 | `RISE`、`REVERT` 或 `RESET`。 |
+| `fromLevel` | VarInt | 必填 | 原等级。 |
+| `toLevel` | VarInt | 必填 | 结果等级。 |
+| `skillPoints` | VarInt | 必填 | 主技能树自动点数的净变化。 |
+| `gains` | list | 必填 | 每个变化的属性：属性 ID、修饰符运算方式与 double 数值。 |
+
+客户端在 `client.render.hudoverlay.level` 中把该记录呈现为等级横幅。若新的 `RISE` 从当前仪式的等级接续，`LevelBannerClient` 会把它并入该仪式，而不是另开一次。记录到达时以及其后第 4、20、40 tick，它会采样状态界面的战斗力评分；只有记录带有属性变化时才显示战斗力一行。仪式在 4 tick 后、且玩家位于世界中、未打开界面、HUD 显示、调试界面关闭、没有过场或输入锁定时开启。出现时以及并入新等级重新点亮时，升级播放 `isekaiexpansion:ui.player_level_up`，回退或重置播放 `isekaiexpansion:ui.quest_fail_1`。横幅显示中失去上述视野时，会在 220 ms 内关闭。任务结算与等级横幅通过 `CeremonyStage` 轮流登场，互不重叠。光效由核心着色器 `isekaiexpansion:level_banner` 在 HUD 末尾绘制，位于 ModernUI 文字之下。
 
 `LevelUpBonusPower` 使用 `max(0, playerLevel - 1)` 重新计算生效中的修饰符。稳定修饰符身份包含能力、属性和运算方式；失去能力或能力停用时移除贡献。因此它是持续重算的临时属性贡献，并非每次回调永久加点。
 
@@ -66,9 +72,9 @@ Core 的战斗和战利品授予路径先运行奖励修正，再限制到类别
 
 额度比例使用 `clamp((L - 1) / 60, 0, 1)` 插值：战斗从 0.95 到 0.80，战利品从 0.25 到 0.20。额度为当前等级经验需求乘以比例后四舍五入的整数。等级变化不会重算已存额度。跳过夜晚的唤醒钩子只重置事先捕获的睡眠玩家；发放初始物品的路径以及载入非正额度时也会重置。
 
-命运天平只修饰战利品经验与战利品上限，家园休息效果独立管理战斗上限。每个受影响的上限每秒按当前等级重算，最后一项修饰移除时单独恢复一次，不清除已消耗经验。命运经验倍率使用Core的战利品与任务发放路径，战斗及直接任务、药水发放都会绕过。
+家园休息效果提高每日战斗经验额度。命运天平可修饰战利品额度与战利品、任务途径发放的经验。读取额度时按当前效果计算，已经消耗的额度会保留。
 
-冒险者的进境（`isekaiexpansion:adventurers_ascent`）生效时，为每日战斗与战利品经验上限各增加 20%。加成向下取整：基础额度为 101 时，有效额度为 121。活动保留已获得的经验，不提高单次奖励量，也不提高玩家最高等级。重新连接不会补满额度。活动在每个游戏周的第 6、7 天开放，可从 Escape 菜单的活动纪事查看公告。 IsekaiCore `0.4.0-build64` 的 `getDailyCombatBaseCap()` / `getDailyLootBaseCap()` 读取存储预算，`getDailyCombatCap()` / `getDailyLootCap()` 包含活动加成；写入器仍写基础预算。注册与生命周期契约见[游戏活动](/zh-cn/dev/game-events/)。
+每个游戏周的第 6、7 天，冒险者的进境使每场战斗获得的经验及两种每日经验额度均提高 20%。基础额度为 101 时，活动额度为 121。参与进行中的副本时，战斗与战利品经验不消耗每日额度，死亡也保留冒险者经验。 `MODIFY_GRANT` 顺序处理经验倍率，`SHOULD_PLAYER_XP_CAP` 与 `SHOULD_PENALTY_DEATH_XP` 接受否决。`MODIFY_DAILY_XP_CAP` 在日历活动加成前调整个人额度。`AFTER_COMBAT_KILL_XP` 每次原始击杀触发一次。副本通关使用 `DUNGEON_COMPLETION`。[游戏活动](/zh-cn/dev/game-events/)。
 
 连续击杀计数绑定玩家所在的水平 64 × 64 区域。前 18 次不减收益；之后乘以 `0.84 ^ (kills - 18)`，从第 78 次起明确为零。间隔超过 240 ticks（12 秒）时，先从旧计数减去 2 再递增；切换区域或间隔超过 900 ticks（45 秒）时重置计数。该计数属于临时状态，不在上述 NBT 中。
 

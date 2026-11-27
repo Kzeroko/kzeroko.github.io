@@ -3,7 +3,7 @@ title: "宝石运行时"
 description: "数据快照、物品状态、宝石工坊会话、触发路由与公开装备限制查询。"
 category: systems
 order: 40
-updated: 2026-11-02
+updated: 2026-11-22
 ---
 
 宝石定义是共享快照，随机词条、插槽和诅咒则属于物品状态。多数实现位于 `internal.gem`；公开查询入口为 `api.gem.GemRequirementAPI`。名称相近的 `internal.gem.api` 仅包含内部枚举，不是公开门面。
@@ -44,11 +44,11 @@ updated: 2026-11-02
 | `ise_gem_attributes[].base_value` | `number` | `value` | 保留未缩放值，避免重复应用难度时累乘。 |
 | `ise_gem_attributes[].entry_index` | `integer` | `absent` | 缩放固定词条时写入；当前应用逻辑使用列表位置。 |
 | `ise_gem_target_requirement` | `identifier` | `absent` | 随机宝石限制 ID；缺失不限制，格式错误或未解析则拒绝匹配。 |
-| `ise_gem_difficulty_scaling` | `object` | `absent` | 战利品／难度上下文；难度无效或区域等级非正时不可用。 |
-| `ise_gem_difficulty_scaling.scaled` | `boolean` | `true when written` | 缩放时写入的标记；上下文读取不以它作为条件。 |
-| `ise_gem_difficulty_scaling.difficulty` | `string` | 必填（有效数据） | 标准地牢难度；空字符串解析为 common。 |
-| `ise_gem_difficulty_scaling.area_level` | `integer` | `0` | 缩放要求正的区域等级。 |
-| `ise_gem_difficulty_scaling.loot_table` | `identifier` | `empty string` | 随上下文保留的来源战利品表 ID。 |
+| `ise_gem_encounter` | `object` | `absent` | 战利品／难度上下文；稀有度无效或区域等级非正时不可用。 |
+| `ise_gem_encounter.scaled` | `boolean` | `true when written` | 缩放时写入的标记；上下文读取不以它作为条件。 |
+| `ise_gem_encounter.rarity` | `string` | 必填（有效数据） | Core 战利品稀有度，由普通至独特。 |
+| `ise_gem_encounter.area_level` | `integer` | `0` | 缩放要求正的区域等级。 |
+| `ise_gem_encounter.loot_table` | `identifier` | `empty string` | 随上下文保留的来源战利品表 ID。 |
 | `ise_curse` | `object` | `absent` | 每件装备储存一个已绑定诅咒。 |
 | `ise_curse.id` | `identifier` | 必填（有效数据） | 格式错误或定义缺失时不产生效果。 |
 | `ise_curse.mult` | `number` | `1` | 储存的 float 强度；读取时最低为 1。 |

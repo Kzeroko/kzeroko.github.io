@@ -3,7 +3,7 @@ title: "战斗属性与状态运行时"
 description: "属性元数据、伤害阶段、星能与盾势存储，以及状态施加和生命周期约定。"
 category: systems
 order: 35
-updated: 2026-11-14
+updated: 2026-11-17
 ---
 
 本系统连接属性注册、Data Attributes 映射、PlayerEx 伤害函数和状态生命周期钩子。相关辅助类属于内部实现；[玩家属性指南](/zh-cn/wiki/attributes-and-effects/)与[效果目录](/zh-cn/wiki/status-effects/)说明玩法结果。
@@ -149,7 +149,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 | 盾势 · `lockGauge` | boolean | false | 消耗后的恢复暂停。 |
 | 盾势 · `lockGaugeTimer` | int | 0 | 已经过的锁定 ticks。 |
 
-玩家属性就绪后，能量每 `max(1, (int)(20 / regen))` ticks 恢复 1 点。扣除后最低为 0，并启动 20-tick 恢复锁且同步。`setEnergy` 将余量限制到 0 与当前容量之间；`addEnergy` 使用防溢出的加法，增加量与消耗量均拒绝负数。NBT 读取保留非负的存储余量，等待最终容量就绪后再夹取。重生先恢复持久容量与天赋修饰符，再协调余量。锁计时器只在未满时推进，因此满能量时可能仍保留恢复锁。
+玩家属性就绪后，能量每 `max(1, (int)(20 / regen))` ticks 恢复 1 点。`ASEnergyComponent.spendEnergy` 最多扣除当前余量，返回实际支付量，仅在发生消耗时启动 20-tick 恢复锁并同步。它通过共用的[天赋支付路径](/zh-cn/dev/talents/)使储备天赋显现并奖励修习。零消耗、客户端调用及创造或旁观模式调用均不改变余量。`setEnergy` 将余量限制到 0 与当前容量之间；`addEnergy` 使用防溢出的加法，增加量与消耗量均拒绝负数。NBT 读取保留非负的存储余量，等待最终容量就绪后再夹取。重生先恢复持久容量与天赋修饰符，再协调余量。锁计时器只在未满时推进，因此满能量时可能仍保留恢复锁。
 
 盾势上限为 `max(0, round(baseGauge × shieldPowerMultiplier))`，每次恢复量为 `max(1, round(5 × shieldPowerMultiplier))`，间隔为 `max(1, round(20 / regen))`，回复非正时为 20。格挡后暂停恢复 40 ticks。恢复可能暂时超出上限，直到下一 tick 修正。冷却分支提前返回，不恢复盾势。
 

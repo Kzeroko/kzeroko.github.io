@@ -3,7 +3,7 @@ title: "术式运行机制"
 description: "术式结构、形态与融合、阵列站位、评级、稳定防护、物品存储，以及编织后的施法如何经由 Spell Engine 运行。"
 category: systems
 order: 32
-updated: 2026-10-22
+updated: 2026-11-18
 tags: ["法术", "术式", "Spell Engine"]
 ---
 
@@ -125,7 +125,7 @@ tags: ["法术", "术式", "Spell Engine"]
 | 投放 | `IsekaiSpellHandlerAdapter` | 主导收到第 0 个链节带站位的 `SpellTuning`；非引导法术投放成功后，由 `FormulaChain` 展开后续法术。 |
 | 提示文本 | `SpellTooltipMixin`、`FormulaTooltips`、`FormulaTooltipComponent` | 法术条目按其式样命名与描述；完整条目预览悬停物品的术式，包括描述标记、施法时长、冷却与星能。携带编织术式的物品（书卷或已铭刻的载体）把每个术式绘制为卡片：融合徽记、名称与阶位，串联中每个法术的图标（以光线连向前一个法术）、带沙漏显示在名称旁的等待时间、以图标标签呈现的调整参数与注入法术，然后是使用 `textures/gui/screen/spell/widgets/spell_bars.png` 第一条纹理的稳定度条与消耗。同一组术式持续悬停时，卡片布局最多保留1秒。书卷另有一行写明编织台按键。 |
 | 施法法阵 | `CircleRequests` | 编织过的法术施法时，法阵会合成注入法术的图案。 |
-| 法术栏、施法条 | `SpellRailSnapshotFactory`、`SpellCastHudOverlay` | 注入法术的图标与主导图标切分拼合后绘制。 |
+| 法术轮盘、施法条 | `SpellWheelSnapshotFactory`、`SpellCastHudOverlay` | 注入法术的图标与主导图标切分拼合后绘制。 |
 
 后续法术在服务器上经 `IEntitySpell.cast(caster, target, tuning)` 运行。与主导同一刻的后续法术在适配器返回前就会发动；其余的由一个按世界时间判定的重复任务等待，施法者死亡、换世界或受到失衡、幻觉或玩家魅惑控制时停止。每次施法的种子来自 `FormulaCasting.seed`，持续引导使用施法过程的起始刻，因此整个引导期间种子不变；第 *n* 个后续法术再加上 *n* × `0x9E3779B97F4A7C15`，所有链节都以主导的种子作为阵列分组。
 
@@ -192,7 +192,7 @@ public boolean cast(LivingEntity caster, @Nullable Entity target, SpellTuning tu
 
 `FormulaWeaverController` 在本模组的按键分类中注册 `key.isekaiexpansion.formula_weaver`，默认N。未打开界面时按下，会为任一只手中的书卷打开编织台，主手优先；手中没有书卷时在动作栏提示。
 
-术式编织台与铭刻台共用 `client.screen.arcana` 中的秘仪组件，绘制在 `ArcanaBackdrop` 着色器星空之上：每栏带标题铭牌的切角水晶框、只为主要操作点亮的尖角铭牌按钮、标签轨、以学派颜色为环、编织过的法术另带一道金色弧光的法术徽章、水晶槽与星珠组成的参数滑条、阶位纹章、稳定度量表、数据格、状态铭牌、分区标题与分段容量量表。52 dp 及以上的徽章另带阶位数字封印。文字旁不绘制任何装饰。ModernUI 只能按矩形裁剪，因此所有光晕、扫光与渐变都由 `ArcanaLight` 铺在形状的细分网格上，不会越过切角或尖端。参数滑条以触摸阈值区分点击与拖动：点击让星珠滑向最近的可选档位；拖动时星珠跟随指针，松开后弹落到预览档位；滚轮只调整已获得焦点的滑条。`ArcanaIcons` 每次资源重载时为 `textures/spell` 与 `textures/gui/screen/spell/icons` 建一次索引，组件只加载确实存在的图标。`FusedIconPainter` 用图像着色器绘制弦形，画出单个图标，或把融合法术的图标沿对角线切分拼合；法术栏与施法条也使用它。提示文本只在能补充信息的地方出现：某个档位的效果、某个操作的预计结果或拒绝原因、某个判定的理由。
+术式编织台与铭刻台共用 `client.screen.arcana` 中的秘仪组件，绘制在 `ArcanaBackdrop` 着色器星空之上：每栏带标题铭牌的切角水晶框、只为主要操作点亮的尖角铭牌按钮、标签轨、以学派颜色为环、编织过的法术另带一道金色弧光的法术徽章、水晶槽与星珠组成的参数滑条、阶位纹章、稳定度量表、数据格、状态铭牌、分区标题与分段容量量表。52 dp 及以上的徽章另带阶位数字封印。文字旁不绘制任何装饰。ModernUI 只能按矩形裁剪，因此所有光晕、扫光与渐变都由 `ArcanaLight` 铺在形状的细分网格上，不会越过切角或尖端。参数滑条以触摸阈值区分点击与拖动：点击让星珠滑向最近的可选档位；拖动时星珠跟随指针，松开后弹落到预览档位；滚轮只调整已获得焦点的滑条。`ArcanaIcons` 每次资源重载时为 `textures/spell` 与 `textures/gui/screen/spell/icons` 建一次索引，组件只加载确实存在的图标。`FusedIconPainter` 用图像着色器绘制弦形，画出单个图标，或把融合法术的图标沿对角线切分拼合；法术轮盘与施法条也使用它。提示文本只在能补充信息的地方出现：某个档位的效果、某个操作的预计结果或拒绝原因、某个判定的理由。
 
 ## 验证
 

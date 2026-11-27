@@ -3,7 +3,7 @@ title: "NPC foundations"
 description: "Entity roles, portable state, inventory layout and the lifecycle shared by citizens and named companions."
 category: systems
 order: 60
-updated: 2026-11-13
+updated: 2026-11-19
 ---
 
 NPC behaviour is built on `entity.BaseNpcEntity`, with role-specific subclasses and managers under `internal.ai`. These are project implementation and extension types, not a public NPC facade. Use the dedicated public facades for city and revival integration.
@@ -88,10 +88,10 @@ These are common custom fields, in addition to vanilla entity/equipment state. C
 | `HomeAnchor.X` | `int` | 0 | Block X coordinate. |
 | `HomeAnchor.Y` | `int` | 0 | Block Y coordinate. |
 | `HomeAnchor.Z` | `int` | 0 | Block Z coordinate. |
-| `NpcCityBinding` | `compound` | absent | Compact residence and optional duty-route reference; malformed binding becomes null. |
-| `NpcCityBinding.City` | `string` | required | City identifier. |
-| `NpcCityBinding.Residence` | `string` | required | Validated local residence ID. |
-| `NpcCityBinding.Route` | `string` | absent | Optional validated local route ID. |
+| `NpcSettlementBinding` | `compound` | absent | Compact residence and optional duty-route reference; malformed binding becomes null. |
+| `NpcSettlementBinding.Settlement` | `string` | required | Settlement identifier. |
+| `NpcSettlementBinding.Residence` | `string` | required | Validated local residence ID. |
+| `NpcSettlementBinding.Route` | `string` | absent | Optional validated local route ID. |
 | `NpcInventory` | `list<compound>` | empty | Sparse list of nonempty Minecraft ItemStack compounds. |
 | `NpcInventory[].Slot` | `int` | list index | Numeric physical slot index; invalid destinations are repacked. |
 | `NpcFlying` | `boolean` | false | Saved flight flag; setters and travel logic still constrain runtime state. |
@@ -116,6 +116,23 @@ The scoreboard component persists `SessionEpoch` and `Players` (player UUID to o
 A scroll carrying an assigned follower can be released by its saved owner. After checking trust, the server reserves the new entity UUID in that owner’s current session and checks capacity. A failed spawn releases the reservation and leaves the scroll filled.
 
 Death records a grave before vanilla death processing. When accepted, the grave retains custom inventory and suppresses its ordinary drop, avoiding duplicate inventory on revival. Default non-grave deaths drop custom inventory only; equipment drops are disabled unless a subclass changes `dropInventoryOnly`. Follower membership is cleared immediately after death processing. Revival clears transient combat/follow state and restores non-follower behaviour before follow admission can occur again.
+
+### Authoring a town district
+
+Place the blocks inside a registered settlement and give them the same `District`. Creative operators can edit each invisible block. A population anchor can found a settlement with `Settlement`, `CreateSettlementRadius` and `CreateSettlementKind`. Population profiles select eligible kinds through `settlement_kinds`. Lucentrystel currently generates its architecture only.
+
+| Block | Builder action |
+| --- | --- |
+| `town_population_anchor` | Assign the population `Profile` and optionally select a named `Route`. Keep one anchor per district. |
+| `town_activity_anchor` | Give the place a distinct `Name`, comma-separated `Tags`, a `Capacity` and optional `Roles`. A recruiting venue needs both the routine's destination tag and `hire`. Leave walkable room in front of the marker for additional seats. |
+| `town_route_node` | Give street nodes the same `Name` and distinct ascending `Order` values. Enable `Loop` to connect the endpoints. |
+| `town_event_relay` | Set `Name` to the destination tag. A rising redstone signal or `/townnpc pulse <pos>` calls occupants to it for `Duration` ticks, subject to `Cooldown`. |
+
+Server data in `town_npcs/populations`, `roles`, `routines` and `hire_terms` defines the slots, actor layer, time windows and payment. The roster stores each person's token and parks the complete entity when a street empties. Public venues respect structure spaces. Dialogue, combat and external ownership take precedence over town movement. Hiring at an eligible venue checks city standing, payment and follower capacity before charging. The default term costs 8 emeralds for 24,000 ticks.
+
+Routine windows accept a `stagger_ticks` setting at the routine level to offset each person's shift boundaries. A window can select a `rain_place`, a `rain_activity`, and a venue performance such as `work`, `inspect`, `social` or `welcome`. A role can assign `main_hand` and `off_hand` items through `equipment`. After logout the prepaid term continues on the server clock. The employer can return to the same adventurer and choose Follow in Orders to resume. Stay keeps the term active. Wander ends it.
+
+Use `/townnpc status` to inspect district and roster counts, loaded bodies, spawn deferrals and remaining budgets. The scheduler shares 32 decisions, 4 town navigation starts and 2 materialization attempts per tick across worlds. The ambient cap is 96. Each district's profile sets its own lower cap. Use `/townnpc profile` to sample scheduler time for 100 server ticks. `SettlementNPCAPI.presence` exposes the individual, district and reached activity. `SettlementNPCAPI.pulse` triggers a loaded relay and honours its cooldown.
 
 ## Contracts
 
@@ -146,7 +163,7 @@ static <T extends BaseNpcEntity> Optional<T> spawnResident(
 
 The builder positions at a block's bottom centre, defaults to EVENT spawn reason and searches for a home bed within 16 blocks. Bed selection requires an unoccupied head within the spherical distance and optional predicate; it does not reserve a bed or prove a route. Negative search radii clamp to 0. Manual home skips search; `withoutHome` disables assignment. Both mode setters reject FOLLOW.
 
-Order is create → position → initialise → configure callbacks → home → city/modes → world insertion → afterSpawn callbacks. Multiple callbacks compose in registration order. A null entity or failed insertion returns Optional.empty; failed insertion discards the created entity and skips afterSpawn. Callback exceptions propagate. Use `afterSpawn` for work requiring a successfully inserted entity.
+The spawn builder creates and positions the actor, runs `beforeInitialize`, initializes the actor, and applies configuration, home and movement settings. With `requireClearance()` it checks the final fitted bounding box before insertion. `afterSpawn` runs after successful insertion. Callbacks compose in registration order and propagate exceptions. A rejected body is discarded and the result is empty.
 
 Authored NPC deployment uses `SpawnReason.EVENT` so the garden and landmark protection admit these managed actors. A caller can still use `spawnReason(...)` explicitly; choosing `STRUCTURE` or another unmanaged source subjects that spawn to natural-spawn exclusion. Unique-NPC and guild-receptionist anchors share this default. A rejected insertion leaves a fresh anchor undeployed, so its existing staggered 40-tick check retries after the cause is corrected.
 

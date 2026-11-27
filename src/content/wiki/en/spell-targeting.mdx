@@ -3,7 +3,7 @@ title: "Combat targeting"
 description: "Lock onto a target with spells, bows or melee weapons, and switch between visible opponents."
 category: combat
 order: 27
-updated: 2026-11-11
+updated: 2026-11-27
 ---
 
 Press **Q** to lock onto a target with a readied aimed or beam spell, a bow, a crossbow or a Better Combat weapon. Press it again to release. A small white light marks the exposed point your camera follows.
@@ -33,18 +33,20 @@ Open **Combat Lock-on** in client settings to disable tracking, swap the two whe
 
 Press **O** by default, or rebind **Switch combat targeting mode** in Controls. The caption confirms the server's selection. The choice belongs to your character and survives reconnects and respawns.
 
-| Mode | Harmful spell and arrow targets |
+| Mode | Targets your attacks can hit |
 | --- | --- |
 | Enemies only | Monsters, hostile factions, attacking mobs and a player who recently hurt you. |
 | Non-allies | Default. Neutral creatures and unaligned players are eligible. PvP must be enabled on the server. |
 
 Both modes protect teammates, their owned pets, followers and bound summons, friendly NPCs, and friendly factions. Healing and buffs keep their helpful-target rules. Server permissions and PvP restrictions still apply.
 
-Arrows use the same protection rules for collision and damage. The same filter covers acquisition, barrage selection, homing, projectile contacts and harmful spell impacts. A rejected entity does not consume a projectile; terrain collision still works. Switching modes refreshes an active lock, and an in-flight projectile drops a target that becomes protected. Target classifications refresh within 10 ticks (0.5 seconds); the server checks live relations before permitting harm. New targets remain protected until their classification arrives.
+The mode applies to melee swings, sweeping attacks, martial arts, archery and harmful spells. If a neutral creature stands between you and a monster in Enemies only, your swing can hit the monster within its reach and arc. A travelling martial slash, spectral sword or arrow passes through the creature and can strike the monster behind it. A wall still stops the shot.
+
+Switching modes refreshes an active lock. An in-flight homing projectile drops a target that becomes protected. Target classifications refresh within 10 ticks (0.5 seconds). New targets stay protected on the client until their classification arrives, and the server checks live relations at impact.
 
 ## Choosing a target
 
-With a bow, crossbow, melee weapon or offensive aimed spell readied, you can lock onto a visible opposing player within range when server PvP is enabled. In Enemies only, you can keep that player in view before they attack. Your arrows and harmful spells can hit them once they hurt you and the retaliation window opens. Healing and buffs follow their own targeting rules. You cannot acquire yourself, your riding group or a target invisible to you through lock-on. A spell's self-target fallback still works without locking the camera.
+With a bow, crossbow, melee weapon or offensive aimed spell readied, you can lock onto a visible opposing player within range when server PvP is enabled. In Enemies only, you can keep that player in view before they attack. Your attacks can hit them once they hurt you and the retaliation window opens. Healing and buffs follow their own targeting rules. You cannot acquire yourself, your riding group or a target invisible to you through lock-on. A spell's self-target fallback still works without locking the camera.
 
 | Selection rule | Value |
 | --- | --- |
@@ -75,6 +77,14 @@ Opening a screen or yielding control to a dialogue or cinematic releases trackin
 ## Other spell shapes
 
 Aimed instant spells can use an existing lock. A homing cast or a swing that releases prepared ammunition takes the visible locked enemy within its targeting range. Delayed shots keep the target selected at release. Self and area spells use their own targeting rules. The casting meter shows the target name, count or free aim.
+
+## Shoulder camera
+
+In **Shoulder Camera**, choose your starting shoulder, offset, height and response time. Enable **Only while locked on** to use the offset during combat lock. With **Only behind the player**, the offset fades as you orbit toward the front in free view. During a rear-view lock, turning your character keeps the camera active.
+
+While locked, brief sidesteps keep the camera on its current shoulder. Hold a strafe toward the other side and the camera eases across when that side has a clear view. It can also cross when an obstruction persists on your side and the other side is clear. Switching targets keeps your current shoulder.
+
+Locking pushes the camera in by the configured distance and aims from the final lens position. Nearby terrain shares the dialogue fade shader. Better Third Person supplies the orbit and Smooth F5 supplies the perspective transition.
 
 ## First-person circles
 

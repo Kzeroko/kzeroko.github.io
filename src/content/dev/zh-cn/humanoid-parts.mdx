@@ -124,7 +124,7 @@ Blockbench 验证器检查名称、唯一根骨骼、必需锚点及锚点旋转
 | `audience` | `enum(player, npc)` | `player` | 谁可以选择该部件。`npc` 表示专供 NPC，见[专属部件](#专属部件)。忽略首尾空格与大小写；其他值会让文件失败。 |
 | `unlock` | `object` | `always` | 玩家何时可以选择该部件，完整字段见预设参考。`type` 为未知值时文件失败。 |
 | `sort` | `integer` | `1000` | 升序排列，再按完整部件 ID 排序。 |
-| `tags` | `array<string>` | `[]` | 去除首尾空格并转为小写、去重。市民生成时优先选用与市民身份共享标签的部件；性别由 `gender` 表示，不再写进标签。每项网络限制为 48 个字符。 |
+| `tags` | `array<string>` | `[]` | 目录标签去除首尾空格、转为小写并去重。每项网络传输限制为 48 个字符。城镇外观池按 ID 引用整套造型。 |
 | `hides_slots` | `array<string>` | `[]` | 引用该部件时隐藏的槽位。忽略未知值；隐藏计算先于该部件自身的可见性和资源检查。 |
 | `default_for` | `string` | `none` | `any`（别名 `both`、`true`）、`male`、`female`；未知值为 `none`。自动补充还要求 `player` 受众、`always` 规则、匹配的种族，以及对 `gender_locked` 部件而言被锁定的性别。 |
 | `requires` | `object` | `{}` | 所有指定槽位条件须同时满足；反复移除不满足依赖的部件，直到稳定。 |

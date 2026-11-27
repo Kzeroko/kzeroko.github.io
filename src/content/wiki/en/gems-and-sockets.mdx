@@ -3,7 +3,7 @@ title: "Gems and sockets"
 description: "Use the Gem Atelier to infuse, extract and reforge gems, manage insertion strain, repair cracks and use socketed combat skills."
 category: crafting
 order: 30
-updated: 2026-11-01
+updated: 2026-11-22
 ---
 
 Gems add attributes, elemental damage or skills to equipment with compatible sockets. Each socket holds 1 gem. The item's socket profile sets its kinds and level requirements; a gem may also carry an equipment restriction.
@@ -13,7 +13,7 @@ Gems add attributes, elemental damage or skills to equipment with compatible soc
 | Kind | Benefit |
 | --- | --- |
 | `ATTRIBUTE` | Random attributes from a Fusible Gem. Bundled line-count weights are 80:17:3 for 1, 2 or 3 lines. |
-| `FIXED` | Predefined attribute bonuses, sometimes scaled by the gem's loot difficulty. |
+| `FIXED` | Predefined attribute bonuses, scaled by the gem's encounter level and loot rarity. |
 | `ELEMENT` | Damage from a configured spell school on a combat trigger. |
 | `SKILL` | A skill triggered by combat or manual equipment-skill activation. |
 
@@ -21,7 +21,7 @@ Random and fixed gems must fit the allowed stat domains and damage categories. E
 
 ## Fixed and elemental gems
 
-The bundled catalog has 8 fixed gems and 6 elemental gems. Fixed bonuses do not scale with loot difficulty. Amethyst shards are ordinary materials, not socket gems. The bundled catalog has no skill gems; custom packs can still define them.
+The bundled catalog has 8 fixed gems and 6 elemental gems. Fixed bonuses use the encounter level and loot rarity where the gem drops. Level 1 gives its base bonus. Amethyst shards are ordinary materials, not socket gems. The bundled catalog has no skill gems; custom packs can still define them.
 
 ### Fixed gems
 

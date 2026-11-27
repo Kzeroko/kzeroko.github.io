@@ -3,7 +3,7 @@ title: "Forgery runtime"
 description: "Portable metal, server contact, animated stations and the public completion event."
 category: systems
 order: 182
-updated: 2026-11-03
+updated: 2026-11-26
 ---
 
 The forging runtime separates portable metal, workstation operations and final equipment assembly. Its public integration points are `api.forgery.ForgeryAPI` and `api.artisan.ArtisanAPI`; implementation classes under `internal` remain internal.
@@ -14,9 +14,21 @@ The forging runtime separates portable metal, workstation operations and final e
 
 ## Runtime model
 
+The Treadle Smelting Kiln has one `DraftKilnBlockEntity` in the hearth. The shaft, bellows and casting bed resolve that owner from their part and facing. The hearth stores up to four one-item charge entries in loading order and synchronizes them to the model. Ignition snapshots the exact recipe yield and stroke target. Opening the tap consumes the charge and sets the die mask from that yield. Dismantling returns the original ingredient stacks before the tap or the remaining cast bars afterwards. The server owns the treadle operator and sends the animation clock to clients. Reloading the world releases the treadle. Only a lit hearth has a server ticker. A scheduled block tick finishes the 10-tick knockout stroke on the unlit hearth. The raised bars stay on the pins. The server intersects the sight ray with each tilted, beveled casting and reserves the struck die for 12 ticks. Its pop plays at the contact point. Only that bar transfers if the smith stays within 1.85 blocks and can still receive it in the main hand. A failed reach settles back over 6 ticks. A saved occupancy mask preserves holes in partially emptied batches. Observers receive the reach clock. Reloading the world clears pending reaches.
+
+For staged alloys, `KilnBath` snapshots the remaining charges at ignition and retains the original dissolved stacks for a pre-tap refund. In `ADDING` the shaft accepts only the pending charge. The server saves the plan with the hearth. Clients receive the present solids, dissolved volume, tint endpoints and event times. `KilnBathRenderer` samples the surface at the `workpiece` bone. Each vertex splits its colour between an opaque, world-lit surface and a full-bright additive pass. Exposed seams glow brightest and the cooler oxide rim emits less light. Both passes use the same vertices and depth test, so the lining occludes the metal. Bellows strokes and fresh ingredients disturb the surface on the client clock. The same two passes follow the pour through the channels and dies. A casting loses its glow from the walls inward as it sets.
+
 Metal stores `ise_metalwork` on its item stack. Tongs store that single stack in `ise_jaws`; they never mirror a second result in the player inventory. Heat uses an absolute world timestamp, so transferring or unloading cannot reset cooling. Workstation NBT and vanilla block-entity packets carry the workpiece, charge and process compound. Bath and furnace processing run every 10 ticks. A running wheel checks only its operator every tick. Physical use has a 4-tick guard.
 
 Assembly records component-count-weighted quality and material totals before consuming each stage. These accumulators persist across saves. The completion output receives `ise_craft` quality and maker data. The callback fires once before the result is exposed; smithing upgrades and scrap do not fire it.
+
+The kiln kit renders the leather bellows compressed and the treadle, tap and ejector against their stops in every item view. The placed kiln sets those same bones from its hearth clock before drawing the moving parts.
+
+### Taking a casting
+
+The server sends the struck point, kiln position, die, start tick and a single result stack to the smith. Punchy 3.2b plays the protected first-person clip `ise_kiln_take` on the dominant arm. The clip compensates for the player's Punchy animation speed so the wrist reaches that point on tick 6. The bar rocks clear with a metallic pop and passes into the grip. The server transfers the item on tick 12. A cancellation releases the grip. Other players see the mirrored or right-handed `craft_kiln_take` Player Animator clip.
+
+The grip draws the same beveled mesh and material as the bar in the mould, including its underside. It remains in the smith's hand while that stack stays equipped. The source poses live in `tools/artisan/author_kiln_hands.py`, which exports the two arm and item-grip tracks to `assets/minecraft/punchy/animations/ise_kiln_take.animation.json`. The kiln also operates on clients without Punchy.
 
 ## Contracts
 
@@ -50,6 +62,8 @@ The block atlas unstitches a material tile from the workstation sheet for mining
 
 ## Extending it
 
+The kiln shell uses the obelisk mesh approach. Each section bakes its own oriented quads on resource reload. GeckoLib draws the mechanism across four cells and uses the same rig on the block item. The windbag interpolates corresponding vertices in the closed and drawn Blockbench meshes. The kiln has its own layered 128 × 128 material atlas. The `workpiece`, `embers`, `spout` and `mould` pivots carry the ore, coals, stream and castings. The casting renderer follows the baked cup, inclined runner and four recessed dies. The same beveled surface fills, develops an oxide skin, cools to the metal profile colour and rises on the knockout pins. Edit the two Blockbench projects in `src/main/resources/blockbench_model_artisan`, then run `python tools/artisan/author_draft_kiln.py --export`. Register ore conversions through [metalworking recipe data](/en/wiki/metalworking-recipes/).
+
 Add material work through [metalworking JSON](/en/wiki/metalworking-recipes/) and final assembly through [assembly JSON](/en/wiki/forgery-recipes/). Register output metadata with the public facade:
 
 ```java
@@ -61,6 +75,8 @@ ForgeryAPI.registerCompletion(context -> {
 ```
 
 ## Verifying
+
+Run `python tools/artisan/check_kiln_mesh.py` after editing the kiln shell. It checks the exported UVs and tests front-facing sightlines onto the cup, the channel floor and the ends of the four branch runners.
 
 Run `gradlew.bat -I tools/artisan/gametest.gradle runArtisanTest` for loaded-world material commits, block-entity/tongs persistence, single-drop conservation and the complete tanning station sequence. It also covers real use callbacks in four rack facings, exact vessel pours and one-source/one-bucket conservation. It does not simulate mouse input or establish visual acceptance.
 

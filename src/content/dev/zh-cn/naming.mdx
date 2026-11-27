@@ -52,7 +52,7 @@ NamingAPI.registerResolver(entity -> {
 });
 ```
 
-解析器按注册顺序调用，第一个非null结果生效。注册解析器本身不会让所有实体获得命名资格。内置上下文读取异界扩展NPC基础外观的种族与性别，市民额外读取`CitizenIdentity.culture()`；其他符合条件的实体使用未知种族、`default`文化和全部姓名倾向。文化查询去除首尾空白，并通过`Locale.ROOT`转为小写；空值或null使用`default`。
+解析器按注册顺序调用，第一个非null结果生效。注册解析器本身不会让所有实体获得命名资格。内置上下文读取异界扩展NPC基础外观的种族与性别，市民额外读取`CitizenIdentity.culture()`；其他符合条件的实体使用未知种族、`default`文化和全部姓名倾向。文化查询去除首尾空白，并通过`Locale.ROOT`转为小写；空值或null使用`default`。已登记的城镇 NPC 使用其角色定义中的文化。
 
 ## 方法一览
 
@@ -78,6 +78,8 @@ NamingAPI.registerResolver(entity -> {
 `DialogueNameProfile(role, trusted)` 保存不含个人姓名的职业 `Text` 与服务端信任判断。构造与访问时复制职业文本；`select(fullName)` 在未信任时返回职业副本，信任后返回全名副本。解析器接收 `(Entity, ServerPlayerEntity)`，按注册顺序运行，返回 null 时交给后续解析器。第三方关系系统或独特角色职业可通过此接口接入；职业文本不可包含尚未揭示的个人姓名。
 
 未注册解析器时，NPC 对当前玩家达到信任后才显示完整姓名。初次交谈时，瑟怜就使用剧情中的公开称号「瑟怜·苍月神」。伊维莉娜显示为「探求的魔导师」，塞西莉亚显示为「骑士团长」，其余独特 NPC 显示为「旅人」。普通实体使用类型名称，未接入信任解析器的第三方实体也沿用类型名称。隶属关系、命名牌和友善状态均不会提前揭示完整姓名。
+
+已登记的城镇 NPC 还可在 Blabber 对话中自我介绍。介绍时会显示其生成的姓名；玩家自然结束对话后，服务器才记录这名玩家已认识此人。提前关闭对话，下次仍可再次自我介绍。
 
 `DialogueNaming` 将 `isekaiexpansion:dialogue_name` 注册为 `Text` 会话元数据，以 `writeText`/`readText` 传输。打开普通对话或父对话时，按当前玩家与实体求值。客户端注册 Blabber 的说话者名称解析器（`DialogueClientAPI.setSpeakerName`），在本地读取此文本，因此标题与 `{name}` 一致。判断是打开对话时的快照，重新打开才再次检查信任。没有实体的旁白会话保留 Blabber 的说话者名称。世界名称牌与保存的姓名不受影响。对玩家的称呼使用下述独立规则。
 

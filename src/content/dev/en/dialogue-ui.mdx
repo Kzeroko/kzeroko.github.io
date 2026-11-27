@@ -3,7 +3,7 @@ title: "Dialogue objects and UI"
 description: "Blabber blocking objects, repeatable exchanges, the extendable dialogue screen, panels and the resource-pack theme."
 category: client
 order: 135
-updated: 2026-10-29
+updated: 2026-11-27
 ---
 
 Dialogue objects let a server interaction temporarily replace ordinary choices with a catalogue, a trade counter or a short set of answers. On the client, the whole dialogue screen is a ModernUI fragment that a host restyles by subclassing; catalogue and trade objects are presented by replaceable panels, and the look comes from a resource-pack theme.
@@ -12,7 +12,7 @@ Dialogue objects let a server interaction temporarily replace ordinary choices w
 
 The server API belongs to Blabber: `io.github.ladysnake.blabber.api.DialogueAPI`, `DialogueScreenObject`, `DialoguePanel` and `DialogueObjectResult`. Client contracts live under `io.github.ladysnake.blabber.api.client`: the facade `DialogueClientAPI`, the extendable `DialogueScreenFragment` and `DialogueObjectPanel`, their factories, the immutable `DialogueFrame` and `DialogueObjectView`, the shared `DialogueHistory`, `DialogueTheme` and `DialogueCurrency`. Default widgets live under `api.client.widget`.
 
-This checkout consumes Blabber `0.5.1-build43` and Isekai Core `0.4.0-build69`. The dependency contracts below were checked against the local Blabber source checkout, not established by comparing a compiled jar. Keep the consumed build aligned on client and server; these packets include interaction revisions, object tokens and quantities.
+This checkout consumes Blabber `0.5.1-build44` and Isekai Core `0.4.0-build75`. The dependency contracts below were checked against the local Blabber source checkout, not established by comparing a compiled jar. Keep the consumed build aligned on client and server; these packets include interaction revisions, object tokens and quantities.
 
 IsekaiExpansion installs its screen in `client.dialogue.IsekaiDialogueClient.init()`: `IsekaiDialogueScreen` as the fragment, coin denominations as the currency, `MerchantTradePanel` for the `isekaiexpansion:catalogue` object type, a text filter for diagnostic details and a speaker-name resolver. These are internal client classes; other mods use the Blabber facade.
 
@@ -198,7 +198,9 @@ The panel talks back through `DialoguePanelHost`: `submit(entry, quantity)` answ
 
 `DialogueCataloguePanel` pages instead of scrolling: a page holds as many rows as the free height allows. Filter tabs, search and, for `TRADE`, the All, Buy and Sell direction narrow the entries; a positive `resultMoney` counts as Sell. Service entries sit in the toolbar. The detail strip shows the selected entry's name, its total for the chosen quantity, barter goods with their counts, and the limit's reason once the quantity reaches it. Subclasses override `columns()`, `drawCell`, `labelColor`, `subtitle()`, `confirmLabel`, `drawDetail`, `rowHeight`, `matches`, `quantified` and `maxQuantity`.
 
-IsekaiExpansion's `MerchantTradePanel` shows stock, unit price and how many the player carries, names the action Buy or Sell with the quantity, and puts the merchant's rank and price adjustment beside the title. `IsekaiDialogueScreen` adds the NPC relationship card (favour emblem and gauge, mood, personality, command mode) and the merchant standing card top left, and the purse top right. Owned counts and the purse are sampled on the client thread.
+IsekaiExpansion's `MerchantTradePanel` shows stock, unit price and how many the player carries, names the action Buy or Sell with the quantity, and puts the merchant's rank and price adjustment beside the title. Catalogue rows and item choices bind their display stack and extra lines through `host.tooltips().bind(view, stack, lines)`. Blabber calls Minecraft's item tooltip renderer after the screen draws, so item components and held-key descriptions update under a stationary pointer. Text-only hints use `bind(view, lines)`.
+
+`IsekaiDialogueScreen` places the NPC relationship and merchant standing cards at the upper left. The personal purse and the labelled party treasury share the upper right and stack when space is tight. The client thread samples the balances. Treasury updates carry the party ID and its balance in copper, and the HUD displays an update only for the current party.
 
 ### Controls
 

@@ -124,7 +124,7 @@ For `hair/long_wavy`, write the catalogue entry at `data/<namespace>/humanoid_pa
 | `audience` | `enum(player, npc)` | `player` | Who may choose the part. `npc` reserves it for NPCs; see [reserved parts](#reserved-parts). Trimmed and case-insensitive; any other value rejects the file. |
 | `unlock` | `object` | `always` | When a player may choose the part; fields are defined in the preset reference. An unknown `type` rejects the file. |
 | `sort` | `integer` | `1000` | Ascending order, then full part ID. |
-| `tags` | `array<string>` | `[]` | Trimmed lowercase deduplicated tags. Citizen generation prefers parts sharing a tag with the citizen's identity; gender is `gender`, not a tag. Network limit 48 characters each. |
+| `tags` | `array<string>` | `[]` | Trimmed, lowercase catalogue labels with duplicates removed. Each label has a 48-character network limit. Town appearance pools reference complete fitted sets by ID. |
 | `hides_slots` | `array<string>` | `[]` | Slots to hide while this part is referenced. Unknown slots ignored; hide calculation precedes this part's own visibility/resource checks. |
 | `default_for` | `string` | `none` | `any` (aliases `both`, `true`), `male`, `female`; unknown is `none`. Default seeding also requires the `player` audience, the `always` rule, a matching origin and, for a `gender_locked` part, the locked gender. |
 | `requires` | `object` | `{}` | All named slot conditions must pass; unmet dependencies are removed repeatedly until stable. |

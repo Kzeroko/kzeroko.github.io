@@ -3,10 +3,14 @@ title: "Atelier structures"
 description: "Native piece placement, recoverable revisions, Great Plains landmarks and the in-game structure editor."
 category: systems
 order: 95
-updated: 2026-10-25
+updated: 2026-11-25
 ---
 
 Atelier captures and places structures as bounded native NBT pieces. Editor jobs run one at a time. Bundled landmarks are generated independently by chunk workers before natural features and structures.
+
+Open a project in Conquest Atelier Studio. Select an area in the hierarchy for edits or select the exterior to inspect its surface. The city viewport loads exact blocks around the camera as you approach. The **Dev blocks** content tab reads the native registry and the mod-owned authoring contract. A placed district marker travels in the structure with its settings. Lucentrystel currently ships as an architectural project. Use **Jigsaw kit** to load a native dungeon definition, edit parts and connectors, validate the result and export the datapack.
+
+Choose **Detail** to open a full-resolution working section from the authored volume. Use V for single, box, connected or matching selection, B to place, R to replace and X to erase. Brush strokes, selection fills, moves and stamps each create one undoable edit. Section exports retain the original bounds, explicit air and block-entity data.
 
 ## What it does
 
@@ -198,7 +202,7 @@ Recovery lives under `<world>/isekaiexpansion/atelier/jobs/<UUID>/`. `/ise dev a
 
 ### Natural landmarks
 
-During KTM2 terrain binding, a landmark selects an unexplored Great Plains centre and saves its ID, revision, digest and coordinates. The reserved build radius covers the complete authored rectangle plus clearance, even with low terrain settings. It avoids the world tree and previous reservations.
+Before generation, KTM2 reserves the opening gate at the configured chunk centre and Lucentrystel at the configured distance and compass direction. The prepared Great Plains build core includes the gate and town. The settlement footprint and its clearance must leave room for the gate. The world saves both centres with the town revision and digest.
 
 `LandmarkGeneration` paints each chunk before `ChunkGenerator.generateFeatures`. `ChunkPieceIndex` indexes intersecting pieces; the writer clips every cell to the current chunk, including negative coordinates and pieces crossing boundaries. It requests no neighboring chunks. A concurrent decoded cache holds at most `262144` cells per landmark. Every intersecting piece is decoded before the chunk is changed. Failed reads or writes stop generation instead of reporting a completed structure. Vanilla chunk postprocessing resolves authored neighbor states and fluids when the surrounding chunks are ready.
 
@@ -208,7 +212,7 @@ Natural decoration is excluded from the authored rectangle. `decorationProtectio
 
 Natural spawning, chunk population, patrols, structure mobs, reinforcements and jockey spawns are excluded inside protected columns. Commands, spawn eggs, breeding, spawners and authored dungeon `EVENT` spawns remain available. These rules prevent new unmanaged spawns; they do not delete existing mobs or prevent animals from walking into town.
 
-Vanilla chunk status owns generation progress and restart behaviour. The Lucentrystel path queues no placement on player join and does not change player or respawn positions. Remote Sky Garden uses a separate pre-entry preparation path described in [Remote Sky Garden runtime](/en/dev/remote-sky-garden/). `/ise dev atelier landmarks` reports the reserved bounds without loading them. `AtelierAPI.reservedLandmarks(ServerWorld)` returns the same sites as `ReservedLandmark` records: the landmark ID, the authored centre at the saved terrain base, and the placed bounds without clearance. The list is complete as soon as the world has loaded, before any landmark chunk generates; it is empty outside the KTM2 overworld and when no site was reserved. When an authored chunk first loads, the server registers its city profile through `CityAPI`; it does not load the rest of the settlement. `isekaiexpansion:lucentrystel` maps to the `isekaiexpansion:lucentrystel_outpost` profile. Saved resource hashes remain pinned; changed resources fail validation. Flat worlds support manual editing only.
+Vanilla chunk status owns generation progress and restart behaviour. The Lucentrystel path queues no placement on player join and does not change player or respawn positions. Remote Sky Garden uses a separate pre-entry preparation path described in [Remote Sky Garden runtime](/en/dev/remote-sky-garden/). `/ise dev atelier landmarks` reports the reserved bounds without loading them. `AtelierAPI.reservedLandmarks(ServerWorld)` returns the same sites as `ReservedLandmark` records: the landmark ID, the authored centre at the saved terrain base, and the placed bounds without clearance. The list is complete as soon as the world has loaded, before any landmark chunk generates; it is empty outside the KTM2 overworld and when no site was reserved. When an authored chunk first loads, the server registers its settlement profile through `SettlementAPI`; it does not load the rest of the settlement. `isekaiexpansion:lucentrystel` maps to the `isekaiexpansion:lucentrystel_outpost` profile. Saved resource hashes remain pinned; changed resources fail validation. Flat worlds support manual editing only.
 
 Third-party Arona Layers Gen also decorates chunks as they become live. The optional compatibility hooks apply `AtelierAPI.blocksDecoration` before its direct section writes and plant conversion writes. This preserves authored layers and air inside the footprint while allowing terrain decoration outside it. The hooks are checked against the installed `1.2.2+mc1.20.1` jar; they are enabled only when `aronalayersgen` is loaded.
 
@@ -258,7 +262,9 @@ The `atelier` section belongs to the server's local `IsekaiConfig`. Editor budge
 | `generateLandmark` | `boolean` | `true` | Reserve the configured landmark for natural chunk generation; saved reservations remain active. |
 | `landmark` | `identifier` | `isekaiexpansion:lucentrystel` | Bundle selected for natural generation. |
 | `revision` | `string` | `exterior-v13` | Bundled revision for newly reserved sites; existing sites retain their saved revision. |
-| `searchRings` | `integer` | `8` | Search radius in descriptor cells, `1–32`. |
+| `firstGateChunkX`, `firstGateChunkZ` | `integer` | `0`, `0` | First gate start chunk. Its block centre is (8, 8) by default. |
+| `townDirection` | `direction` | `EAST` | Cardinal direction from the gate. |
+| `townDistance` | `integer` | `1000` | Horizontal centre distance in blocks, 128–4096. |
 | `resetEditorRuntimeOnPlacement` | `boolean` | `true` | Reset captured dungeon portal IDs, gate progress and opened loot state; activate fresh NPC deployment anchors and clear their source-world identities. Authored settings stay intact. Undo restores original NBT. |
 
 ## Extending it

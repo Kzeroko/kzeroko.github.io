@@ -1,16 +1,16 @@
 ---
 title: "Party Payment Integration"
-description: "The IsekaiTweaks bridge between Expansion payments and Open Parties and Claims savings."
+description: "The IsekaiExpansion bridge between Expansion payments and Open Parties and Claims savings."
 category: systems
 order: 146
-updated: 2026-10-28
+updated: 2026-11-22
 ---
 
-Expansion services call IsekaiCore’s Numismatic payment facade. IsekaiTweaks supplies the optional party-savings bridge; [Party payments](/en/wiki/party-payments/) describes the player rules. This page records an external integration, not a new Expansion API.
+Expansion services pay through IsekaiCore’s Numismatic facade. The OPAC integration covers a shortfall from the payer’s party account. [Party payments](/en/wiki/party-payments/)
 
 ## What it does
 
-In IsekaiTweaks, `NumismaticCompatMixin` wraps Core’s `NumismaticCompat.canAfford` and `tryPay`. `ITMixinPlugin` enables it only with IsekaiCore, Numismatic Overhaul and Open Parties and Claims present. Core source is unchanged, and `getTotal` continues to mean personal inventory currency plus wallet balance.
+In IsekaiExpansion, `NumismaticCompatMixin` wraps Core’s `NumismaticCompat.canAfford` and `tryPay`. `IsekaiExpansionMixinPlugin` enables it only with IsekaiCore, Numismatic Overhaul and Open Parties and Claims present. Core source is unchanged, and `getTotal` continues to mean personal inventory currency plus wallet balance.
 
 Expansion’s `TradeTransaction`, `BlacksmithService` and `StructureSpaceService` use these payment entry points. `LodgingDialogue` also uses `canAfford` when displaying room offers, so its preview follows the same payment policy. The bridge does not patch Numismatic wallet balances or all third-party currency operations.
 
@@ -26,7 +26,7 @@ Run the bridge on the server thread. Personal funds that cover a payment use the
 
 `OpacCompat.Server.donateAssets` first requires personal funds for the entire donation. Personal balance reads stay personal, so donations cannot recycle savings. Other access, quote, delivery and ownership checks belong to the calling Expansion service.
 
-These details were checked against the IsekaiTweaks working tree with IsekaiCore `0.4.0-build69` and Numismatic Overhaul `0.2.18+1.20-fabric`. The external anchors record their owning sources.
+The bridge lives in `internal.team.opac.PartyPayments`. Its mixin calls the original personal payment before withdrawing the remaining amount from party savings.
 
 ## Extending it
 

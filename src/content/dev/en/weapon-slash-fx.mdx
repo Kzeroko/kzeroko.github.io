@@ -94,6 +94,7 @@ The tables below describe loader defaults before resource inheritance. They are 
 | `anchors.mode` | `enum(auto, model_space)` | auto | Unknown strings fall back to auto. Auto uses the hand origin and detected visible tip when available. |
 | `anchors.root_inset` | `number` | 0 | Clamped to 0–0.9 of detected hand-to-tip length; auto mode only. |
 | `anchors.tip_inset` | `number` | 0 | Clamped to 0–0.9; endpoint is at least root inset + 0.01, then clamped to 0.01–1. |
+| `anchors.tip_extension` | `number` | 0 | Clamped to 0–0.65; moves the resolved tip past the blade by that fraction of the root-to-tip span. |
 | `window` | `object` | {} | Normalised attack-progress collection window. |
 | `window.use_upswing_start` | `boolean` | true | Starts from synchronised upswing instead of authored start. |
 | `window.start` | `number` | 0.35 | Clamped to 0–1; used only when upswing start is false. |

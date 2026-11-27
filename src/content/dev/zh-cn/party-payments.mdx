@@ -1,16 +1,16 @@
 ---
 title: "小队付款集成"
-description: "IsekaiTweaks如何连接异界扩展付款与Open Parties and Claims的小队存款。"
+description: "异界扩展如何连接异界扩展付款与Open Parties and Claims的小队存款。"
 category: systems
 order: 146
-updated: 2026-10-28
+updated: 2026-11-22
 ---
 
-异界扩展服务通过IsekaiCore的Numismatic门面付款，可选的小队存款桥接由IsekaiTweaks提供；玩家规则见[小队付款](/zh-cn/wiki/party-payments/)。本文记录外部集成，不增加异界扩展API。
+异界扩展通过 IsekaiCore 的 Numismatic 门面付款，个人余额不足时由 OPAC 联动从付款人的小队账户补足。[小队付款](/zh-cn/wiki/party-payments/)
 
 ## 它做什么
 
-IsekaiTweaks中的`NumismaticCompatMixin`包装Core的`NumismaticCompat.canAfford`与`tryPay`。`ITMixinPlugin`仅在IsekaiCore、Numismatic Overhaul和Open Parties and Claims同时存在时启用它。Core源码不变，`getTotal`仍表示个人背包货币与钱囊余额之和。
+异界扩展中的`NumismaticCompatMixin`包装Core的`NumismaticCompat.canAfford`与`tryPay`。`IsekaiExpansionMixinPlugin`仅在IsekaiCore、Numismatic Overhaul和Open Parties and Claims同时存在时启用它。Core源码不变，`getTotal`仍表示个人背包货币与钱囊余额之和。
 
 异界扩展的`TradeTransaction`、`BlacksmithService`和`StructureSpaceService`使用这些付款入口。`LodgingDialogue`展示房间报价时也调用`canAfford`，预览与实际付款遵循同一规则。桥接不修改Numismatic钱囊余额的含义，也不覆盖所有第三方货币操作。
 
@@ -26,7 +26,7 @@ Core原付款方法先扣个人部分，顺序为背包钱币、钱囊；成功�
 
 `OpacCompat.Server.donateAssets`先确认个人资金足以完成整笔捐献。个人余额查询仍只计算个人资金，因此不能循环挪用金库。其他准入、报价、交付和归属校验仍由调用方的异界扩展服务负责。
 
-已按IsekaiTweaks工作区源码、IsekaiCore `0.4.0-build69`及Numismatic Overhaul `0.2.18+1.20-fabric`核对这些行为。外部事实记录注明了所属源码。
+付款桥接位于 `internal.team.opac.PartyPayments`。混入先执行原本的个人付款，再从小队存款扣除差额。
 
 ## 扩展方式
 

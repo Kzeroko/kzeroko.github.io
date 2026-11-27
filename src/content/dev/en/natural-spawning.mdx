@@ -3,7 +3,7 @@ title: "Natural spawning runtime"
 description: "Server spawn selection, conservative vanilla integration and ordinary-slime combat contracts."
 category: systems
 order: 100
-updated: 2026-11-16
+updated: 2026-11-25
 ---
 
 `internal.spawning` owns server data and spawn-pool composition. `internal.slime` owns ordinary-slime combat; neither package is a public facade. Gameplay and authoring are covered in [natural spawning](/en/wiki/natural-spawning/) and [natural spawning data](/en/wiki/natural-spawning-data/).
@@ -12,7 +12,7 @@ updated: 2026-11-16
 
 `NaturalSpawnHelperMixin` modifies the returned natural-spawn pool, selected height and new-chunk creature probability. `NaturalSpawnCadenceMixin` changes the creature timing divisor in `ServerChunkManager.tickChunks`. The vanilla scheduler, population accounting, spawn restrictions, collision checks and successful-spawn callbacks still run.
 
-Rule entries affect live natural spawning. Chunk-generation entries remain biome-owned. This distinction avoids querying live entity density from generation workers; only the bounded generation probability reads the immutable settings snapshot there. No terrain, biome-generation or Reterraforged implementation is copied or replaced.
+Rule entries affect live natural spawning. Chunk-generation entries remain biome-owned. This distinction avoids querying live entity density from generation workers; only the bounded generation probability reads the immutable settings snapshot there. No terrain, biome-generation or FreeTerraForged implementation is copied or replaced.
 
 ## Runtime model
 
@@ -22,9 +22,9 @@ For each viable live candidate, `SpawnBoundary` measures horizontal distance to 
 
 Entry objects retain identity across pool queries. Vanilla checks membership again at the eventual group-member position, so changed biome, time or light conditions can reject a member. Local density checks run after vanilla candidate validation, query loaded entities in a bounded box and stop when the limit is reached. They count alive matching types or density-tag members, including persistent ones, within the same surface/cave habitat.
 
-`EncounterPlacement` stages candidates with vanilla distance, type, instance and density checks; it publishes none unless the minimum group fits. Successful members share initialization data and run the normal spawn-accounting callback. `EncounterMemory` saves rule-keyed quiet cells. `HabitatBudget` counts eligible monsters during vanilla’s existing census, partitions the existing cap and accounts for successful spawns immediately. `HostilePressureState` saves only separate `Surface` and `Caves` lists; there is no reader for the retired shared `Cells` list.
+`EncounterPlacement` stages candidates with vanilla distance, type, instance and density checks; it publishes none unless the minimum group fits. `EncounterSpawnData` shares cohort initialization across compatible combat roles with the same social family and group settings, while other species retain separate initialization data. Successful members run the normal spawn-accounting callback; local density counts only matching staged members inside its bounds. `EncounterMemory` saves rule-keyed quiet cells. `HabitatBudget` counts eligible monsters during vanilla’s existing census, partitions the existing cap and accounts for successful spawns immediately. `HostilePressureState` saves only separate `Surface` and `Caves` lists; there is no reader for the retired shared `Cells` list.
 
-`FantasySlimeMixin` applies only to `EntityType.SLIME`; magma cubes and other slime subclasses keep their goals and mechanics. `SlimeHuntGoal` runs the server state machine and vanilla navigation, while `SlimeHopControl` follows path waypoints with discrete hops. `SlimeCombat` owns wind-up, committed flight, hit gating and recovery. Goal-effect suspension interrupts the controller; faction friendship vetoes direct and projectile damage.
+`FantasySlimeMixin` installs the hunt controller on `EntityType.SLIME` and `EntityType.MAGMA_CUBE`. Magma cubes use `MagmaDischarge` for the marked fissure and heat ring. `SlimeHuntGoal` runs the server state machine and vanilla navigation, while `SlimeHopControl` follows path waypoints with discrete hops. `SlimeCombat` owns wind-up, committed flight, hit gating and recovery. Goal-effect suspension interrupts the controller; faction friendship vetoes direct and projectile damage.
 
 `SlimeTier` groups attributes, movement, pounce, ranged and special-attack tuning by size. `SlimeAttackPlanner` owns independent cooldowns and range eligibility without world access. Eligible specials precede ordinary attacks, with alternating priority when both are ready. Small and medium slimes pursue during ranged cooldowns; large slimes hold a visible target within firing range and beyond pounce range. Blocked sight or a target outside that band resumes navigation.
 
@@ -34,7 +34,7 @@ The phase and its world start tick are tracked to clients. `SlimeTelegraphRender
 
 ## Contracts
 
-The loader resolves rule-level `spawn_chance` into each added entry, with explicit entry values overriding it. `NaturalSpawnHelperMixin` intercepts `pickRandomSpawnEntry` only inside live `spawnEntitiesInChunk`; `NaturalSpawning.encounter` rolls once before vanilla chooses the group size. An empty result follows vanilla's encounter-exit branch without an immediate replacement selection. Later members reuse the selected entry without another chance roll. Empty selections, chance 0 and chance 1 consume no additional random values. Pool construction, membership checks and ecology inspection never roll chance; unconfigured biome and structure entries pass through with chance 1.
+The loader resolves rule-level `spawn_chance` into each added entry, with explicit entry values overriding it. `NaturalSpawnHelperMixin` intercepts `pickRandomSpawnEntry` only inside live `spawnEntitiesInChunk`; `NaturalSpawning.encounter` rolls once before vanilla chooses the group size. An empty result follows vanilla's encounter-exit branch without an immediate replacement selection. For a configured encounter, the selected entry sets the requested size and minimum; each placement attempt then draws a member by weight from active entries of the same rule, excluding chance-zero entries and rechecking its conditions at the candidate position. No member rerolls encounter admission. Groups without encounter settings keep vanilla same-entry membership. Empty selections, chance 0 and chance 1 consume no additional random values. Pool construction, membership checks and ecology inspection never roll chance; unconfigured biome and structure entries pass through with chance 1.
 
 | Boundary | Contract |
 | --- | --- |

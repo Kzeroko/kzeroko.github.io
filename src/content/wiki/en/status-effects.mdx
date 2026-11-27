@@ -3,7 +3,7 @@ title: "Status effects"
 description: "The complete registered effect catalogue, removal rules, periodic damage and spell vulnerability behaviour."
 category: combat
 order: 15
-updated: 2026-11-05
+updated: 2026-11-27
 ---
 
 Status effects can modify attributes, control actions, carry a combat stack or run their own update. Their removal rules matter as much as their bonuses: milk, harmful-effect cleansing and ordinary expiry do not all use the same contract.
@@ -27,6 +27,7 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Enhanced Strength · `isekaiexpansion:enhanced_strength` | Yes | attack damage +150% total; attack knockback +2.2 |
 | Demonic Power · `isekaiexpansion:demonic_power` | Yes | movement speed +0.05; attack damage +5 |
 | Fire of Rebirth · `isekaiexpansion:fire_of_rebirth` | No | Heals one fifth of missing health per pulse; the interval uses 50 ticks shifted by amplifier. |
+| Crescent Ward · `isekaiexpansion:crescent_ward` | Yes | For 10 minutes, reduces incoming attacks from other creatures and players by 20% at half health, 25% at quarter health, and nearly 30% close to defeat. Checks health before each hit. Ask Selene after mastering [Moonlit Composure](/en/wiki/comfort/#moonlit-composure). |
 | Stagger · `isekaiexpansion:stagger` | Yes | Prevents hand swings through the status hook. |
 | Flawless Return · `isekaiexpansion:ego_return` | No | Stack marker granted by the weapon's special arrow; no periodic update is implemented in the effect. |
 | Into the Groove · `isekaiexpansion:groove` | No | attack speed +0.1. Removed from server players when neither hand holds Raven. |
@@ -80,11 +81,11 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Drunken Battle Blood · `isekaiexpansion:dwarf_drunken_battle_blood` | Yes | Tenacity +45 |
 | Stone Rage · `isekaiexpansion:dwarf_stone_rage` | Yes | attack damage +3% total; Earth spell power +4% total |
 | Elf Wind Guidance · `isekaiexpansion:elf_wind_guidance` | No | movement speed +25% base |
-| Soul Snare · `isekaiexpansion:kitsune_soul_snare` | Yes | movement speed -35% total. On eligible removal, grants Loss of Spirit for 40 ticks (2 seconds), adding at least amplifier + 1 stacks up to 5. |
+| Soul Snare · `isekaiexpansion:kitsune_soul_snare` | Yes | movement speed -35% total. On eligible removal with at least 2 stacks, grants Loss of Spirit for 40 ticks (2 seconds), adding amplifier + 1 stacks up to 5; 1 stack only slows. |
 | Loss of Spirit · `isekaiexpansion:kitsune_loss_of_spirit` | Yes | movement speed -100% total. Registers high silence. Players stagger and cannot use items, move or jump for 40 ticks (2 seconds); this action restriction leaves attacks available. |
 | Afterimage Wound · `isekaiexpansion:kitsune_afterimage_wound` | Yes | Harmful attack-category marker; no attribute modifier or periodic tick is declared here. |
-| Spiritual Step Haste · `isekaiexpansion:kitsune_spiritual_step_haste` | Yes | spell haste +0.2 |
-| Soul Burn · `isekaiexpansion:kitsune_soul_burn` | Yes | Magic Penetration +0.03; spell critical damage +0.06 |
+| Spiritual Step Haste · `isekaiexpansion:kitsune_spiritual_step_haste` | Yes | spell haste +15% base |
+| Soul Burn · `isekaiexpansion:kitsune_soul_burn` | Yes | Magic Penetration +3; spell critical damage +0.06; both per stack. |
 | Umbral Stealth · `isekaiexpansion:feline_umbral_stealth` | Yes | Stealth Efficiency +80; movement speed +30% total. Render alpha 0.35; the effect itself does not force invisibility or completely block detection. |
 | Shadow Blade · `isekaiexpansion:feline_shadow_contract` | Yes | Omnivamp +2 |
 | Rakshasa Form · `isekaiexpansion:oni_rakshasa_form` | Yes | attack speed +20% total |

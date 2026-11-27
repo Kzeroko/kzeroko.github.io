@@ -3,7 +3,7 @@ title: "Progression runtime"
 description: "Level storage, reward routing, player callbacks and exact equipment growth formulas."
 category: systems
 order: 34
-updated: 2026-10-07
+updated: 2026-11-27
 ---
 
 IsekaiCore owns level curves and storage; Expansion's internal item-level helpers and event handlers connect those values to gameplay. This page describes those internal contracts and their dependency boundary, rather than introducing a new public facade.
@@ -48,17 +48,23 @@ NPC favour uses `NpcFavorTarget` and an NPC identity rather than the item's NBT.
 
 ### Reward routes and callbacks
 
-Core's combat and loot grant routes run reward modifiers, clamp against the remaining category budget, mutate levels and publish the granted amount. Its quest route has no daily category budget. Expansion's `XpRewardLogic` and `TypeBLevelPotion` instead call the player level handler directly: these still trigger level transitions but bypass Core's grant-modifier and after-grant route. The potion grants 300 experience.
+Core's combat and loot grant routes run reward modifiers, clamp against the remaining category budget, mutate levels and publish the granted amount. Its quest route has no daily category budget. Expansion’s scripted quest XP and Level Potion·Beta use `PlayerExperienceAPI.grantFixed`. The potion has a base value of 300 XP. Both apply the recipient’s Sanity Fracture before crediting the level handler directly.
 
-Expansion's server callbacks add the level delta as automatic main-tree points on level-up, reset unlocked skills and assign new level minus 1 points on reversion, and erase the category on reset. The category is `isekaiskills:main`, with automatic points under `isekaiexpansion:auto`. Positive granted-experience notifications and level-change notifications are separate paths.
+Expansion's server callbacks delegate to the internal `PlayerLevelRewards`. A rise adds the level delta as automatic main-tree points, a revert resets unlocked skills and sets the automatic points to the new level minus 1, and a reset erases the category. The category is `isekaiskills:main`, with automatic points under `isekaiexpansion:auto`. Positive granted-experience notifications and level-change notifications are separate paths.
 
-`PlayerLevelChangePacket` writes these integers in order. Its client receiver requires a player, replaces the existing level-change popup and chooses the level-up sound for operation 0 or the failure sound for operations 1 and 2.
+`PlayerLevelGrowth` applies one persistent additive modifier per standard attribute. Each level above 1 contributes 0.2 to `minecraft:generic.max_health`, 0.003 to `playerex:health_regeneration` and 0.05 to `isekaiexpansion:heal_amplification`. Level transitions, login and respawn reconcile those modifiers against the resulting level. The stable IDs let a reset remove only the level contribution.
+
+After the tree is updated, `PlayerLevelRewards.report` builds an internal `PlayerLevelChange` and `PlayerLevelChangePacket` sends it in this order. The skill point change is the difference of `max(0, level - 1)` between the two levels. The report combines standard growth with gains from every active `LevelUpBonusPower`, sums them by attribute and operation, drops zero totals and orders the rest by magnitude.
 
 | Wire field | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `operation` | int | Required | 0 = increase, 1 = revert, 2 = reset. |
-| `oldLevel` | int | Required | Previous level. |
-| `newLevel` | int | Required | Resulting level. |
+| `kind` | enum | Required | `RISE`, `REVERT` or `RESET`. |
+| `fromLevel` | VarInt | Required | Previous level. |
+| `toLevel` | VarInt | Required | Resulting level. |
+| `skillPoints` | VarInt | Required | Net change of automatic main-tree points. |
+| `gains` | list | Required | Per changed attribute: attribute ID, modifier operation and a double amount. |
+
+The client presents the report as the level banner in `client.render.hudoverlay.level`. `LevelBannerClient` folds a `RISE` that starts at the open ceremony's level into that ceremony instead of opening another. It samples the status screen's combat power rating when a report arrives and again 4, 20 and 40 ticks later; the combat power line appears only when the report carries stat changes. A ceremony opens after 4 ticks once the player is in the world with no screen, the HUD shown, the debug screen closed and no cinematic scene or input lock. It plays `isekaiexpansion:ui.player_level_up` for a rise or `isekaiexpansion:ui.quest_fail_1` for a revert or reset when it appears and when a folded level re-lights it. Losing that view while the banner shows closes it within 220 ms. Quest resolutions and level banners take turns through `CeremonyStage`, so they never share the screen. The light is the `isekaiexpansion:level_banner` core shader, drawn at the end of the HUD beneath the ModernUI text.
 
 `LevelUpBonusPower` recomputes active modifiers using `max(0, playerLevel - 1)`. Its stable modifier identity includes the power, attribute and operation; losing or disabling the power removes its contribution. This is a recalculated temporary attribute contribution, not a permanent grant per callback.
 
@@ -66,9 +72,9 @@ Expansion's server callbacks add the level delta as automatic main-tree points o
 
 Budget ratios interpolate with `clamp((L - 1) / 60, 0, 1)`: combat 0.95 to 0.80 and loot 0.25 to 0.20. Each budget is the rounded current level requirement times its ratio. Level changes do not recompute stored budgets. The wake hook resets players captured as sleeping before night skip; the spawn-item grant path and a nonpositive loaded cap also reset them.
 
-Fate Balance modifies loot experience and the loot cap only. Home-rest effects manage the combat cap separately. Each affected cap is recalculated from the current level every second, and its last modifier removal restores that cap once without clearing consumed experience. Fate experience effects use Core's loot/quest grant routes; combat and direct quest/potion grants bypass them.
+Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent.
 
-Adventurer's Ascent (`isekaiexpansion:adventurers_ascent`) adds 20% to both daily combat and loot EXP caps while active. The bonus rounds down: a base allowance of 101 becomes 121. It preserves EXP already earned and does not multiply individual rewards or raise the maximum player level. Reconnecting does not replenish the allowance. The event returns on days 6 and 7 of each in-game week; open Event journal from the Escape menu for its notice. With IsekaiCore `0.4.0-build64`, `getDailyCombatBaseCap()` / `getDailyLootBaseCap()` read stored budgets, while `getDailyCombatCap()` / `getDailyLootCap()` include event bonuses. Setters write base budgets. See [Game events](/en/dev/game-events/) for the registration and lifecycle contract.
+Adventurer’s Ascent raises combat XP earned per battle and both daily allowances by 20% on days 6 and 7 of each in-game week. An allowance of 101 becomes 121. Active dungeon participants earn combat and loot XP without using their daily allowances and keep their adventurer XP on death. `MODIFY_GRANT` chains earned-XP modifiers. `SHOULD_PLAYER_XP_CAP` and `SHOULD_PENALTY_DEATH_XP` accept vetoes. `MODIFY_DAILY_XP_CAP` adjusts the stored allowance before calendar bonuses. `AFTER_COMBAT_KILL_XP` fires once per original kill. Completion grants use `DUNGEON_COMPLETION`. [Game events](/en/dev/game-events/).
 
 The combat streak belongs to a horizontal 64 × 64 cell at the player's position. The first 18 kills are unpenalised; subsequent rewards multiply by `0.84 ^ (kills - 18)`, with an explicit zero from kill 78. A gap greater than 240 ticks (12 seconds) subtracts 2 from the old streak before incrementing; a changed cell or gap greater than 900 ticks (45 seconds) resets it. This streak is transient rather than part of the NBT above.
 

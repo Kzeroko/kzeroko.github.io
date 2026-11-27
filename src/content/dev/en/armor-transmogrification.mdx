@@ -3,7 +3,7 @@ title: "Armour appearance rendering"
 description: "Trinkets-backed cosmetic storage, scoped equipment reads and the shared armour drawer."
 category: client
 order: 186
-updated: 2026-11-13
+updated: 2026-11-22
 ---
 
 Armour appearance is an internal client rendering subsystem backed by Trinkets inventory. Player controls and where to find a seal are in [Armour transmogrification](/en/wiki/armor-transmogrification/).
@@ -21,7 +21,7 @@ Armour appearance is an internal client rendering subsystem backed by Trinkets i
 
 ## Runtime model
 
-Trinkets persists and synchronises cosmetic equipment. Each client saves its own slot visibility and registry-item display rules in `config/isekaiexpansion-armor-display.json`. The editor writes them locally and updates the portrait immediately.
+Trinkets stores and synchronises cosmetic equipment. The server saves the four slot switches on the wearer in `isekaiexpansion:armor_visibility`. Changes synchronise to the wearer and tracking clients and survive respawn. Each viewer’s registry-item display rules stay in `config/isekaiexpansion-armor-display.json`.
 
 `ArmorAppearance` scopes equipment reads to the current draw and restores the previous frame in `finally`. A hidden slot yields an empty rendered stack. A seal or empty appearance slot draws the equipped piece. A matching cosmetic armour piece supplies its own render stack.
 

@@ -3,7 +3,7 @@ title: "Skill-tree Runtime"
 description: "The Puffish graph bridge, authoritative gates, learnable-power rewards and snapshot-based client screen."
 category: systems
 order: 70
-updated: 2026-11-06
+updated: 2026-11-26
 ---
 
 The skill-tree integration adds local unlock conditions and learnable-power rewards to Puffish Skills, then presents its state through a Modern UI screen. These are internal integration points under `internal.skills`, `util.skills`, `util.origins` and `client.screen.skilltree`; this subsystem does not expose an IsekaiExpansion public API facade.
@@ -121,9 +121,13 @@ node tools/puffish_main_tree/validate_main_tree.mjs
 
 Generated balance, missing-asset and SVG reports go to `build/puffish-main-tree/`. They are local generator output, not authored documentation. The balance report's proposed active-skill targets do not describe implemented effects.
 
-Keep stable node IDs when changing layout: saved progress is keyed by node ID. Reusable definitions describe rewards; repeated active nodes intentionally reuse a definition so the reward count becomes rank. The current graph has 379 nodes, 140 definitions, 525 directional connections and 7 exclusion pairs. Its 42 confluence nodes have no outgoing connection.
+Keep stable node IDs when changing layout: saved progress is keyed by node ID. Reusable definitions describe rewards; repeated active nodes intentionally reuse a definition so the reward count becomes rank. The current graph has 476 nodes, 181 definitions, 622 directional connections and 7 exclusion pairs. Its 42 confluence nodes have no outgoing connection.
 
 The validator checks reachability, definitions, resource textures, power registration, bilingual language assembly, player attribute registration, stage budgets, capstone exclusions, active rank counts and node spacing. Connection crossings are warnings. It does not simulate all server reloads, multiplayer unlock races or combat effects.
+
+### Weapon lessons and incomplete spells
+
+Martial lessons and the five general archery lessons end optional attribute paths. A martial reward grants an `isekaiorigins:martial_training` power. Its `arts` list contains registered art IDs, and `trained` grants rank II. The server intersects the ordered presets in `data/<namespace>/martial_presets/` with the player’s grants for the held weapon category. A beat with a `slashTrail` window samples the held weapon through the existing trail renderer. Ground impacts use `TerrainImpactAPI`, a launched slash carries its effect on the projectile, and a thrust starts its burst at the weapon tip just early enough for the flash to land on contact. Each incomplete spell lesson grants an `origins:simple` marker, costs zero and has no outgoing edge.
 
 ### Active effect implementation
 

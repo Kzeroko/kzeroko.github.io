@@ -3,7 +3,7 @@ title: "Structure-space Runtime"
 description: "Property identity, acquisition, access checks, furniture surveys, persistence and client snapshots."
 category: systems
 order: 82
-updated: 2026-11-14
+updated: 2026-11-22
 ---
 
 `net.kzeroko.isekaiexpansion.api.structurespace.StructureSpaceAPI` is the public facade for server-owned homes. It delegates to `internal.structurespace.StructureSpaceService`; storage is package-private, while `SpaceShape`, `SpaceEntry` and `HomePermission` are internal types exposed by the facade's current signatures.
@@ -145,7 +145,7 @@ Internal `StructureSpaceEvents.ON_SPACE_BOUGHT` carries world, SpaceInfo and pla
 
 `ON_SPACE_RENT_EXPIRED` carries the same fields as `ON_SPACE_RENTED`, including the expired contract's end tick. Both the periodic sweep and query-triggered cleanup emit it after removing expired renters and marking storage dirty. Repeated cleanup does not emit the removed contract again. Renewal moves the deadline; conversion to ownership removes the rental without emitting expiry.
 
-IsekaiTweaks consumes this event for Xaero's Minimap without adding a periodic waypoint scan. It removes the room waypoint by its dimension and fixed bounds-centre block position across waypoint sets, regardless of its name. Pending removals survive logout and server restart. Once the client has joined the world and its minimap is ready, the server validates contracts and pending cleanup once per connection. Renewal or purchase cancels stale cleanup; delivery remains pending until the client confirms removal, so disconnecting before completion can be retried on login.
+IsekaiExpansion consumes this event for Xaero's Minimap without adding a periodic waypoint scan. It removes the room waypoint by its dimension and fixed bounds-centre block position across waypoint sets, regardless of its name. Pending removals survive logout and server restart. Once the client has joined the world and its minimap is ready, the server validates contracts and pending cleanup once per connection. Renewal or purchase cancels stale cleanup; delivery remains pending until the client confirms removal, so disconnecting before completion can be retried on login.
 
 ### Persistence
 

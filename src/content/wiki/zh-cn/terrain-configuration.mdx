@@ -3,7 +3,7 @@ title: "地形配置"
 description: "KTM2 的全部地形设置、配色字段、默认值、有效范围与重载边界。"
 category: data
 order: 178
-updated: 2026-10-07
+updated: 2026-11-25
 ---
 
 地形配置控制 KTM2 世界生成器的选址、几何、材料与局部气氛。生成过程读取服务端本地快照，修改运行中的配置对象不会重建已有世界，也不会移动已保存的世界树。
@@ -12,7 +12,7 @@ updated: 2026-10-07
 
 编辑 `config/isekaiexpansion.json` 中的 `terrain` 对象。`autoPatchExoticShaders` 是同一文件中独立的顶层客户端偏好。这些是配置项，不是带命名空间的数据包文件；资源包优先级不决定它们的值。
 
-模组内的 `data/isekaiexpansion/terrain/ktm2.json` 是随包提供的 ReTerraForged 预设，通过模组类路径读取。它不使用本文的配置格式，也不是通常可重载的数据包覆盖入口。集成方式见[地形运行时](/zh-cn/dev/terrain-generation/)。
+模组内的 `data/isekaiexpansion/terrain/ktm2.json` 是随包提供的 FreeTerraForged 预设，通过模组类路径读取。它不使用本文的配置格式，也不是通常可重载的数据包覆盖入口。集成方式见[地形运行时](/zh-cn/dev/terrain-generation/)。
 
 ## 最小示例
 
@@ -124,6 +124,8 @@ updated: 2026-10-07
 | `amberBasin.amberBasinWeight` | `number` | 1 | 相对权重 0–100。 |
 | `amberBasin.terraceHeight` | `number` | 22 | 垂直缩放前阶高 8–48 格。 |
 
+琥珀盆地的选址须有足够高差，可在干燥盆底上方形成两级设定高度的台地，所需高差以设计可开挖的深度为上限。盆底至少高出海平面 12 格。
+
 ### 风息原野
 
 | 字段 | 类型 | 默认值 | 作用 |
@@ -133,6 +135,8 @@ updated: 2026-10-07
 | `greatPlains.greatPlainsBuildRadius` | `number` | 768 | 理想可建造核心半径，512–0.55 × greatPlainsRadius 格。 |
 | `greatPlains.greatPlainsMinimumBuildRadius` | `number` | 512 | 最小核心半径，256–greatPlainsBuildRadius 格；选址可将核心缩减到此值。 |
 | `greatPlains.greatPlainsChance` | `number` | 0.65 | 每个平原选址网格的概率，0–1。 |
+
+每个奇境系列还可设置 `randomChance`（0–1，默认 1）与 `reservedDistricts`（默认为空列表）。列表项的整数 `x`、`z` 是区格索引，将方块坐标分别除以 `placement.districtSpacing` 并向下取整即可。若只在列出的区格生成，将 `randomChance` 设为 0。预留位置跳过随机权重和概率，仍须符合原生地貌、完整造型与剧情地标净空要求。
 
 ### 晶棱荒原
 
@@ -193,7 +197,7 @@ updated: 2026-10-07
 | --- | --- | --- | --- |
 | `sizeMultiplier` | `number` | 1 / 0.8 / 1.25 | 0.6–2；水平半径倍率，地下系列默认为 0.8，深渊火山默认为 1.25。 |
 | `scale` | `number` | 1 | 0.5–1.5；缩放岩体、阶地与洞室高度。 |
-| `weight` | `number` | 1 | 0–100；相对选址权重，0 关闭该系列选取。 |
+| `weight` | `number` | 1 | 0–100；相对选址权重，0 关闭随机选取。 |
 | `formationHeight` | `number` | 240 | 缩放前 80–520 格；控制地表岩体高度，系列覆盖值见下表。 |
 | `terraceHeight` | `number` | 18 / 28 | 缩放前 8–48 格；阶地间距控制；地下默认 28。 |
 | `chamberHeight` | `number` | 160 / 210 | 缩放前 80–240 格；地下默认为 210，控制洞室深度，维度底部余量不足时缩短。 |
@@ -358,7 +362,7 @@ updated: 2026-10-07
 
 在创建或加载世界前设置生成选项，然后重启以取得新的注册表与生成器快照。`/reload` 不会重新生成地形。这些路径不会重写已生成区块；已保存的世界树预留记录继续使用原坐标与几何。
 
-IsekaiCore `0.4.0-build65` 在登录时同步 `terrain` 对象。生成过程明确读取服务端本地值，气氛展示读取已叠加服务端同步值的活动配置。该桥接不会实时推送修改给已连接客户端。独立的光影开关保持本地控制；Iris 加载光影包时才准备源码覆盖，因此关闭开关会在后续光影包加载时生效。
+IsekaiCore `0.4.0-build75` 在登录时同步 `terrain` 对象。生成过程明确读取服务端本地值，气氛展示读取已叠加服务端同步值的活动配置。该桥接不会实时推送修改给已连接客户端。独立的光影开关保持本地控制；Iris 加载光影包时才准备源码覆盖，因此关闭开关会在后续光影包加载时生效。
 
 ## 相关页面
 

@@ -1,0 +1,134 @@
+---
+title: "Health bars"
+description: "The boss header, health bars over creatures, their status effects and every Healthbar UI option."
+category: combat
+order: 90
+updated: 2026-11-20
+tags: ['hud', 'boss', 'settings']
+---
+
+Two kinds of health bar share one look. The boss header at the top of the screen follows up to 3 bosses at once, and world bars float over up to 12 creatures around you by default. Both show health, absorption and status effects, and every option is your own: nothing here changes what other players see.
+
+## What each bar shows
+
+| Part | What it tells you |
+| --- | --- |
+| Enamel fill | Remaining health. Notches on the boss header mark 25%, 50% and 75%. |
+| Bright chunk behind the fill | Health just lost. It flashes white-hot on the hit and drains away after a short hold. |
+| Pale jade segment ahead of the fill | A heal still filling in. |
+| Segmented band beside the bed | Absorption, as a share of maximum health. It appears only while the creature has any. |
+| Gauge head | Flares on every hit and turns jade on heals. |
+| Slow pulse on the fill | Health is below 20% on the boss header, or below 25% on a world bar. |
+| Gem (world bars) | Set at the head of the bar in the creature's colour. Its gold setting glows while you lock on to or aim at the creature. |
+| Effect slots | Each active status effect with an icon, described below. |
+
+Light fades smoothly whatever your frame rate, and repeated hits keep building on the same motion instead of restarting it.
+
+## Boss header
+
+The header replaces the vanilla boss bars. It takes both the mod's own bosses and any boss bar another mod or vanilla sends, such as the Wither's. The featured row carries a crest, the boss's level when a level is known, its name, health percentage, the encounter phase and up to 8 effects; up to 2 supporting rows sit side by side beneath it.
+
+The featured boss is the one you lock on to. Without a lock, it is the nearest boss. Bosses beyond the shown rows are counted in a short note under the header. A small window or a large GUI scale shows fewer rows.
+
+When the header appears, its gold hairlines trace out from the crest and the gauge sweeps in, then the text settles. Readouts below the header, such as the casting strip, move down to make room and never overlap it.
+
+### Status effects
+
+Every effect that would show an icon on your own HUD gets a slot. Debuffs come first, then buffs, then neutral effects, each in a fixed order, so slots never swap places while their timers run.
+
+| Frame colour | Effect category |
+| --- | --- |
+| Crimson | Harmful |
+| Gold | Beneficial |
+| Silver | Neutral |
+
+The frame's light shows the time left: it drains clockwise from the top. In the last 100 ticks (5 seconds) it pulses. An effect without an end stays fully lit. When more effects are active than slots fit, frames stack behind the last slot.
+
+## World health bars
+
+A world bar sits above a creature's head, or above its name tag when the tag shows. It shrinks with distance between ×0.62 and ×1.30 of its full size and grows a little for wide creatures. Bars fade out over the last 18% of your range, and as the point above a creature's head comes within 2.6 blocks of the camera; inside 1.4 blocks the bar is gone.
+
+Bars never pop. They fade in over 0.18 seconds and out over 0.30 seconds. When a creature whose bar is up dies, its bar drains to empty over 14 ticks (0.70 seconds) before it fades.
+
+### When a bar shows
+
+| Show when | A creature in scope shows its bar |
+| --- | --- |
+| `Always` | Whenever it is in range. |
+| `Damaged` | Once it is hurt, carries a status effect or is in combat. |
+| `In combat` | While it was hurt within the combat linger time, is attacking, or is your target. |
+| `Targeted` | Only while you lock on to it or aim at it. |
+
+| Creatures | Who is in scope |
+| --- | --- |
+| `Monsters` | Hostile creatures. |
+| `Hostile and neutral` | Hostile creatures, plus creatures that turn on you when provoked, such as wolves, bees and golems. |
+| `All mobs` | Every creature, animals and villagers included. |
+
+### Priority, sight and overlap
+
+When more creatures qualify than the bar limit allows, your target comes first, then creatures in combat, then the nearest. A bar already on screen keeps a small advantage so bars do not flicker between two creatures at the same distance.
+
+With **Hide behind walls** on, a creature needs a clear line from your camera to its eyes or its centre. Glass does not block it. Your lock-on target always keeps its bar. Up to 8 creatures are rechecked each tick, each at most once every 6 ticks.
+
+A farther bar that would cover a nearer one rises clear of it when it can, and otherwise fades back. Bars that pass under the boss header fade almost out, so the header always reads. When a towering creature stands so close that the top of it leaves the screen, its bar stays at the top edge while its body is in view.
+
+The fill's colour says how the creature behaves:
+
+| Fill | Creature |
+| --- | --- |
+| Crimson | Hostile, or anything currently attacking |
+| Amber | Neutral until provoked |
+| Jade | Peaceful |
+
+A creature you ride, a creature riding you and whatever you spectate through never get a bar.
+
+## Settings
+
+Open the mod's config screen and choose **Healthbar UI**, or edit the `healthBars` object in `config/isekaiexpansion.json`. Every option is client-side and takes effect at once.
+
+### Boss header options
+
+| Option | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `boss.enabled` | `boolean` | `true` | Shows the header instead of the vanilla boss bars. Off restores the vanilla bars. |
+| `boss.scalePercent` | `integer` | `100` | Size of the header, `60…160`. It never grows wider than the window allows. |
+| `boss.offsetY` | `integer` | `0` | Extra GUI pixels above the header, `0…120`. Readouts below it move down with it. |
+| `boss.maxBars` | `integer` | `3` | Rows shown, `1…3`: the featured boss plus supporting rows. |
+| `boss.showPercent` | `boolean` | `true` | Shows remaining health as a percentage on each name line. |
+| `boss.showEffects` | `boolean` | `true` | Shows effect slots under each rail. |
+| `boss.maxEffects` | `integer` | `8` | Most slots on the featured row, `1…8`. A long phase line or a narrow window fits fewer. |
+
+### World bar options
+
+| Option | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `mob.enabled` | `boolean` | `true` | Shows bars over creatures. |
+| `mob.scope` | `enum(MONSTERS, HOSTILE_AND_NEUTRAL, ALL_MOBS)` | `HOSTILE_AND_NEUTRAL` | Which creatures may have a bar. See the table above. |
+| `mob.trigger` | `enum(ALWAYS, DAMAGED, ENGAGED, TARGETED)` | `ENGAGED` | When a creature in scope shows its bar. `ENGAGED` is **In combat** on the config screen. |
+| `mob.engagedSeconds` | `integer` | `8` | Combat linger after the last hit, `2…30` seconds. |
+| `mob.alwaysShowTarget` | `boolean` | `true` | Your lock-on or aimed target shows its bar whatever the trigger. |
+| `mob.range` | `integer` | `32` | Range in blocks, `8…64`. |
+| `mob.maxBars` | `integer` | `12` | Most bars on screen, `1…32`. |
+| `mob.requireLineOfSight` | `boolean` | `true` | Hides bars of creatures you cannot see. |
+| `mob.skipBossHudEntities` | `boolean` | `true` | A creature already shown in the boss header gets no world bar. |
+| `mob.scalePercent` | `integer` | `100` | Size of the bars, `50…200`, before distance scaling. |
+| `mob.opacityPercent` | `integer` | `100` | Overall opacity, `20…100`. |
+| `mob.showEffects` | `boolean` | `true` | Shows effect slots under each bar. |
+| `mob.maxEffects` | `integer` | `4` | Most slots per bar, `1…6`. Short bars fit fewer. |
+| `mob.excludedEntities` | `array<entity id>` | `[]` | Creatures that never get a bar, such as `minecraft:bat`. An unknown id is ignored. |
+
+Values outside a range are clamped when read.
+
+## Interactions
+
+| System | Effect on the bars |
+| --- | --- |
+| Lock-on targeting | Picks the featured boss, puts a creature's bar first and keeps it through walls. |
+| Hidden HUD | `F1` hides both bars, and so does anything that fades the HUD out, such as the loading stage. |
+| Open screens | Any screen hides the boss header. World bars stay under the chat and hide under every other screen. |
+| Other players | Every player near a creature receives its status effects and absorption, so everyone's bars agree. |
+
+## Where the data lives
+
+There is no data-pack format for health bars; the options above are the whole surface. Status effect names and icons come from the effects themselves — see [status effects](/en/wiki/status-effects/) — and targeting is covered in [combat targeting](/en/wiki/spell-targeting/).

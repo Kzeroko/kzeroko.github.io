@@ -3,7 +3,7 @@ title: "Game events and announcements"
 description: "World-scoped schedules, the ModernUI journal and localised announcement documents."
 category: systems
 order: 56
-updated: 2026-10-07
+updated: 2026-11-23
 ---
 
 IsekaiExpansion owns event definitions, descriptions and artwork. IsekaiCore supplies the schedule, synchronised current and upcoming occurrences and daily-cap calculation. Player-facing allowance rules are in [Levels and experience](/en/wiki/leveling/).
@@ -18,7 +18,7 @@ IsekaiExpansion owns event definitions, descriptions and artwork. IsekaiCore sup
 | `isekaiexpansion:gacha_riven_sky` | 7 full in-game days from first availability in each world. | 10 |
 | `isekaiexpansion:adventurers_ascent` | Days 6 and 7 of every in-game week. | 20 |
 
-Adventurer's Ascent raises both daily EXP caps by 20% while active. It changes neither the maximum player level nor the EXP awarded by an individual reward.
+Adventurer’s Ascent grants 20% more combat XP per battle and raises the daily combat and loot allowances by 20% while active.
 
 Core's public facade is `net.kzeroko.isekaicore.api.GameEventAPI`. `EventDefinition`, `EventSnapshot` and `GameEventHook` are public contract types in Core's `internal.gameevent` package; they are not separate facades. The Core contracts below were checked against local source and the rebuilt `0.4.0-build65` dependency.
 
@@ -57,7 +57,7 @@ Core stores the duration anchors in its scoreboard component:
 
 Clients and servers must use the same current event packet schema.
 
-`withDailyExpCapBonus(combatPercent, lootPercent)` accepts integers from 0 to 1000 for each category. Active event percentages add. Effective cap is `base + floor(base × totalPercent / 100)`, saturated at the integer maximum. Core's `getDailyCombatBaseCap()` and `getDailyLootBaseCap()` read stored allowances; `getDailyCombatCap()` and `getDailyLootCap()` include active events. Setters still write base allowances. Earned counters, rest resets and grant amounts remain separate. Expansion's home-rest and fate reconciliation compares base allowances, so the event cannot compound itself.
+`withDailyExpCapBonus(combatPercent, lootPercent)` accepts integers from 0 to 1000 for each category. Active event percentages add. Effective cap is `base + floor(base × totalPercent / 100)`, saturated at the integer maximum. Core applies personal modifiers through `MODIFY_DAILY_XP_CAP` before calculating calendar bonuses. Base getters and setters access the stored allowance. Expansion applies the combat reward multiplier through `MODIFY_GRANT`.
 
 ### Presentation and threads
 

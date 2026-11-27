@@ -3,7 +3,7 @@ title: "命运天平 API"
 description: "注册选项与效果、评估草稿，并提交服务器权威命运天平档案。"
 category: api
 order: 145
-updated: 2026-11-03
+updated: 2026-11-25
 ---
 
 `FateBalanceAPI` 是命运天平注册、查询和服务器验证提交的公共门面。定义属于公共端内容，供预览与验证共用；效果单独注册，由运行时统一协调。
@@ -144,9 +144,9 @@ static FateBalanceCommitResult applyProfile(
 
 `FateBalanceAPI.foodComfort(player, stack, base)`应用饮食加值；玩家为null时返回基础值。`mealRepetitionMultiplier(player)`与`sleepComfortMultiplier(player)`要求已有玩家，并查询所选效果。组件初始化后，在玩家所属游戏线程调用，双端均可读取。
 
-每日上限在每秒以及命谱变化、登录、重生事件后协调。协调器分别追踪家园战斗上限与命运天平战利品上限，使用当前等级的IsekaiCore默认值，等级至少为`1`。某上限最后一项修饰移除后，该上限单独恢复一次。两条路径都不清除已消耗经验，战利品特质不能刷新战斗额度。
+家园休息效果提高每日战斗经验额度。命运天平可修饰战利品额度与战利品、任务途径发放的经验。读取额度时按当前效果计算，已经消耗的额度会保留。 [等级成长](/zh-cn/wiki/leveling/)。
 
-经验使用`ICPlayerExpEvents.MODIFY_GRANT`；异界扩展的`XpRewardLogic`与`TypeBLevelPotion`直接调用`PLAYER_LEVELER.addExperience`并绕过该事件。同一命途内按效果注册顺序执行，不逐项隔离异常，也不保证跨命途顺序。
+经验通过 `ICPlayerExpEvents.MODIFY_GRANT` 修正。异界扩展的固定任务经验和等级药水使用 `PlayerExperienceAPI.grantFixed`，单独结算地下城的理智裂痕。同一命途内按效果注册顺序执行，不逐项隔离异常，也不保证跨命途顺序。
 
 ### 图标合成
 

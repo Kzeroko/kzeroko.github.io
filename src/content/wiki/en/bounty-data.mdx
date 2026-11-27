@@ -3,7 +3,7 @@ title: "Bounty Data"
 description: "Author weighted guild commissions using native quest objectives, rewards and board policies."
 category: data
 order: 93
-updated: 2026-10-26
+updated: 2026-11-26
 ---
 
 A bounty is a quest with `tier: bounty` and a `bounty` metadata object. Its objectives, conditions, cooldowns and rewards use the [ordinary quest format](/en/wiki/quest-data/); a board supplies unsigned notices, and a guild receptionist confirms signatures and reports.
@@ -77,6 +77,24 @@ For this tier, `client_visible` defaults to `true` and cannot be `false`. The de
 
 Taking and signing use separate world-global counters for the player and original party. The board policy supplies taking limits; the desk policy supplies signing limits. Counters persist across board replacement, dimension travel, return, withdrawal and party changes. Random restocks fill up to 2 vacancies, or replace 1 posting on a full board. A complete refresh occurs each 24000-tick (1200-second) guild day. Weighted selection avoids duplicates on the same board and prefers commissions absent from up to 64 loaded, coplanar, connected boards of the same facing and pool.
 
+### Guild spoils appraisal
+
+The receptionist reads one file per registered item from `data/<namespace>/guild_loot/<item-path>.json`. The namespace and path identify the item, so a higher-priority pack can replace a rate at the same path. For example, the bundled `data/isekaiexpansion/guild_loot/regent_escutcheon.json` contains the complete appraisal for the Regent’s Escutcheon.
+
+```json
+{
+  "money": 240,
+  "appraisal": "dialogue.isekaiexpansion.guild_loot.regent_escutcheon"
+}
+```
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `money` | `integer` | required | Base bronze per item before Eloquence and reputation. Accepts 1–2147483647. |
+| `appraisal` | `string` | required | Full, nonblank translation key for the receptionist's spoken line. Supply the line in both client languages. The counter adds the item name, stack count and quote. |
+
+The server replaces the appraisal list on startup and on `/reload`. A missing or extra field, an invalid value, malformed JSON, or an unknown item or air rejects the update and keeps the previous rates. Removing a file from the effective data pack removes that appraisal. The clerk rechecks the current rate and goods before paying.
+
 ## Full example
 
 The bundled policy at `data/isekaiexpansion/bounty_pools/guild.json` explicitly declares its defaults:
@@ -100,13 +118,13 @@ The eleven bundled commissions live under `data/isekaiexpansion/quests/bounty/`.
 
 ## Validation
 
-Missing required metadata, invalid identifiers, unknown kinds, out-of-range values, a delivery objective on a non-bounty quest or non-numeric delivery progress reject the entire quest catalogue reload. Invalid policy values reject the policy catalogue reload. Each retains its previous valid catalogue. Unknown JSON fields are ignored. Empty policy objects use defaults; duplicate file paths follow resource-pack priority, and duplicate explicit quest IDs reject the quest catalogue.
+Missing required metadata, invalid identifiers, unknown kinds, out-of-range values, a delivery objective on a non-bounty quest or non-numeric delivery progress reject the entire quest catalogue reload. Invalid policy values reject the policy catalogue reload. Each retains its previous valid catalogue. Quest and board-policy objects ignore unknown JSON fields. Empty policy objects use defaults; duplicate file paths follow resource-pack priority, and duplicate explicit quest IDs reject the quest catalogue.
 
 A syntactically valid but absent pool is not a quest-load error: it issues nothing. Bounty definitions must be visible to clients so posted notices can be read. Administrators cannot activate bounty quests through the ordinary debug picker; take a board notice and confirm it at a receptionist to create the authoritative contract.
 
 ## Reloading
 
-Both catalogues reload with server data. Boards revalidate postings within 20 ticks (1 second), retaining valid papers and their identities. Reload does not force a new draw; it may shorten the next restock delay to the new maximum. A changed board pool starts a new display. Active deadlines, signer, party and standing award remain fixed, while objectives and ordinary rewards follow the current catalogue. Removing a quest, its bounty metadata or policy, or changing its pool, closes affected contracts without payment and discards affected unsigned reservations.
+Quests and board policies reload with server data. Boards revalidate postings within 20 ticks (1 second), retaining valid papers and their identities. Reload does not force a new draw; it may shorten the next restock delay to the new maximum. A changed board pool starts a new display. Active deadlines, signer, party and standing award remain fixed, while objectives and ordinary rewards follow the current catalogue. Removing a quest, its bounty metadata or policy, or changing its pool, closes affected contracts without payment and discards affected unsigned reservations.
 
 ## Guild placement
 

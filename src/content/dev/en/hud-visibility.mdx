@@ -1,9 +1,9 @@
 ---
 title: "HUD visibility and layout"
-description: "Fade participating overlays and fit quest cards around followers and visible chat."
+description: "Fade participating overlays, fit quest cards around followers, chat and the ability wheels, and drive the wheels themselves."
 category: client
 order: 180
-updated: 2026-10-06
+updated: 2026-11-19
 ---
 
 `HudAPI` gives participating HUD overlays a shared fade and independent, expiring holds. A bounty preview renews its hold while you point at a readable notice. The preview itself stays visible.
@@ -30,6 +30,10 @@ static void focusedTick() {
 
 Stop renewing to let the hold expire. `HudAPI.release(READING)` removes only that owner's hold immediately; another owner's request still keeps the HUD faded.
 
+### Hide the HUD under a full-screen cover
+
+ModernUI HUD roots are composited after the game frame, on top of any screen, so a fade would show them through a cover for its first `220` milliseconds. `HudAPI.conceal(owner, lingerMs)` takes the same kind of hold but hides at once. Renew it every frame the cover is drawn. When the hold is released or expires, the HUD fades back in over `320` milliseconds. The loading stage uses it with the owner `isekaiexpansion:loading_stage` and a `500`-millisecond hold, renewed each frame from world loading through the warmup and its departure.
+
 ### Register a retained overlay
 
 Register a dedicated root on the ModernUI thread when attaching it. Its alpha belongs to the API; animate child views for the overlay's own transitions.
@@ -52,6 +56,7 @@ For immediate rendering, call `HudAPI.render(context, () -> drawPanel(context))`
 | --- | --- | --- |
 | `initClient()` | Client initialisation | Installs tick and disconnect handling once; the mod already calls it. |
 | `suppress(owner, lingerMs)` | Client thread | Adds or extends an owner's expiry; `owner` must be non-null. |
+| `conceal(owner, lingerMs)` | Client thread | Adds or extends a hold like `suppress`, and jumps to hidden instead of fading out. |
 | `release(owner)` | Client thread | Removes this owner's hold; a missing owner has no effect. |
 | `opacity()` | Client render thread | Returns eased opacity in `0..1` from the monotonic clock. |
 | `render(context, draw)` | Client render thread | Applies opacity only to this callback; skips it at zero opacity. |
@@ -60,7 +65,7 @@ For immediate rendering, call `HudAPI.render(context, () -> drawPanel(context))`
 
 | Timing | Value |
 | --- | --- |
-| Fade out | `220` milliseconds |
+| Fade out | `220` milliseconds; none for `conceal` |
 | Fade in | `320` milliseconds |
 | Accepted hold duration | `1..60000` milliseconds; otherwise `IllegalArgumentException` |
 | Bounty focus hold | `350` milliseconds, renewed while a world notice is readable |
@@ -75,7 +80,7 @@ The client thread owns the hold map. Immutable transition snapshots cross to the
 
 Follower plates keep their fixed position. `PlayerHudOverlay` reports the occupied stack, including the width of rendered names. The internal `HudRenderBounds` collector captures chat backgrounds and text only during the HUD's chat render call. It applies the draw matrix and GUI scale to produce physical window bounds; no chat settings file is read.
 
-`HudLayoutSnapshot` crosses to ModernUI through the existing coalesced mailbox only when geometry changes. `TrackedQuestHudLayout` measures each card at its current width and passes natural heights to `QuestHudPlacement`. Cards start below visible followers, stop above visible chat, then wrap to the right at the follower stack's starting height. A wrapped card also avoids earlier cards that extend beyond the follower column. Separate chat windows remain separate obstacles when their drawn bounds do not touch.
+`HudLayoutSnapshot` crosses to ModernUI through the existing coalesced mailbox only when geometry changes. `TrackedQuestHudLayout` measures each card at its current width and passes natural heights to `QuestHudPlacement`. Cards start below visible followers, stop above visible chat and fixed HUD elements such as the resting ability wheels, then wrap to the right at the follower stack's starting height. A wrapped card also avoids earlier cards that extend beyond the follower column. Separate chat windows remain separate obstacles when their drawn bounds do not touch.
 
 The layout keeps whole cards inside the viewport. If another card cannot fit, a journal notice uses the remaining space, replacing the last card if necessary. A fully occupied viewport can leave no space even for this notice; quests remain available in the journal. Fade and scale transitions stay within each card's allocated bounds.
 
@@ -86,6 +91,67 @@ The optional Chat Plus bridge is checked against **Chat Plus 2.8.1 for Fabric 1.
 Run `./gradlew.bat compileJava` before checking the layout in game.
 
 In a client, check follower arrival and dismissal, long names, several quest cards, chat fade, multiple moved chat windows, transparent chat backgrounds, GUI scaling and window resizing. Check both message directions in Chat Plus and its vanilla-when-unfocused mode. Verify the final on-screen appearance in game.
+
+## Ability wheels
+
+The player HUD draws two arched ability wheels as their own ModernUI views beside the vitals canvas: readied skills hang from the right edge, spells and archery from the left. Their classes are internal client code in `client.ability` and `client.render.hudoverlay.player`; there is no public facade. Player controls are on [Start here](/en/wiki/getting-started/).
+
+`SkillLoadoutClient` and `SpellSelectionClient` own selection. Each wheel has one `AbilityWheelSteering`. `MouseMixin` offers look input to `AbilityWheelInput` before combat lock-on. While a wheel is open and `abilityWheels.mouseSteering` is `true`, the default, the camera turn is consumed. Travel is multiplied by `abilityWheels.steeringSensitivity` and inverted look is undone. A primary press keeps the entry in focus and a secondary press returns to the entry readied when browsing began. Both presses are consumed, and the wheel stays closed until its key is released.
+
+`AbilityWheelOptions` is the client-local `ability_wheels` section of `IsekaiConfig`; none of it is synchronised.
+
+| Key | Type | Default | Effect |
+| --- | --- | --- | --- |
+| `abilityWheels.layout` | `DIAL` or `ASTROLABE` | `ASTROLABE` | How a held wheel opens; read when browsing begins. |
+| `abilityWheels.mouseSteering` | boolean | `true` | Look input steers an open wheel and the camera holds still. |
+| `abilityWheels.steeringSensitivity` | integer, `25`–`300` | `100` | Percent of look travel the wheel receives. |
+| `abilityWheels.skill.scale` | integer, `10`–`100` | `55` | Percent of a wheel unit per GUI pixel for the right wheel. |
+| `abilityWheels.skill.offsetX` | integer | `-1` | GUI pixels from the middle of the right edge. |
+| `abilityWheels.skill.offsetY` | integer | `0` | GUI pixels from the middle of the right edge. |
+| `abilityWheels.spell.scale` | integer, `10`–`100` | `55` | The same for the left wheel. |
+| `abilityWheels.spell.offsetX` | integer | `1` | GUI pixels from the middle of the left edge. |
+| `abilityWheels.spell.offsetY` | integer | `0` | GUI pixels from the middle of the left edge. |
+
+A dial builds a lean from vertical travel; once it crosses a detent, the dial clicks into the next entry and keeps the remainder.
+
+| Dial steering | Value |
+| --- | --- |
+| Look travel per entry | `30` units after sensitivity |
+| Lean that crosses a detent | `0.6` of an entry; the remainder carries over |
+| Give at a list's end | `0.3` of an entry |
+| Lean settling | Starts `70` milliseconds after the last travel |
+| Ring | `5` entries or more; shorter lists stop at their ends |
+
+An astrolabe lays every entry out at once in `AbilityAstrolabe`. Rings fill from the hub outward, each taking a share of the entries in proportion to its capacity, so the same arrangement always lands in the same places. Travel in any direction moves a pointer from the hub; the nearest entry is chosen, and the current one is kept until another is nearer by the hysteresis. When even 3 rings cannot hold every entry, all of them shrink together, down to a floor.
+
+| Astrolabe | Value |
+| --- | --- |
+| Hub | `4` wheel units in from the screen edge |
+| Ring radii | `96`, `146` and `196` wheel units; at most `3` rings |
+| Arc each ring may fill | `1.22` radians either side of the middle |
+| Spacing along a ring | `46` wheel units at full size |
+| Shrink floor | `0.6` of full size |
+| Pointer travel | `0.8` wheel units per unit of look travel after sensitivity |
+| Hysteresis | `5` wheel units |
+| Dead zone round the hub | `0.45` of the first ring's radius |
+
+The steering publishes one immutable `AbilityWheelSignal` per change on the client thread, including the layout chosen at the start of browsing and the pointer. Its envelopes are pure functions of `System.nanoTime()`, so `AbilityWheelView` on the ModernUI thread and `AbilityWheelLight` on the render thread evaluate the same values at their own frame rates. HUD snapshots carry only entries, the readied index, cooldowns and layout.
+
+| Envelope | Duration |
+| --- | --- |
+| Open | `260` milliseconds |
+| Close | `230` milliseconds |
+| Detent ripple | `260` milliseconds |
+| Seal | `560` milliseconds |
+| Cancel | `320` milliseconds |
+
+`AbilityWheelLight` draws from `HudRenderCallback` through `ScreenShaderQuad`, beneath the ModernUI layer and at `HudAPI.opacity()`. The arch and dial use the `isekaiexpansion:ability_wheel` core shader. An astrolabe uses `isekaiexpansion:ability_astrolabe` and the arch's light fades out as it opens. Both import `isekaiexpansion:ability_light.glsl`. The view publishes where each wheel hangs and where its focus entry is drawn; the light recomputes the rest from the signal at render time.
+
+`AbilityWheelGeometry` measures in wheel units and multiplies them by the wheel's `scale`. That scale shrinks only when the open wheel, the astrolabe's rings for the current entry count, and on the right the equipment slot below it would not fit the GUI height less 6 GUI pixels at each end. `PlayerHudModernOverlay.reportLayoutObstacles` reserves both resting wheels and the equipment slot in `HudLayoutSnapshot.obstacles` every HUD frame. Quest columns stop above them as they stop above chat. While a wheel is open the equipment slot fades out, and the open wheel and its name plaque can pass over flowing panels until the key is released.
+
+### Verifying the wheels
+
+Run `./gradlew.bat compileJava`. In a client, browse wheels of 1, 4, 5, 12 and 24 entries in both layouts, push past a dial's end, flick across a ring's seam and point at an astrolabe's far ring. End browsing by release, seal and cancel. Turn `abilityWheels.mouseSteering` off, change the sensitivity, open a screen mid-hold, hide the HUD and track several quests with spells readied. Repeat at several GUI scales and window sizes, including 1280×720 and 3840×2160.
 
 ## Modal screen closure
 

@@ -3,7 +3,7 @@ title: "持久化状态存储"
 description: "版本化存档路径、世界作用域、键验证与共享持久化工具。"
 category: systems
 order: 130
-updated: 2026-10-25
+updated: 2026-11-25
 ---
 
 项目的大多数世界存档记录通过内部工具 `IsekaiPersistData` 保存到 `data/isekaiexpansion/` 下的版本化文件。作用域由所选持久化状态管理器决定；文件名带版本号并不意味着旧数据会自动迁移。
@@ -23,7 +23,7 @@ updated: 2026-10-25
 | 作用域 | 相对文件路径 | 所属系统 |
 | --- | --- | --- |
 | 服务器 | `isekaiexpansion/blacksmith/commissions_v1.dat` | 铁匠委托 |
-| 服务器 | `isekaiexpansion/dungeon/runtime_v2.dat` | 地牢会话、入口分配与参与者进度 |
+| 服务器 | `isekaiexpansion/dungeon/runtime_v10.dat` | 地牢会话、入口分配与参与者进度 |
 | 服务器 | `isekaiexpansion/faction/reputation_v1.dat` | 玩家声望 |
 | 服务器 | `isekaiexpansion/faction/relations_v1.dat` | 阵营关系覆盖 |
 | 服务器 | `isekaiexpansion/humanoid/paint_v1.dat` | 共享人形绘制数据 |
@@ -34,7 +34,7 @@ updated: 2026-10-25
 | 服务器 | `isekaiexpansion/quest/shards/state_00_v2.dat` 至 `state_3f_v2.dat` | 64 个任务档案分片 |
 | 服务器 | `isekaiexpansion/scene/trigger_memory_v3.dat` | 持久化演出触发重播记忆 |
 | 服务器 | `isekaiexpansion/taming/companions_v1.dat` | 全服驯养名额与离线主人待收取的死亡通知 |
-| 所选世界 | `isekaiexpansion/city/cities_v1.dat` | 城市及子结构 |
+| 所选世界 | `isekaiexpansion/settlement/settlements_v1.dat` | 城市及子结构 |
 | 所选世界 | `isekaiexpansion/structure/limited_structures_v1.dat` | 结构生成限制 |
 | 所选世界 | `isekaiexpansion/structure/spaces_v2.dat` | 住房空间与成员 |
 
@@ -44,7 +44,7 @@ updated: 2026-10-25
 
 通过 `api.taming.TamedCompanionsAPI` 的 `limit(player)` 和 `occupied(player)` 查询上限与已用名额，也可预留或释放所有权记录。所有权变更须在服务器线程执行；`reserve(entity, owner)` 返回拒绝时，调用方必须取消所有权赋值。该接口支持 `TameableEntity` 与 `AbstractHorseEntity` 及其子类。
 
-`internal.taming.TamedCompanionLedger` 通过主世界的共享存储记录保存数据，维护实体 UUID → 主人 UUID 与主人 UUID → 已占用实体两个索引。`TamedCompanionsComponent` 只向所属玩家同步计数，不负责判定剩余名额。服务器线程在所有权改变前检查并预留名额；重复设置同一所有权不会多占名额。
+`internal.taming.TamedCompanionLedger` 通过主世界的共享存储记录保存数据，维护实体 UUID → 主人 UUID 与主人 UUID → 已占用实体两个索引。`RetinueComponent` 只向所属玩家同步计数，不负责判定剩余名额。服务器线程在所有权改变前检查并预留名额；重复设置同一所有权不会多占名额。
 
 死亡会移除存活名额，并将带名字的通知加入待处理记录。主人在线时立即刷新组件并发送通知；主人离线时，队列随存档保留。登录后从账本刷新组件、发送通知，再清除该主人的死亡记录。存活实体的区块卸载或跨维度移动不会释放名额；显式丢弃实体或解除所有权才会释放。从存档加载的死亡实体不会重新占用存活名额。
 
@@ -57,7 +57,7 @@ updated: 2026-10-25
 | `Graves[].Entity` | `array<integer>` | required | 以 4 个整数编码的死亡实体 UUID。 |
 | `Graves[].Owner` | `array<integer>` | required | 以 4 个整数编码的接收者 UUID。 |
 | `Graves[].Name` | `string` | empty text | JSON 序列化的 Minecraft 文本。解码为 null 时使用空文本；不迁移格式错误的文本。 |
-| `Occupied` | `integer` | `0` | 玩家组件计数，读取时最低为 0，登录时按全服账本刷新。 |
+| `TAMED` | `integer` | `0` | 玩家组件计数，读取时最低为 0，登录时按全服账本刷新。 |
 
 ### 世界树例外
 

@@ -3,14 +3,14 @@ title: "装备词缀数据"
 description: "原生宝石词缀定义、抽取配置与装备消耗品动作。"
 category: data
 order: 185
-updated: 2026-11-01
+updated: 2026-11-27
 ---
 
 装备词缀属于原生宝石数据：每件符合条件的装备物品堆持有一个固有词缀，与镶孔独立。内置目录包含 324 个定义、668 条属性或物品效果。
 
 ## 文件放在哪里
 
-定义位于 `data/<namespace>/gem_affixes/<path>.json`，抽取来源位于 `data/<namespace>/gem_affix_profiles/<path>.json`。文件路径决定 ID；高优先级同 ID 资源整体替换定义。内置来源为 `isekaiexpansion:imprint`、`isekaiexpansion:blacksmith` 和 `isekaiexpansion:merchant`。
+定义位于 `data/<namespace>/gem_affixes/<path>.json`，抽取来源位于 `data/<namespace>/gem_affix_profiles/<path>.json`。文件路径决定 ID；高优先级同 ID 资源整体替换定义。内置来源为 `isekaiexpansion:imprint`、`isekaiexpansion:forge`、`isekaiexpansion:blacksmith` 和 `isekaiexpansion:merchant`。
 
 ## 最小示例
 
@@ -59,7 +59,7 @@ updated: 2026-11-01
 
 ### 抽取配置
 
-铭印和商人来源使用下列分布。铁匠来源使用史诗 765、传说 135、独特 100，较低稀有度为 0。
+铭印和商人来源使用下列分布。锻造来源使用普通 50、优良 32、稀有 18，较高稀有度为 0；普通原创锻造者完成锻造时抽取该来源。铁匠来源使用史诗 765、传说 135、独特 100，较低稀有度为 0；拥有精工巧铸的锻造者以它取代锻造来源。
 
 ```json
 {
@@ -84,7 +84,7 @@ updated: 2026-11-01
 | `affixes` | `array<identifier>` | [] | 可选词缀 ID 白名单，必须存在；空列表接受全部匹配定义。 |
 | `levels_per_rank` | `number` | 20; finite > 0 | 装备熟练等级缩放分母。 |
 | `suppression` | `number` | 0.15; 0 < value ≤ 1 | 对低于熟练等级基准的稀有度进行连续权重抑制。 |
-| `quality_influence` | `number` | 0，范围 0–8 | 工艺品质对稀有度的影响强度。内置铁匠为 5，铭印为 2.5，商人为 0。 |
+| `quality_influence` | `number` | 0，范围 0–8 | 工艺品质对稀有度的影响强度。内置铁匠为 5，锻造为 4，铭印为 2.5，商人为 0。 |
 
 稀有度序号 r 为 0–5，熟练等级为 m，floor = min(5, max(0, m − 1) / levels_per_rank)。基础权重先乘以 suppression 的 max(0, floor − r) 次方，再乘以 `2^((quality - 0.8) * quality_influence * r)`。没有工艺标记的装备取 0.8，较高品质偏向较稀有的候选档次，较低品质偏向较普通的档次。零权重始终为零。选定档次后，再按定义自身权重抽取一个匹配词缀。
 

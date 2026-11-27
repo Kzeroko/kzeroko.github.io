@@ -3,7 +3,7 @@ title: "World Gates"
 description: "Authored portal anchors, persistent pairs and bounded destination discovery."
 category: systems
 order: 96
-updated: 2026-10-28
+updated: 2026-11-25
 ---
 
 `WorldGateAPI` is the server facade for permanent travel gates. Each invisible anchor owns its appearance and reconstructs one portal entity; the world's saved state owns reciprocal links. The shared portal renderer keeps its existing material layers while using a fixed world plane.
@@ -18,7 +18,7 @@ The six forms have separate architectural compositions: a weathered gatehouse, s
 
 The standalone ruins use jigsaw `size: 1`; the surface codec accepts `1–30` and rejects `0`, which would produce an empty start in Minecraft 1.20.1. Placement uses `spacing: 144` and `separation: 127` chunks: nominally 2304 blocks, with at least 2048 blocks between start centres and over 2000 blocks between the current rotated anchors. All 16 retries stay inside the same bounded region. Empty regions caused by terrain or exclusions increase the gap.
 
-ReTerraForged terrain cells provide natural height and terrain classification. KTM2 reserves a 24-block level core with a 16–64-block blending apron, at least 2 blocks above water, and rejects core relief over 24 blocks. The shared reservation path keeps the site clear of sculpted landforms and other structures. Elevated and underground districts suppress earthworks only inside their footprint; ordinary ground outside it can carry a gate or Guild foundation. Generation, vanilla locate and the mod search reuse the same relocated start.
+FreeTerraForged terrain cells provide natural height and terrain classification. KTM2 reserves a 24-block level core with a 16–64-block blending apron, at least 2 blocks above water, and rejects core relief over 24 blocks. The shared reservation path keeps the site clear of sculpted landforms and other structures. Elevated and underground districts suppress earthworks only inside their footprint; ordinary ground outside it can carry a gate or Guild foundation. Generation, vanilla locate and the mod search reuse the same relocated start.
 
 ## Runtime model
 
@@ -38,7 +38,9 @@ The first use prefers an existing partner, then a registered unpaired gate, then
 
 Leaving the aperture, disconnecting, dying or changing dimension cancels destination work. Travel checks both approaches for supported, dry, unobstructed standing room. Blocked arrivals fail without changing terrain. Riding players cannot charge; the portal cooldown prevents immediate return travel. Contact also updates the player's World Gate attunement used by global portal magic.
 
-`WorldGateAPI.findOneWayDestination(world, source)` returns a server-thread `WorldGateDestination` lease for arrivals that do not create a pair. Tick it until `done()`, read `destination()`, validate `findArrival` for each traveller and call `rejectDestination()` to continue past an obstructed gate. Close the lease on cancellation or after the last arrival. The opening uses registered empty-channel anchors, including paired anchors, then natural ruins within 8192 blocks; it permits 2 chunk requests and 1 region decision per tick and expires after 2400 ticks (120 seconds). Existing pairs and named channels are not reassigned.
+The first ruin aligns the rotated template’s single World Gate block to the saved chunk centre. This keeps the configured distance to the town exact for all six designs.
+
+`WorldGateAPI.findOpeningDestination(world, source)` tickets the saved opening ruin for Selene. `findOneWayDestination` searches registered empty-channel anchors followed by ordinary nearby ruins. Both use a `WorldGateDestination` lease. Tick it, check the landing with `findArrival` and close it when the arrival completes or is cancelled. Neither operation changes the gate's partner.
 
 ## Contracts
 
@@ -61,13 +63,13 @@ The editor sends validated settings to the server. It requires a nearby creative
 
 Place the same anchor inside a future landmark and configure its appearance in the developer editor. Keep enough floor space on both sides. For native Jigsaw placement, include the `isekaiexpansion:atelier_editor_nbt` processor: the block state carries cardinal rotation and the processor negates the local yaw offset when mirrored. Atelier bundle placement uses that adapter too. There are no pedestal aliases or palette-version compatibility readers.
 
-Natural ruins use the guild's shared terrain blending and reservation path, with explicit exclusions for villages, guilds, the respawn landmark, strongholds and camps. Add future structure relationships to the shared placement data rather than introducing an independent overlap detector. IsekaiTweaks registers `world_portal_ruins` as a major Atlas interest in the ruins category.
+Natural ruins use the guild's shared terrain blending and reservation path, with explicit exclusions for villages, guilds, the respawn landmark, strongholds and camps. Add future structure relationships to the shared placement data rather than introducing an independent overlap detector. IsekaiExpansion registers `world_portal_ruins` as a major Atlas interest in the ruins category.
 
-Atlas integration requires two resources in IsekaiTweaks: the server registration at `data/isekaitweaks/atlas/interest_types/world_portal_ruins.json` and a client style for `isekaiexpansion:world_portal_ruins` in `assets/isekaitweaks/atlas/styles/isekaitweaks.json`, using the `ruins` icon. The category does not supply a style automatically. A missing client style suppresses both the map pin and discovery toast, even when the server has recorded the structure.
+Atlas integration requires two resources in IsekaiExpansion: the server registration at `data/isekaiexpansion/atlas/interest_types/world_portal_ruins.json` and a client style for `isekaiexpansion:world_portal_ruins` in `assets/isekaiexpansion/atlas/styles/isekaiexpansion.json`, using the `ruins` icon. The category does not supply a style automatically. A missing client style suppresses both the map pin and discovery toast, even when the server has recorded the structure.
 
 ## Verifying
 
-For Atlas, install the rebuilt IsekaiTweaks jar on the client and server, then approach a naturally generated ruin in survival or creative mode and check its discovery toast and map pin. Spectators do not trigger discovery. Verify that the jar contains both resources above; updating IsekaiExpansion alone does not update Atlas registration or styling.
+With Expansion installed on both sides, approach a naturally generated ruin in survival or creative mode. Verify that the discovery toast and pin appear and that the jar contains both resources above. Spectators do not trigger discovery.
 
 In the Atelier checkout, run `python -m unittest discover -s tests -p test_world_gates.py` for typed editor payloads and exported ruin geometry.
 

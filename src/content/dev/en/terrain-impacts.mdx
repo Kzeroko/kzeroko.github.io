@@ -3,7 +3,7 @@ title: "Terrain impacts"
 description: "Ground fractures, lifted plates, tumbling fragments and radius-scaled spell shake."
 category: client
 order: 58
-updated: 2026-11-08
+updated: 2026-11-27
 ---
 
 `TerrainImpactAPI` supplies server-authored terrain contacts and client-rendered ground destruction effects. A major impact combines tilted surface plates, crack strips and airborne fragments; permanent block removal is separately controlled by the server.
@@ -27,7 +27,7 @@ The shared rigid-body solver lives in `internal.physics.block`. Geomancy uses th
 
 ## Runtime model
 
-`internal.terrainimpact.TerrainImpact` samples only loaded columns. It searches exposed contacts within the damage shape, bounded to 3 blocks above and 16 blocks below the origin. Fluids, excluded materials, block entities, unbreakable blocks and non-model blocks stop that column. Sampling finishes before optional block removal, so one impact never excavates successive layers.
+`internal.terrainimpact.TerrainImpact` samples only loaded columns. It searches exposed contacts within the damage shape, bounded to 3 blocks above and 16 blocks below the origin. Every full collision cube drawn as a block model is a contact, so blocks from other mods break like vanilla terrain; the materials tag adds partial shapes such as slabs and stairs. Fluids, excluded materials, unbreakable blocks, non-model blocks and other partial shapes stop that column. Sampling finishes before optional block removal, so one impact never excavates successive layers.
 
 The `isekaiexpansion:terrain_impact` packet carries the dimension, origin, radius, deterministic seed, visual profile and material contacts. Clients resolve each block model's face sprite and tint index. They simulate and render the pieces locally after entities, skip Iris shadow passes and clear state on disconnect, world replacement and resource reload. Particle quality reduces admission.
 
@@ -71,7 +71,7 @@ The three block tags live in `data/isekaiexpansion/tags/blocks/`:
 
 | Tag | Role |
 | --- | --- |
-| `isekaiexpansion:terrain_impact_materials` | Materials eligible for visual sampling. |
+| `isekaiexpansion:terrain_impact_materials` | Partial shapes, such as slabs and stairs, that are also eligible for visual sampling. Full cubes need no tag. |
 | `isekaiexpansion:terrain_impact_excluded` | Materials rejected even when included above. |
 | `isekaiexpansion:terrain_impact_breakable` | Additional restriction for permanent removal; bundled values cover natural terrain. |
 

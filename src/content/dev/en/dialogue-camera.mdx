@@ -3,14 +3,14 @@ title: "Dialogue camera and terrain fading"
 description: "Session-owned shoulder framing, actor facing, movement claims and nearby-terrain shader coverage."
 category: client
 order: 75
-updated: 2026-10-28
+updated: 2026-11-27
 ---
 
-Dialogue camera follows a player and speaker with a shoulder shot, searching up to 32 candidate positions when it reevaluates the view. Session and entity identity checks keep the camera tied to the current conversation, while a separate terrain shader patch fades geometry close to scripted cameras, except casting warmup.
+The dialogue camera frames the player and speaker from the shoulder and evaluates up to 32 camera positions. The lens stays on the player’s side of terrain during the shot and its blend. Supported terrain shaders shade nearby surfaces while preserving their depth.
 
 ## What it does
 
-The implementation lives under `client.camera.compat` and `client.camera.fade`; these are internal integration types, not public API facades. The Blabber bridge starts `isekaiexpansion:dialogue_humanoid` for ordinary and parent conversations and forwards close events with the current session ID. Parent starts also claim the dialogue entity. This checkout pins third-party Blabber to `0.5.1-build43`; the hooks described here are the mod's own bridge.
+The implementation lives under `client.camera.compat` and `client.camera.fade`; these are internal integration types, not public API facades. The Blabber bridge starts `isekaiexpansion:dialogue_humanoid` for ordinary and parent conversations and forwards close events with the current session ID. Parent starts also claim the dialogue entity. This checkout pins third-party Blabber to `0.5.1-build44`; the hooks described here are the mod's own bridge.
 
 The camera uses the loaded animation as an offset from a following dialogue anchor, with `YawAlign.NONE` and dialogue playback options. It holds the final animation pose, blends in over 5 ticks (0.25 seconds), keeps the HUD and dialogue input available, and restores the saved perspective when its owned camera stops. The bundled animation is a neutral pose; the rig supplies the shot composition and FOV.
 
@@ -27,7 +27,7 @@ The camera uses the loaded animation as an offset from a following dialogue anch
 
 Tracking receives up to 40 attempts after the preceding cinematic releases control; waiting for that cinematic does not consume tracking or missing-screen allowances. A pending dialogue request waits through the handover, while an already running dialogue yields to a new cinematic. After release, the actual handled screen must display the player’s current Blabber handler before the rig starts. A handler left behind without a screen cannot claim movement or mouse look, and cannot turn the player. Before a matching screen has been observed, more than 10 missing-screen ticks clear the request; after one was observed, more than 2 do so.
 
-Incoming Blabber screens are intercepted at the start of `MinecraftClient.setScreen` while the full scene requires input locking. `DialogueScreens` retains the unopened screen, before removal or ModernUI screen-change callbacks can discard its dialogue state. At end tick, after scene and input-lock release, it opens that exact screen only if world, player and handler identities still match and the screen slot is vacant. Server closure, death, respawn, world replacement, another screen, a new scene or disconnect discard pending presentation. A newer incoming dialogue replaces the pending one. This changes no server dialogue progress.
+At the start of `MinecraftClient.setScreen`, `DialogueScreens` holds an incoming Blabber menu while a cinematic locks input or the Fate editor occupies the screen. This lets Fate finish its confirmation animation before Selene speaks. At the end of the client tick, the original menu can open when the screen is vacant, the scene and input lock have ended, and the world, player and handler still match. Server closure, death, respawn, world replacement, another screen, a new scene or disconnect discard the pending presentation. A newer incoming dialogue replaces the pending one.
 
 A new request with the same animation and actor UUIDs can reuse an already owned, valid rig; it updates the session token and cancels pending stop. This avoids restarting the shot when moving between conversation screens. Otherwise the old dialogue state is cleared before a new request is installed.
 
@@ -63,6 +63,7 @@ Lower score wins. The current candidate is retained unless an alternative improv
 | Player eye behind camera | +40 |
 | Player head top above screen Y 0.04 | Excess ×30 |
 | Camera collision box obstructed | +100 |
+| Ray from the player's eyes to the candidate camera obstructed | +100 |
 | Speaker eye ray obstructed | +25 |
 | Camera within squared distance 0.64 of either eye | +20 |
 | Player bounding box expanded by 0.1 intersects the speaker sightline | +35 |
@@ -70,7 +71,7 @@ Lower score wins. The current candidate is retained unless an alternative improv
 
 Collision uses a box-space test; visibility uses visual block shapes with fluids ignored. Penalties are finite, so a fully blocked room can still produce a blocked winning shot. This is a bounded best-candidate search, not a visibility guarantee or a pathfinder.
 
-Position and screen-X approach their targets with weight 0.35. A position jump whose squared distance exceeds 36 snaps both interpolation endpoints. If the smoothed position is obstructed, the rig uses the desired position; it does not sweep the path between them. Focus uses interpolated speaker eyes, and composition keeps zero roll.
+Position and screen-X approach their targets with weight 0.35. A position jump whose squared distance exceeds 36 snaps both interpolation endpoints. If the smoothed position is obstructed, the rig uses the desired position. Each rendered frame clips the interpolated lens from the player's eyes against terrain. The camera director applies the same check after blending. Focus follows the speaker's interpolated eyes and roll stays at zero.
 
 Narrow-window FOV is computed from the half-angle tangent: multiply by `max(1, (16 / 9) / max(0.5, aspect))`, convert back to degrees and cap at 90. The window's framebuffer aspect drives this calculation without changing the user's gameplay FOV option.
 
@@ -94,7 +95,7 @@ Facing requires distinct, living, present actors in the same world; the actor mu
 
 ### Nearby terrain fading
 
-The camera director advances `CameraBlockFade` once per frame, before the world renders, using whether any camera source directed that frame with a weight above zero. That covers dialogue, camera-API and full cinematic poses as well as editor viewports, scene previews and shot reels; a scripted pose whose blend weight is still zero does not enable fading, and neither does a pending request with no pose. Casting warmup (`WARMUP`) never enables this terrain fade.
+The world renderer advances `CameraBlockFade` once per frame, before the world renders, when shoulder terrain fade is active or a camera source directs that frame with positive weight. That covers dialogue, camera-API and full cinematic poses as well as editor viewports, scene previews and shot reels; a scripted pose whose blend weight is still zero does not enable fading, and neither does a pending request with no pose. Casting warmup (`WARMUP`) never enables this terrain fade.
 
 | Envelope value | Behaviour |
 | --- | --- |
@@ -107,7 +108,7 @@ The camera director advances `CameraBlockFade` once per frame, before the world 
 
 The exponential envelope approaches strength 1 while a scripted pose exists and 0 otherwise. World changes reset it, and disconnect resets its stored world/time/strength. This changes rendering only; it does not edit blocks, collision or chunk meshes.
 
-The injected fragment function reconstructs view-space position from fragment coordinates, viewport and inverse projection. Coverage is `smoothstep(near, far, distance)`; opacity interpolates from 1 to coverage using the envelope strength. A stable screen-space noise threshold discards fragments according to opacity. At full strength, geometry inside the near distance disappears, geometry past the far distance remains and the intermediate band is dithered. This is not alpha blending.
+The shader reconstructs view-space distance from the fragment position, viewport and inverse projection. Within 1.8 blocks a stable screen-space pattern darkens surface RGB by up to 38%. The original fragment continues to supply alpha and depth, so an opaque wall still hides the room behind it.
 
 ### Renderer routes and limits
 
@@ -119,7 +120,7 @@ The injected fragment function reconstructs view-space position from fragment co
 
 Sodium and Iris mixins are gated on their respective mod IDs. These are the hooks implemented in this checkout, not a guarantee that every external renderer or shaderpack accepts the resulting program.
 
-The patch masks comments before finding the first `void main()` or `void main(void)`, inserts declarations before it and calls the discard function at the start. It leaves the source unchanged when the marker `iseCameraFadeStrength` already occurs anywhere, when no matching main exists or when uncommented source contains `early_fragment_tests`. The marker check includes comments; even a comment containing it prevents injection.
+After masking comments, the patch identifies a single named `vec4 fragColor` output. A wrapper runs the original fragment program and multiplies only its RGB output. Programs with multiple render targets, an unknown output or an existing patch use their native rendering.
 
 Uniform locations belong to each linked program wrapper. Upload does nothing when the strength uniform is absent; at zero weight it uploads only strength. Active upload reads the current projection and GL viewport. Terrain routes do not cover arbitrary entity, block-entity, particle or custom shader programs, and the patch does not modify Iris shadow sources. Material hidden in the main view can therefore still cast a shadow.
 
@@ -153,7 +154,7 @@ The rig constructs its own default settings, so changing framing currently means
 - Test a short and tall speaker, near-coincident actors, narrow and wide windows, walls, corners and a fully blocked room. Check both shoulder choices and the FOV cap.
 - Start while moving or falling, close the dialogue, enter combat and start a full cinematic. Confirm horizontal hold, vertical motion and rotation ownership.
 - Replace the dialogue camera with another camera, then deliver the old close event. Confirm only the dialogue movement claim is released.
-- Check fade entry/exit, dimension changes and resource reload on vanilla, Sodium and Iris separately. Include shadowed terrain and a shader containing `early_fragment_tests`; unchanged output is expected for the skipped patch.
+- Check a solid wall with contrasting blocks behind it during entry, exit and a shoulder change. Repeat with vanilla, Sodium and Iris, including a shader pack with multiple render targets.
 - These checks describe expected source behaviour. They do not certify visual output or compatibility with an untested shaderpack.
 
 ## Related

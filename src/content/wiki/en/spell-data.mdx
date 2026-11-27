@@ -3,7 +3,7 @@ title: "Spell data"
 description: "Current spell stages, projectiles, visuals, binding pools, item assignments and astral-energy maps."
 category: data
 order: 40
-updated: 2026-10-20
+updated: 2026-11-26
 ---
 
 Spell Engine owns spell definitions, binding pools and item assignments; IsekaiExpansion adds a separate astral-energy map. This page is checked against Spell Engine 1.10.10+1.20.1 and covers the active-spell, projectile, visual and item formats used by this integration.
@@ -18,6 +18,10 @@ Spell Engine owns spell definitions, binding pools and item assignments; IsekaiE
 | Astral energy | `data/<namespace>/spell_energy/<path>.json` | Each file maps spell-ID strings to costs. |
 
 Same-path spell/assignment resources are selected by data-pack priority, not merged field by field. Energy files merge by iteration order without an explicit sort; avoid defining a spell's energy in multiple files. The bundled spell reference directories are examples outside the live `spell/` path and do not register their nested examples as playable spells.
+
+### Assigning a spell tradition
+
+Put each learnable spell in one spell registry tag under `data/isekaiexpansion/tags/spell/tradition/`. Choose `divine.json` for Priest and Cleric, `arcane.json` for Magic Caster, or `common.json` for every class. Each file uses the binding pool's `values` list and `replace` flag. Add the spell ID to `all_spells` separately if it should be in the learning pool. A spell's school continues to govern its affinity and power.
 
 ## Minimal example
 

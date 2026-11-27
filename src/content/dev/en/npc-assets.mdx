@@ -66,15 +66,15 @@ Player-part deltas map to Gecko as position `(x, -y, z)` and rotation `(-pitch, 
 5. Add an entity animation file only for clips you want to override or add. Keep their names identical to the requested keys; all omitted base clips fall back individually.
 6. Reload data packs for part definitions and client resources for meshes/textures/animations. A preset change is code and needs a rebuild. Confirm the loaded NPC's displayed parts, active outfit and attributes in-game.
 
-### Citizens
+### Citizens and adventurers
 
-`CitizenNpcEntity` calls `HumanoidProfileGenerator` with entity UUID, resolved gender, identity origin and identity generation tags. This override generates the initial profile even if the preset declares a character; it does not adopt an authored profile through the base implementation. Citizens declare no preset, so they wear the fallback `default` outfit. `setCitizenIdentity` regenerates the profile on the server. Generated gender uses the entity UUID, independently of displayed names. [Naming API](/en/dev/naming/) assigns unnamed non-unique NPCs from the resulting race, gender and citizen culture when the entity loads; configure citizen identity before spawning it.
+A server pack supplies complete fitted outfits under `town_npcs/look_sets`. A set fixes the body, face parts, hair and garments. At reload the compiler expands clothing chains and checks occupied slots, companion requirements, gender and origin. Each set must cover the body, eyes, eyebrows, upper and lower outfit, and shoes.
 
-Generation tags include town, culture, profession and origin path when present. Gender is not a tag. The generator selects BODY, EYES, EYEBROWS, HAIR, UNDERWEAR_TOP, UNDERWEAR_BOTTOM, OUTFIT_TOP, OUTFIT_BOTTOM and SHOES. It filters by gender lock and origin, keeps freely available candidates (`player` audience and `always` rule) whose catalogue `gender` is the citizen's or unisex, and prefers those sharing any requested tag. Parts reserved for NPCs are never rolled. If no such candidate exists, a mandatory slot takes the catalogue's default for that slot; optional slots remain empty. Tag matching is preference, not a requirement; the `gender` match is a requirement. A chained part picked for one slot also fills the slots of its other members, and the generator skips a slot that is already filled.
+A role selects a weighted `town_npcs/look_pools` pool. Commoners and adventurers have separate families. Each pool includes a universally eligible set for each gender. The individual's UUID seeds one draw among eligible sets, followed by age, build, eye spacing and the selected set's palette. The palette supplies named skin swatches with optional origin overrides such as `isekaiorigins:slime`, linked hair, eyebrow and eye shades, and coordinated clothing colours.
 
-The random seed uses UUID, gender and origin. The candidate catalogue and tags also influence the result, so the same UUID does not guarantee the same appearance after catalogue edits. There is no separate citizen variant catalogue to author.
+The server saves the resolved humanoid profile. At load, the part catalogue applies origin traits and the naming service resolves unnamed eligible NPCs from origin, gender and culture. Town membership supplies a durable individual token and the role's culture. [Naming API](/en/dev/naming/)
 
-The generator does not roll trait slots. The NPC fills them from its origin when it takes the profile on, the same way a player's origin grants them; see [humanoid architecture](/en/dev/humanoid/). The skin tone comes from 8 human tones, or from 6 slime tones when the origin is `isekaiorigins:slime`, whose translucent body is tinted by that skin.
+The guild receptionist reads `town_npcs/service_looks/guild_receptionist`. Her service sampler preserves the ordered hairstyles, eye choices, uniform palettes and cap eligibility.
 
 ## Declaring it
 
@@ -225,7 +225,7 @@ In game, check height bounds, render/hitbox agreement, pose dimensions and saved
 - Switch between outfits that add, clear and replace slots, then restore the base look.
 - Check player-specific unlocks and a second NPC sharing the same preset.
 - Switch outfits with grants and inspect actual attributes as well as the outfit menu.
-- Verify generated citizens with different identities and catalogue tags; do not infer strict tag filtering.
+- Spawn both genders in each family and check the whole garment chain, footwear and coordinated colours.
 - Generate citizens of a race with traits and of the slime race; confirm the traits appear and the slime uses a slime skin tone.
 - Observe base and layered geometry from another client, including held stacks, masks and missing-resource cases.
 

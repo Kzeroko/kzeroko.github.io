@@ -3,7 +3,7 @@ title: "Cinematic scene runtime"
 description: "Scene ownership, trigger history, actor authority, late viewers and client cleanup."
 category: systems
 order: 71
-updated: 2026-10-26
+updated: 2026-11-22
 ---
 
 A cinematic scene has one server timeline and a local playback for each viewer. The server owns actor bindings, world events and audience-owned sessions; clients own camera sampling, player steering and presentation, so a correct integration must release both sides.
@@ -41,7 +41,7 @@ A preparation start holds both clocks at zero. A retained ModernUI view fades th
 | Extent from scene pivot | 16384 blocks horizontally, within the world border |
 | Loading and sending | 8 chunk requests per tick; 8 chunk packets per viewer per tick |
 | Preparation deadline | 2400 ticks (120 seconds) |
-| Client settling | At least 8 rendered frames and 500 ms without queued chunk work or reported renderer work |
+| Client settling | Once all camera chunks have arrived and the curtain is opaque, wait at least 8 rendered frames. Start after 500 ms of quiet rendering, or after 3 seconds if unrelated chunk or renderer work continues. |
 
 Native camera requests must lie along the server's sampled path. Gecko camera assets are client resources; those requests retain the extent and count limits. Core `RendererWarmupAPI` supplies the terrain/Voxy busy hint, with UNKNOWN accepted once local rendering settles. A busy renderer or incomplete terrain never starts the timeline by timeout: preparation fails and releases its tickets, actors and input locks. Voxy can render its existing distant data, while the admitted neighbourhood supplies real chunks; this does not create unlimited distant LOD coverage.
 
@@ -51,7 +51,7 @@ Every viewer acknowledges terrain receipt and renderer settling only after its p
 
 A connection becomes eligible only after `SceneClientReadiness` receives its presentation-ready packet. `FrontendRuntime` sends it after warmup completes or is disabled and 6 consecutive rendered gameplay frames have no screen, overlay or warmup host. Disconnect clears readiness. Triggers and opening captions wait without consuming replay history or advancing narrative facts. This presentation signal is not a story-completion signal.
 
-Eligible viewers are alive, neither creative nor spectator, still connected and in the scene's world. For `triggering_player`, session identity and replay history use `player:<uuid>` regardless of team membership, and scene rules read that player's own story milestones. Shared audience modes use the IsekaiCore team key, or a personal key when unteamed; their rules read the online team owner's milestones, falling back to the triggering player.
+Eligible viewers are alive, neither creative nor spectator, still connected and in the scene's world. For `triggering_player`, session identity and replay history use `player:<uuid>` regardless of team membership, and scene rules read that player's own story milestones. Shared audience modes use the IsekaiCore team key, or a personal key when unteamed; their rules read the online team owner's milestones, falling back to the triggering player. The opening chapter gives each garden session its own playback key and admits its current participants.
 
 | Audience mode | Initial and later admission |
 | --- | --- |

@@ -3,16 +3,16 @@ title: "Terrain generation"
 description: "Registry ownership, deterministic landforms, world-tree persistence, chunk-local decoration and shader overlays."
 category: systems
 order: 178
-updated: 2026-10-16
+updated: 2026-11-25
 ---
 
-The terrain subsystem augments ReTerraForged with deterministic districts, prepared landmarks and volumetric geometry. It owns the default preset's registry bootstrap and a per-generator environment; these are internal implementation contracts. `TerrainAPI` is the one public surface: read-only queries about which landmark or district owns a position.
+The terrain subsystem augments FreeTerraForged with deterministic districts, prepared landmarks and volumetric geometry. It owns the default preset's registry bootstrap and a per-generator environment; these are internal implementation contracts. `TerrainAPI` is the one public surface: read-only queries about which landmark or district owns a position.
 
 ## What it does
 
-The build consumes ReTerraForged `0.0.6-fabric-1.20.1`; the mod dependency requires `0.0.6`. `KtmPreset` reads the packaged `data/isekaiexpansion/terrain/ktm2.json` once through the dependency codec and returns copies. The bundled world properties specify sea level `60` and world height `1024`. Invalid/missing preset data aborts loading rather than selecting a fallback.
+The build pins FreeTerraForged Fabric `0.0.6006` (`0.0.6006-fabric-1.20.1`). `KtmPreset` decodes the packaged `data/isekaiexpansion/terrain/ktm2.json` and returns independent copies. The preset retains sea level `60`, height `1024` and its terrain and climate weights. The fork supplies archipelagos, river flow and erosion filters.
 
-`TerrainWorldPreset` registers `WorldPresets.DEFAULT`: a wrapped Overworld biome source, with Nether and End generators constructed from their corresponding registry settings. `TerrainServerPresetMixin` explicitly selects that default during dedicated-server dimension creation. The RTF preset factory mixin redirects its listed factory methods to KTM2; the default customisation screen is read-only.
+`TerrainWorldPreset` registers the native FreeTerraForged generator under `WorldPresets.DEFAULT`. The Nether and End use their own registry settings. New single-player and dedicated worlds select KTM2 automatically. The world tab hides the preset editor button.
 
 Player-facing families and commands are in [terrain](/en/wiki/terrain/). Every local configuration field and validation range is in [terrain configuration](/en/wiki/terrain-configuration/).
 
@@ -20,19 +20,19 @@ Player-facing families and commands are in [terrain](/en/wiki/terrain/). Every l
 
 ### Registry and environment ownership
 
-`TerrainBootstrap.load` makes a Gson copy of server-local options, validates them, installs a thread-local load snapshot and restores the previous snapshot in `finally`. It bootstraps the RTF preset/noise/modifier/structure-rule registries and vanilla features, carvers, biomes, dimension types, densities, generator settings and world presets.
+`TerrainBootstrap.load` snapshots server terrain settings during registry loading. Its bindings install the preset, noise, biome modifiers, structure rules, features, biomes, dimension types, densities, generator settings and world preset.
 
 For bound registries, `remainingResources` removes resource entries whose IDs were already registered by bootstrap; unrelated resources remain. Consequently, a data pack cannot override those owned entries by supplying the same ID. The verification pass checks required family biomes, a bound preset environment and the default Overworld source. Missing integration is fatal instead of silently creating vanilla terrain.
 
-`TerrainEnvironment` owns validated parameter records, per-family shapes, resolved block palettes, biome admission and weakly held landmark sets per seed. `RtfPresetSettingsMixin` permits binding the environment once. `RtfHeightmapMixin` creates an engine when the RTF heightmap has an environment, ensures climate is sampled, then applies terrain after climate.
+`TerrainEnvironment` owns validated parameter records, per-family shapes, resolved block palettes, biome admission and weakly held landmark sets per seed. `FtfPresetSettingsMixin` permits binding the environment once. `FtfHeightmapMixin` creates an engine when the FTF heightmap has an environment, ensures climate is sampled, then applies terrain after climate.
 
-The server-world constructor binds only an Overworld using `TerrainBiomeSource`. It requires the RTF context and engine, binds the source, then attaches the world-tree state before normal generation. Cyanide's replacement registry loader has a separate populate/filter bridge.
+The Overworld binds its native generator context to the saved opening gate and town before reserving the World Tree. The engine then checks configured exotic districts and attaches structure earthworks. Cyanide registry loading uses the same bootstrap.
 
-### ReTerraForged corrections
+### FreeTerraForged corrections
 
-`RtfTerrainProviderMixin` preserves each component’s `baseScale` and `heightScale` when blending mixed terrain. `RtfCellSamplerCacheMixin` keys the cached cell by world lookup, horizontal position and climate completeness; nested calls cannot overwrite the outer sample. `RtfTileMixin` checks both coordinates before flattening a tile index, preventing an out-of-range neighbour from wrapping into another row. These are integration patches against the resolved ReTerraForged `0.0.6` dependency.
+`FtfTerrainProviderMixin` preserves each component's base and height scales when blending regional terrain. The fork owns its raw and filtered chunk caches. Heights in cells convert to blocks through `Levels.terrainScaleFactor`.
 
-`RtfHeightmapMixin` derives the mountain-chain blend threshold from mountain weight; zero weight disables chains. The packaged preset uses the following values. `IsekaiConfig` still controls custom-family enablement, weights, district admission, spacing and shape validation through the same validated terrain snapshot.
+`FtfHeightmapMixin` derives the mountain-chain blend threshold from mountain weight; zero weight disables chains. The packaged preset uses the following values. `IsekaiConfig` still controls custom-family enablement, weights, district admission, spacing and shape validation through the same validated terrain snapshot.
 
 | Preset control | Value |
 | --- | --- |
@@ -48,43 +48,39 @@ Guild placement reads its current structure-set resource; the preset no longer c
 
 ### Admission, density and decoration
 
-District cells use a deterministic weighted permutation of enabled families. A failed family can yield to another family without rerolling the district admission chance. Candidate sites are stratified and surveyed against original biomes, terrain height and reservations. Full-shape acceptance precedes publication; maximum shape height must remain below `maxY - 32`.
+Unreserved districts roll `districtChance`, then each exotic family's `randomChance`, before weighting eligible families. A reserved district tries only its assigned family. Both paths use the same seed-stable site survey, habitat mask, transition and whole-shape checks. An impossible reservation fails during world binding with the family and grid coordinates.
 
-Great Plains and the World Tree take precedence. Prepared landmark surfaces blend into the original envelope; ordinary grounded shapes update RTF height/terrain and protect their full-strength interior from erosion. Skyreach, Firmament and Riftborne share the `TerrainFamily.elevated()` classification and bypass that ground-height mutation: their upper volumes enter through final density, leaving native aquifer inputs intact. Firmament conforms its foundation to the original ground except at planned receiving pools and waterfall feet. Riftborne retains its shaped valley and pedestal through final density. `LandformColumn.blendDetached` blends attached rock with the ground while detached masses thin at their own altitude, preserving the intervening gap.
+Great Plains and the World Tree take precedence. Prepared landmark surfaces blend into the original envelope; ordinary grounded shapes update FTF height/terrain from `LandformColumn.foundation()` and protect their full-strength interior from erosion. This continuous floor drives ground and aquifers; Giant Stone Valley arches and other upper rock intervals enter through final density, rather than raising the ground envelope to the highest rock. Skyreach, Firmament and Riftborne share the `TerrainFamily.elevated()` classification and bypass that ground-height mutation: their upper volumes enter through final density, leaving native aquifer inputs intact. Firmament conforms its foundation to the original ground except at planned receiving pools and waterfall feet. Riftborne retains its shaped valley and pedestal through final density. `LandformColumn.blendDetached` blends attached rock with the ground while detached masses thin at their own altitude, preserving the intervening gap.
 
-Structure earthworks come last. A district suppresses them only inside its actual footprint, including elevated and underground families; sharing the surrounding planning region does not reserve ordinary ground. `TerrainEngine.bind` collects `StructureEarthworks` from the world's placement calculator after the tree and atelier reservations. `apply` shapes every column no district sculpted toward the strongest `StructureEarthwork` reaching it, on top of landmark ground and before RTF erosion; the level core joins the erosion mask and the apron does not. In final density an earthwork column gets one exact surface on RTF's mapped height, as prepared landmarks do. Earthworks follow structure data, not `terrain.enabled`. The data format and survey are on [Structure placement data](/en/wiki/structure-placement/).
+Structure earthworks come last. A district suppresses them only inside its actual footprint, including elevated and underground families; sharing the surrounding planning region does not reserve ordinary ground. `TerrainEngine.bind` collects `StructureEarthworks` from the world's placement calculator after the tree and atelier reservations. `apply` shapes every column no district sculpted toward the strongest `StructureEarthwork` reaching it, on top of landmark ground and before FTF erosion; the level core joins the erosion mask and the apron does not. In final density an earthwork column gets one exact surface on FTF's mapped height, as prepared landmarks do. Earthworks follow structure data, not `terrain.enabled`. The data format and survey are on [Structure placement data](/en/wiki/structure-placement/).
 
-`ExRandomSpread` decides each region on a `NaturalGround` thread. There `StructureEarthworks.strongest` finds nothing and `RtfWorldLookupMixin` routes `WorldLookup.applyCell` straight to `compute`, so neither earthworks nor tiles already holding levelled ground can change a decision. The asking thread only waits, so a decision requested from inside a terrain or biome sample never overwrites that thread's scratch cells, such as RTF's `CellSampler` cache or the `TerrainBiomeSource` scratch cell. The threads are daemons from an unbounded cached pool; a decision already made on such a thread runs nested decisions in place, and every decision is remembered per placement calculator.
+`ExRandomSpread` surveys natural ground on a dedicated worker. `FtfWorldLookupMixin` bypasses the filtered chunk cache for these surveys, so a previously levelled foundation cannot influence the placement decision. The placement calculator caches that decision.
 
-`TerrainNoiseConfigMixin` discovers an RTF cell marker even when nested in the temperature function, then wraps final density with `LandformDensity`. The wrapper maps both its original density and height through visitors; it is runtime-only and throws from `getCodecHolder`. `LandformColumn` merges solid intervals, preserves original caves below both grounded surfaces, and adds floating volumes without pulling them down to native ground.
+`TerrainNoiseConfigMixin` discovers an FTF cell marker even when nested in the temperature function, then wraps final density with `LandformDensity`. The wrapper maps both its original density and height through visitors; it is runtime-only and throws from `getCodecHolder`. `LandformColumn` merges solid intervals, preserves original caves below both grounded surfaces, and adds floating volumes without pulling them down to native ground.
 
-The interval buffer supports at most `16` disjoint intervals and throws on overflow. Engine caches use `16` striped district locks, a shared `128`-entry LRU and thread-local district/column caches; Great Plains and grove plans each cap their shared cache at `64`. District construction uses primitive 64-bit coordinate maps and reuses habitat footprints for matching radius, site attempt and habitat type. These survey caches live only during planning. Sampling original terrain uses a thread-local recursion guard restored in `finally`; column queries do not request neighbouring chunks.
+FreeTerraForged bounds each chunk’s noise pass using the natural ground height. In chunks that intersect an above-ground landform, KTM2 checks the solid intervals in all 256 columns and raises the fill ceiling to include the highest rock. The density pass reuses those columns. This keeps a ring crest or a suspended monolith continuous across chunk boundaries while water and caves follow the native ground. Inside an authored underground chamber, negative-density openings bypass aquifer pressure barriers. The decoration pass places the specified pools and falls.
+
+Columns allocate interval storage on first use and grow it for additional layers. Engine caches use `16` striped district locks, a shared `128`-entry LRU and thread-local district/column caches; Great Plains and grove plans each cap their shared cache at `64`. District construction uses primitive 64-bit coordinate maps and reuses habitat footprints for matching radius, site attempt and habitat type. These survey caches live only during planning. Sampling original terrain uses a thread-local recursion guard restored in `finally`; column queries do not request neighbouring chunks.
 
 At `generateFeatures` HEAD, exotic decoration applies owned surface weathering, bounded water, crystals, fossils, architecture and vegetation. At TAIL, ordinary weathering/grove generation and world-tree rasterisation run. Writes are clipped to the current chunk; neighbouring geometry is sampled from descriptors. The world tree skips block entities and fluids, and its foliage only replaces air, replaceable blocks or leaves. It is world generation, not runtime tree growth.
 
-Arona's compatibility bridge supplies the suspended top surface for Skyreach, Firmament and Riftborne only during its layer-injection call. A thread-local scope restores in `finally`; it does not replace the ground/hydrology height globally. Firmament's dry exposed caps receive the configured top block over three soil blocks, resolving the actual raster surface near the planned height.
+Arona Generator 2.0.0a5 takes a cell accessor for layer placement and wall queries. KTM2 supplies the visible summit of elevated exotics in the fork’s height units. Ground and aquifer samplers retain the native cell. Authored town blocks and plants remain protected during layer writes.
 
 All exotic families share `ExoticOptions.Family`, its immutable `Parameters` snapshot and the `ExoticField` sampling contract. Named constructors preserve family defaults in partial Gson objects. Shape-specific controls extend that common family model; there are no legacy configuration aliases. `FormationField` indexes immutable analytic segments into `48`-block buckets; rotated/tilted arches, fins, monoliths and root braids are clipped into column intervals. Crown boundaries use cached orientation and Cartesian harmonics rather than per-column trigonometric rotations.
 
-Underground columns carry a floor and roof. Their density replacement is bounded to that chamber and its blend shell; the original RTF surface height is retained. Cover is constrained against local ground across the entire chamber. Pool admission checks complete banks against both the chamber ceiling and original RTF cover, with bounded retries for rejected catchments. `ExoticVolumeDecoration` repairs the bounded roof seal and liquid-adjacent beds/banks after carvers, then drains owned aquifer fluid inside the cavity before painting planned liquid intervals. Bridges and roots can cross above pools without suppressing the water underneath.
+Underground columns carry a floor and roof. Their density replacement is bounded to that chamber and its blend shell; the original FTF surface height is retained. Cover is constrained against local ground across the entire chamber. Pool admission checks complete banks against both the chamber ceiling and original FTF cover, with bounded retries for rejected catchments. `ExoticVolumeDecoration` repairs the bounded roof seal and liquid-adjacent beds/banks after carvers, then drains owned aquifer fluid inside the cavity before painting planned liquid intervals. Bridges and roots can cross above pools without suppressing the water underneath.
 
 Cave descriptors combine overlapping rotated vaults, independent floor and ceiling relief, wall buttresses, hanging formations and raised crossings. `ExoticHydrology` caches pool orientation, curved axes, unequal shoreline lobes, eroded bays and depth variation; Skyreach lakes, Aquapolis reservoirs and the frozen tundra catchment use this shared pool shape too. Cave and volcanic catchments separate unequal levels and reject spillways that cut another level. Liquid sampling reuses `LandformColumn` to retain disjoint upper and lower waters. Firmament spillways solve each crown's edge during planning and rasterise full water columns into receiving pools without waiting for fluid ticks. Volcanoes retain a broad district around an asymmetric tapered massif, a small breached summit crater and eroded flanks. The summit fits within protected terrain; optional fins and successive downstream catchments are admitted whole. Stone valleys use varied tilted slab arches; rifts retain a dominant separated upper monolith.
 
-### Biome selection and saved codec
+### Native biome selection
 
-`TerrainBiomeSource` is registered as `isekaiexpansion:terrain`. It first asks the delegate, then checks exotic ownership before vanilla cave preservation. Owned exotic volumes replace Minecraft biomes, including `lush_caves`, `dripstone_caves` and `deep_dark`; this branch preserves nonvanilla biomes. Cavern ownership includes a `24`-block floor/roof buffer inside the complete footprint and requires more than `24` blocks of chamber clearance. Skyreach retains its altitude band. Outside exotic ownership, ordinary grounded replacement still preserves explicit vanilla cave biomes. Prepared woodland ownership precedes the later generic nonvanilla exclusion, while Great Plains explicitly preserves nonvanilla biomes.
+`TerrainBiomeProvider` declares the possible KTM2 biomes to FreeTerraForged’s world-generation plan. Its selection stage receives the biome already selected by the native pipeline. The prepared opening core owns the surface around the town and gate. Elsewhere, exotic selection checks the admitted volume, and ordinary terrain keeps vanilla cave biomes.
 
-Outside those paths, no engine or no eligible ownership returns the delegate biome. Do not claim all third-party biomes are preserved by every branch: the order above matters.
+Cavern ownership extends 24 blocks above and below a complete chamber. Skyreach keeps its altitude band. The prepared World Tree woodland also owns its surface. Elsewhere, third-party biome selections pass through.
 
-### Saved biome-source fields
+### Generator data
 
-| Field | Type | Default | What it does |
-| --- | --- | --- | --- |
-| `type` | `identifier` | Required | isekaiexpansion:terrain selects the registered codec. |
-| `delegate` | `biome-source object` | Required | BiomeSource codec; bootstrap supplies the Overworld multi-noise source. |
-| `terrain_biomes` | `array<biome reference>` | Required | Exactly 20 entries, matching TerrainFamily enum order and each expected key. |
-| `replaceable_biomes` | `array<string>` | Required | Exact original IDs; copied into a set and written in sorted order. |
-| `exotic_biomes` | `array<biome reference>` | Required | No duplicate keys. On bind, every configured exotic palette biome must exist here when exotic weight sum is positive. |
+The Overworld serializes the fork’s chunk generator with the Overworld multi-noise source. The provider declares its stage in `META-INF/freeterraforged/worldgen-capabilities.json`. Family and palette biome keys come from the world's registries.
 
 ### World-tree reservation lifecycle
 
@@ -128,10 +124,10 @@ The reader records validation failures in an `invalid` state instead of throwing
 | Persistence | Attach the saved tree before sampling can choose a conflicting reservation. New search options do not migrate saved geometry. |
 | Parallel generation | Keep plans immutable after construction and scratch buffers thread-local/caller-owned. Do not load neighbouring chunks from density or decoration. |
 | Geometry and biome agreement | Admission, density, surface palettes, decoration and locator confirmation must describe the same ownership. |
-| Structure earthworks | Decide placements only through `ExRandomSpread`, which moves to a `NaturalGround` thread. Work there must not wait on RTF tiles or on the thread that asked. Under engine locks, sample only through base sampling, which never asks for an earthwork. |
+| Structure decisions | Use the natural-ground worker and its uncached heightmap lookup. |
 | Location | Capture world/generator/border state on the server thread; the returned search callable uses descriptors and checks interruption. Results are horizontal positions, not safe teleports. |
 | Disabled content | Disabled generation still uses the bootstrap/preset. Zero weights do not bypass palette/config validation. |
-| Save compatibility | Preserve family order and palette IDs. Missing configured exotic bindings can reject an older saved biome source on bind. |
+| Saved terrain | The native generator owns biome-source serialization. Keep registered family and palette identifiers stable. |
 
 The project compiles its optional Iris integration against `1.7.6+1.20.1`. This pins the integration target, not proof that arbitrary current shader-pack versions match the recipe.
 
@@ -141,16 +137,16 @@ The project compiles its optional Iris integration against `1.7.6+1.20.1`. This 
 
 | Signature | Returns |
 | --- | --- |
-| `TerrainAPI.available(ServerWorld)` | `true` when the world's biome source is a `TerrainBiomeSource` backed by a ReTerraForged generator with a terrain engine. |
+| `TerrainAPI.available(ServerWorld)` | Checks whether the world's noise configuration has a KTM2 terrain engine. |
 | `TerrainAPI.regionAt(ServerWorld, BlockPos)` | The `TerrainRegion` that owns the position; empty when none does, when the engine is absent or when `terrain.enabled` is off. |
 
 `TerrainRegion` is a record. `family` is the family biome ID, such as `isekaiexpansion:great_plains`; `center` is the region centre at ground height; `radius` is the horizontal reach of its owned landscape in blocks; `layer` is `SURFACE`, `ELEVATED` or `UNDERGROUND`.
 
-Ownership follows generation. A World Tree or Great Plains landmark owns positions where its blend weight exceeds `0.5` and reports its own family, radius and `SURFACE`; groves inside it report the landmark. A district owns positions where its footprint weight exceeds `0.5` and its plan owns the biome, and reports `80%` of its planned radius. Exotic families also require their exotic biome at that exact height, so a cavern roof or the ground beneath a floating island lies outside the region. The IsekaiTweaks atlas records discovered regions this way.
+Ownership follows generation. A World Tree or Great Plains landmark owns positions where its blend weight exceeds `0.5` and reports its own family, radius and `SURFACE`; groves inside it report the landmark. A district owns positions where its footprint weight exceeds `0.5` and its plan owns the biome, and reports `80%` of its planned radius. Exotic families also require their exotic biome at that exact height, so a cavern roof or the ground beneath a floating island lies outside the region. The IsekaiExpansion atlas records discovered regions this way.
 
 ## Extending it
 
-Add a family coherently across the enum/shape, settings snapshot, admission weights, geometry, biome/palette registration, surfaces, decoration and localisation. `TerrainBiomeSource` serialises the ordered family list, so inserting/reordering enum members changes its validation contract. Add numerical and chunk-order checks for new geometry rather than relying only on a screenshot.
+When adding a family, wire its shape, settings, admission weights, geometry, biome and palette keys, surfaces, decoration and localisation. Include its biome outputs in the native provider and verify its geometry across chunk boundaries.
 
 ### Shader overlay and recipe
 
@@ -199,9 +195,9 @@ Uniforms update per frame. The helper normalises combined biome weights, adds lo
 
 Run `./gradlew.bat -I tools/terrain/verify.gradle checkTerrainTravel checkTerrainCoverage checkExoticTerrain`. The travel check samples three seeds, tests scaled blends and world/climate cache isolation, and raycasts through a flower into a solid wall. Its agent applies offline equivalents of the dependency hooks using production helpers; it does not launch Fabric. Coverage checks five seeds and four origins for an exotic within `6400` blocks. Repeat the in-game checks below to validate actual mixin application, generated chunks and visual traversal.
 
-Run `tools/terrain/check-exotic-volumes.ps1 -Export` for geometry, native cave cover and configuration extremes; `tools/terrain/render-exotic-volumes.py` renders sampled roof cutaways. `checkExoticTerrain` verifies RTF placement, Deep Dark exclusion, fertile Firmament caps, pool beds and water beneath bridges. `checkTerrainLocate` measures cold searches across multiple seeds and confirms the same family with a fresh generation engine; `checkTerrainCoverage` checks discovery distance. Run `checkSkyHydrology` for Skyreach and again with `-PhydrologyFamily=GARDEN_OF_THE_FIRMAMENT` and `-PhydrologyFamily=RIFTBORNE_MONOLITH` for their native-height/aquifer checks. The Riftborne check also requires empty space between the pedestal and suspended rock; `check-math.ps1` checks detached-volume blending against rising native terrain. `checkExoticShaders` accepts actual Eclipse/Bliss paths through `shaderRoots`, and `checkExoticGpu` renders surface skies and cavern mist. These offline checks do not replace an in-game Iris/Arona visual pass.
+Run `tools/terrain/check-exotic-volumes.ps1 -Export` for geometry, native cave cover and configuration extremes; `tools/terrain/render-exotic-volumes.py` renders sampled roof cutaways. `checkExoticTerrain` verifies FTF placement, Deep Dark exclusion, fertile Firmament caps, pool beds and water beneath bridges. `checkTerrainLocate` measures cold searches across multiple seeds and confirms the same family with a fresh generation engine; `checkTerrainCoverage` checks discovery distance. Run `checkSkyHydrology` for Skyreach and again with `-PhydrologyFamily=GARDEN_OF_THE_FIRMAMENT` and `-PhydrologyFamily=RIFTBORNE_MONOLITH` for their native-height/aquifer checks. Add `-PhydrologyFamily=GIANT_STONE_VALLEY` to check the valley floor envelope and dry arch openings. The Riftborne check also requires empty space between the pedestal and suspended rock; `check-math.ps1` checks detached-volume blending against rising native terrain. `checkExoticShaders` accepts actual Eclipse/Bliss paths through `shaderRoots`, and `checkExoticGpu` renders surface skies and cavern mist. These offline checks do not replace an in-game Iris/Arona visual pass.
 
-- Create default single-player and dedicated-server worlds; verify owned registry entries, the RTF environment and Overworld source without opening the customisation screen.
+- Create default single-player and dedicated-server worlds; verify owned registry entries, the FTF environment and Overworld source without opening the customisation screen.
 - Exercise invalid config, palette names/material types and combined geometry limits, including disabled families with invalid settings.
 - Compare positive/negative placement cells and different generation orders for identical seeds. Check full arches, blade separation, basin excavation and sky volumes without altered ground hydrology.
 - Generate the Adventurers' Guild and the Respawn Temple on a hillside, a coast and open water, from opposite chunk orders and with `/locate` first. The pad level, apron and building must agree, with no seam at chunk borders and no pad left without its building.

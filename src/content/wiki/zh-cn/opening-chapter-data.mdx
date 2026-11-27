@@ -3,7 +3,7 @@ title: "开场章节数据"
 description: "把庭院个人序章绑定到已审核的结构、镜头、对话路线和任务。"
 category: data
 order: 94
-updated: 2026-11-13
+updated: 2026-11-22
 ---
 
 开场描述文件绑定完整章节，不执行任意动作，也不创建另一套章节系统。坐标使用庭院统一的局部坐标系。
@@ -168,7 +168,7 @@ updated: 2026-11-13
 
 ### 目的地引导
 
-苏醒后，当前剧情队伍依次前往 reveal、selene、construction。构筑标记在身体创建与物资对话期间继续使用；传送门仪式完成且入口可用后，才显示 portal 标记。返庭队伍在自己的入口可用时获得该标记。排队中的其他队伍不会看到当前队伍的目的地。
+苏醒后，当前剧情队伍依次前往 reveal、selene、construction。构筑标记在身体创建与物资对话期间继续使用；传送门仪式完成且入口可用后，才显示 portal 标记。返庭队伍在自己的入口可用时获得该标记。每支小队和每位未组队玩家都只会看到自己会话的目的地。
 
 距离按玩家到目的地的位置计算，四舍五入后显示为 `X m`，每格按一米计。传送门引导位于实际入口朝向的正前方 2 格，高度不变。在 `through_wall_distance` 范围内，只有标记和文字可以穿墙；超出后，通过视觉形状射线判断遮挡，忽略流体。光柱仍受世界深度遮挡，不绘制地面法阵。打开界面、播放过场、隐藏 HUD、显示调试信息、死亡、创造模式或旁观模式时，均隐藏引导。
 
@@ -188,7 +188,7 @@ portal用于首次离庭，portal_return用于瑟怜回到待机位置后的再�
 | `body_invitation`、`creation_resume` | end_ready只允许该玩家在圆盘开始创建；end_wait保留已听邀请的记录 |
 | `body_invitation_team` | end；统一说明构筑，再分别打开个人决定 |
 | `creation_choice` | end_ready只允许该玩家在圆盘开始创建；end_wait暂缓 |
-| `first_steps`、`first_steps_team` | `end_receive` 表示确认收下。每名玩家完成角色创建后单独收到整套物资。 |
+| `first_steps`、`first_steps_team` | `end_receive` 表示确认收下。每名玩家都须完成角色创建并确认收下，才会单独收到整套物资。 |
 | `departure`、`departure_team`、`return_request` | end_open；return_request在离庭后申请新的返程会话 |
 | `portal_ready`、`portal_ready_team`、`supplies_delayed`、`portal_delayed`、`construction_wait`、`team_creation_wait`、`return_preparing`、`return_ready` | 无；说明或重试对话 |
 

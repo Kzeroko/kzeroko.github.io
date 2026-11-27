@@ -3,7 +3,7 @@ title: "Opening chapter runtime"
 description: "Personal facts coordinate Selene, cinematics, body creation, starter supplies and departure."
 category: systems
 order: 97
-updated: 2026-11-13
+updated: 2026-11-27
 ---
 
 The controller under `internal.story.opening` connects persistent personal facts to effects that actually completed. IsekaiCore owns those facts and starter grants. The resource contract is in [opening chapter data](/en/wiki/opening-chapter-data/).
@@ -35,13 +35,13 @@ Enrollment logs either the accepted player or the exact fallback reason and ques
 
 Boundary recovery runs every server tick; presentation and journal reconciliation run every 20 ticks (1 second). The journal uses the existing personal quest engine, catches up existing facts after objective activation, and can finish after departure. Bypass abandons only active chapter quests in that player's personal profile. Terminal reconciliation is cached against story and quest revisions.
 
-`OpeningSessions` reserves one shared ephemeral Selene for one fixed party roster. Admission snapshots alive, noncreative, nonspectator members of the same team who are in the garden and still need the opening. Solo players use their own team key. Other teams queue; late arrivals cannot enlarge an existing performance. Offline, dead, bypassed, departed or changed-team members leave its barriers. An empty roster or 6000 ticks (300 seconds) without progress or a held dialogue screen releases the session. Active scenes refresh this activity window. Personal facts survive release and reconnection.
+Each party and each unteamed player has a separate garden session, Selene and entrance. Opening and return visits use separate sessions. Together, eligible teammates progress from their earliest unfinished shared checkpoint. A teammate arriving during a scene or conversation joins at the next quiet checkpoint. Personal choices, supplies and departures stay with each character. Leaving the garden, changing teams, dying or disconnecting removes a member from the group. The last departure releases the session. Rejoining resumes from saved milestones.
 
 One speaker holds Selene's Blabber dialogue. Prefer the party owner when present in the admitted roster, otherwise use the initiating player. The 8 `_team` routes address the group; `OpeningAudience` relays actual server text and accepted answers through localized captions to the other members, attributed to Selene or the speaker. Listeners do not open NPC dialogue screens or claim her animations. The group starts at the earliest unfinished shared checkpoint and must gather within 12 blocks of Selene. Completing a shared route records its facts for the present roster, without inventing body completion or item receipt.
 
-`body_invitation_team` explains the process once. It then opens a standalone `creation_choice` for each unfinished player, without an NPC target or emotes. Only that person's `end_ready` at the circle allows creation; `end_wait` leaves it deferred. Speaking to Selene later reopens that private choice. Scene barriers wait for all positions, bodies and actual individual grants. A disconnected, dead or departed speaker is replaced from the remaining roster; the unfinished segment can restart, while completed checkpoints remain. Other teams receive a waiting caption and cannot claim the dialogue or animation.
+`body_invitation_team` explains the process once. It then opens a standalone `creation_choice` for each unfinished player, without an NPC target or emotes. Only that person's `end_ready` at the circle allows creation; `end_wait` leaves it deferred. Speaking to Selene later reopens that private choice. Scene barriers wait for all positions, bodies and actual individual grants. A disconnected, dead or departed speaker is replaced from the remaining roster; the unfinished segment can restart, while completed checkpoints remain. Each party hears its own speaker and sees its own Selene.
 
-Blabber `0.5.1-build43` owns the server progress hook: `DialogueAPI.current` returns the current data-dialogue snapshot and `onAdvance` subscribes to accepted choices. Snapshots preserve translated text and session identity; callbacks run after actions and before terminal closure. Observer failures are isolated and the returned handle can unsubscribe. The opening uses this public API without a Blabber mixin.
+Blabber `0.5.1-build44` owns the server progress hook: `DialogueAPI.current` returns the current data-dialogue snapshot and `onAdvance` subscribes to accepted choices. Snapshots preserve translated text and session identity; callbacks run after actions and before terminal closure. Observer failures are isolated and the returned handle can unsubscribe. The opening uses this public API without a Blabber mixin.
 
 ## Contracts
 
@@ -71,15 +71,17 @@ In solo play, `end_wait` records `creation_offered` and later selects `creation_
 
 `MorphAPI.startInitial` installs the chapter's soul form directly with its owned source and existing guiding-light effect. Cleanup removes only that source. BASE, TRAIT, ORIGINS and FATE creation paths consult the gate; opening their UI does not complete the body. The creator uses an appearance preview entity without the soul morph.
 
-Each character receives the registered IsekaiCore starter kit after finishing character creation, including Origins and Fate. The server retries the entire kit every 20 ticks (1 second) while it is pending. A full pack, a reconnect, or another party finishing the chapter does not consume the grant. The shared explanation starts once everyone has acknowledged the offer and each inventory has received its kit.
+After everyone in the garden session finishes creation, including Origins and Fate, Selene offers the supplies to the speaker. The session checks each character's recorded progress, so it can pick up an offer or receipt earned before admission. Choosing to wait leaves the offer available by talking to Selene again.
+
+Accepting the offer immediately attempts each character's registered IsekaiCore starter kit. A full inventory keeps the entire kit pending for retry every 20 ticks (1 second), including after a reconnect or a teammate's departure. Selene automatically explains the supplies once every participant has received them. Outside the chapter, the initial grant requires only completed creation.
 
 ### Recovery and departure
 
 Active survival players are protected from fall and out-of-world damage. Ordinary landings inside the courtyard do not teleport the player. Another dimension, a nonfinite position, a position below the garden origin minus 8 blocks, or outside horizontal bounds plus 4 blocks triggers recovery. It stops the scene, closes the screen, removes riding, returns to the birth plane and clears velocity and fall distance. Completed facts remain. Creative and spectator players are exempt. An unusable birth plane disables the chapter for this session and attempts ordinary spawn recovery.
 
-The portal is 4 × 4 blocks, coloured `#B7E8E3`, with ordinary collision handling disabled. Admission requires membership of the frozen session roster, the completed ritual, `portal_ready`, alive and nonspectator status, portal contact and front-to-back crossing with squared movement below 16. Late joiners and outsiders cannot cross. The destination is revalidated for each player and `departed` records only after actual arrival. The portal remains for remaining members; a restored `portal_ready` session can rebuild an active entrance without repeating the ritual.
+The portal is 4 × 4 blocks, coloured `#B7E8E3`, with ordinary collision handling disabled. Admission requires membership of the current session roster, the completed ritual, `portal_ready`, alive and nonspectator status, portal contact and front-to-back crossing with squared movement below 16. Each entrance admits only its participants after they reach this checkpoint. The destination is revalidated for each player and `departed` records only after actual arrival. The portal remains for remaining members; a restored `portal_ready` session can rebuild an active entrance without repeating the ritual.
 
-Departure uses `WorldGateAPI.findOneWayDestination` in the Overworld. It first tries registered empty-channel gates, including paired gates, then discovers natural World Portal Ruins within 8192 blocks. Search permits 2 chunk requests and 1 terrain candidate per tick, expires after 2400 ticks (120 seconds) and retains destination tickets until the session releases them. An obstructed gate is rejected within the same search. Exhaustion retries after 200 ticks (10 seconds), with a failure caption. No local ground beneath the garden is required and no unchecked landing is used.
+Departure calls `WorldGateAPI.findOpeningDestination` for the reserved Overworld ruin. Its start chunk and structure bounds identify the gate anchor. The session holds destination tickets through arrival, validates safe footing and retries an unsuccessful search after 200 ticks. The Remote Sky Garden keeps its independent first-entry spawn.
 
 This entrance never changes the destination gate's saved pair or creates a return route to the garden. `WorldGateAPI.findArrival` supplies the same supported, dry body-clearance check as normal gates. Both first departure and later garden return use this one-way service. Returning never grants starter supplies again.
 
@@ -87,7 +89,7 @@ Tutorial availability remains deferred through both farewell captions. The secon
 
 ### Destination rendering
 
-`OpeningGuidance` projects the frozen party's shared milestone barrier into one personal `StoryGuidanceTarget`. It never records a milestone or completes a quest. After awakening it selects reveal, then Selene, then construction through creation and supplies; portal selection requires the completed ritual and a usable entrance. Return sessions select their usable portal. Inactive, queued, absent, dead, creative or spectator players receive no target. Active scenes and dialogues clear the server snapshot.
+`OpeningGuidance` projects the current party's shared milestone barrier into one personal `StoryGuidanceTarget`. It never records a milestone or completes a quest. After awakening it selects reveal, then Selene, then construction through creation and supplies; portal selection requires the completed ritual and a usable entrance. Return sessions select their usable portal. Inactive, absent, dead, creative or spectator players receive no target. Active scenes and dialogues clear the server snapshot.
 
 `StoryGuidanceSync` reconciles with the chapter every 20 ticks (1 second), sends changes through `isekaiexpansion:story_guidance` and renews an unchanged target every 100 ticks (5 seconds). The client lease lasts 200 ticks (10 seconds). Disconnect and server stop clear delivery state; replacement player entities resend. Invalid reloads, departure and lost session membership clear guidance on reconciliation. No marker state is saved.
 

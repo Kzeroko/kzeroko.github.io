@@ -3,11 +3,11 @@ title: "Structure placement data"
 description: "Where the mod's surface structures start, what ground they accept, how they keep their distance from each other and how the land is levelled for them."
 category: data
 order: 95
-updated: 2026-10-16
+updated: 2026-11-25
 tags: []
 ---
 
-World Portal Ruins, the Adventurers' Guild, the Respawn Temple and the three dungeon entrances are placed by the `isekaiexpansion:ex_random_spread` placement and built by the `isekaiexpansion:surface` structure type. Each spacing region tries up to 16 candidate chunks before giving up, so a structure that refuses water or mountains moves elsewhere inside its region instead of vanishing from it. The ruins, Guild and Temple also reserve an earthwork: terrain generation levels the ground under the building and eases it back into the land around it, so the buildings follow level ground.
+World Portal Ruins, the Adventurers' Guild, the Respawn Temple and Mourning Abbey are placed by the `isekaiexpansion:ex_random_spread` placement and built by the `isekaiexpansion:surface` structure type. Each spacing region tries up to 16 candidate chunks before giving up, so a structure that refuses water or mountains moves elsewhere inside its region instead of vanishing from it. The ruins, Guild and Temple also reserve an earthwork: terrain generation levels the ground under the building and eases it back into the land around it, so the buildings follow level ground.
 
 ## Where the files live
 
@@ -18,19 +18,21 @@ Both are world-generation registry files. A structure set lives at `data/<namesp
 | `isekaiexpansion:world_portal_ruins` | `isekaiexpansion:world_portal_ruins` | 144 / 127 chunks | 32 chunks | 16, radius 28 | `ocean`, `river`, `lake`, `wetland`, `coast`, `mountain` | villages by 7 chunks, Guilds by 8 chunks, the Respawn Temple by 24 chunks, hostile strongholds by 10 chunks, hostile camps by 6 chunks |
 | `isekaiexpansion:adventurers_guild_structure_set` | `isekaiexpansion:adventurers_guild` | 32 / 12 chunks | 19 chunks | 16, radius 48 | `ocean`, `river`, `lake`, `wetland`, `coast`, `mountain` | villages by 7 chunks, the Respawn Temple by 24 chunks, hostile strongholds by 10 chunks, hostile camps by 6 chunks |
 | `isekaiexpansion:respawn_temple_structure_set` | `isekaiexpansion:respawn_temple` | 60 / 30 chunks | 31 chunks | 4 | `mountain` | villages by 7 chunks |
-| `isekaiexpansion:dark_delves_entrance` | `isekaiexpansion:dark_delves_entrance` | 128 / 96 chunks | 50 chunks | 6, radius 24 | `ocean`, `river`, `lake`, `wetland`, `mountain` | villages by 10 chunks |
-| `isekaiexpansion:sunken_sanctum_entrance` | `isekaiexpansion:sunken_sanctum_entrance` | 160 / 112 chunks | 75 chunks | 6, radius 24 | `ocean`, `river`, `lake`, `wetland`, `mountain` | villages by 10 chunks |
-| `isekaiexpansion:verdant_temple_entrance` | `isekaiexpansion:verdant_temple_entrance` | 192 / 128 chunks | 112 chunks | 6, radius 24 | `ocean`, `river`, `lake`, `wetland`, `mountain` | villages by 10 chunks |
+| `isekaiexpansion:mourning_abbey` | `isekaiexpansion:mourning_abbey` | 64 / 32 chunks | 32 chunks | 6, radius 32 | `ocean`, `river`, `lake`, `wetland`, `mountain` | villages by 8 chunks |
 
 | Bundled earthwork | Level core | Apron | Steepest apron | Most core relief | Above the water line |
 | --- | --- | --- | --- | --- | --- |
 | `isekaiexpansion:world_portal_ruins` | 24 blocks | 16–64 blocks | 0.5 | 24 blocks | At least 2 blocks |
 | `isekaiexpansion:adventurers_guild_structure_set` | 40 blocks | 16–96 blocks | 0.5 | 32 blocks | at least 2 blocks |
-| `isekaiexpansion:respawn_temple_structure_set` | 36 blocks | 16–96 blocks | 0.5 | 32 blocks | not required; a site under water is left unlevelled |
+| `isekaiexpansion:respawn_temple_structure_set` | 23 blocks | 16–96 blocks | 0.5 | 32 blocks | An underwater site keeps its natural height |
 
 World Portal Ruins have a nominal spacing of 2304 blocks. A separation of 127 chunks guarantees at least 2048 blocks between start centres, including retries and negative coordinates; the current templates keep their anchors over 2000 blocks apart after rotation. Unsuitable terrain or exclusions can leave regions empty, so this is not a maximum travel distance.
 
-The Respawn Temple is the one bundled structure allowed on open water. Its template pool runs `isekaiexpansion:exterior_fluid_processor`, so the sea stays against its walls at the water line instead of standing beside a dry gap.
+The Respawn Temple can stand on open water. Its Dev Foundation markers become masonry and extend through air, water and vegetation to the ground below. The site survey samples 23 blocks out and allows up to 6 blocks of surface height variation.
+
+In FreeTerraForged worlds, rigid surface templates from this mod and other structure packs blend into the land along their foundations. The transition extends up to 8 blocks. Exterior template air preserves the ground at the edge, while enclosed spaces can still be excavated.
+
+With structure separation enabled, surface structures from other packs can share the same horizontal space at different heights. When their pieces intersect, structure ID and start chunk decide which candidate has priority within the configured search reach.
 
 ## Minimal example
 
@@ -92,7 +94,7 @@ A region draws its candidates one after another from its own seeded sequence and
 1. It lies within the spawn distance.
 2. Its centre lies in a biome that one of the set's structures accepts, so a start is never promised where the structure would then refuse to generate.
 3. Its ground passes `site`.
-4. On a ReTerraForged world, the world's structure rules accept its centre. ReTerraForged would otherwise refuse the structure after placement; its default preset refuses mountain terrain and river banks.
+4. The candidate centre must pass every active FreeTerraForged structure rule. The bundled preset relies on each structure set’s terrain exclusions. Data packs can supply additional rules.
 5. It keeps every exclusion distance.
 6. With an `earthwork`, its ground can be levelled within the earthwork's limits.
 
@@ -104,7 +106,7 @@ Every check reads the ground as it lies before any earthwork levels it, so a dec
 | `placement.site.radius` | `integer` | `0` | Blocks from the candidate chunk's centre to four more ground samples, north, south, east and west, `0–128`. At `0` only the centre is sampled. |
 | `placement.site.avoid` | `array<enum>` | `[]` | Terrain classes a candidate may not stand on at any sample; values in the table below. An empty list samples nothing. |
 
-| Terrain class | On a ReTerraForged world | On any other world |
+| Terrain class | On a FreeTerraForged world | On any other world |
 | --- | --- | --- |
 | `ocean` | Shallow or deep ocean terrain | Biome in `#minecraft:is_ocean` or `#minecraft:is_deep_ocean` |
 | `river` | River terrain | Biome in `#minecraft:is_river` |
@@ -115,7 +117,7 @@ Every check reads the ground as it lies before any earthwork levels it, so a dec
 | `volcano` | Volcano terrain | Never matches |
 | `landform` | Ground a KTM2 terrain district sculpts, or the World Tree's | Never matches |
 
-ReTerraForged classifies the ground itself, which the biome painted over it does not reflect: a plains biome can lie over a lake or a sea inlet. The biome check reads the biome at the centre's ground height on a ReTerraForged world; elsewhere heights are unknown, so biomes are sampled at Y 256, above any surface, where a cave biome underneath does not answer instead of the surface one. The structure rules are tested at the centre only; avoiding `mountain` also checks the four outer samples.
+FreeTerraForged classifies the ground itself, which the biome painted over it does not reflect: a plains biome can lie over a lake or a sea inlet. The biome check reads the biome at the centre's ground height on a FreeTerraForged world; elsewhere heights are unknown, so biomes are sampled at Y 256, above any surface, where a cave biome underneath does not answer instead of the surface one. The structure rules are tested at the centre only; avoiding `mountain` also checks the four outer samples.
 
 ### Exclusions
 
@@ -130,7 +132,7 @@ To keep away from a set another mod adds without making that mod required, name 
 
 ### Earthwork
 
-An earthwork is the ground a placement reserves at every start it decides: a level core centred on the start chunk's centre, and an apron that eases the ground back to its natural height around it. Terrain generation shapes it inside ReTerraForged's own terrain, before erosion runs, so the apron erodes and drains like the land around it while the core stays level and out of erosion. Final density gives both a single exact surface, and ReTerraForged's caves fade out over the 8 blocks beneath the lower of the natural and the levelled ground. Where two earthworks reach the same column, the one holding it more strongly shapes it.
+An earthwork is the ground a placement reserves at every start it decides: a level core centred on the start chunk's centre, and an apron that eases the ground back to its natural height around it. Terrain generation shapes it inside FreeTerraForged's own terrain, before erosion runs, so the apron erodes and drains like the land around it while the core stays level and out of erosion. Final density gives both a single exact surface, and FreeTerraForged's caves fade out over the 8 blocks beneath the lower of the natural and the levelled ground. Where two earthworks reach the same column, the one holding it more strongly shapes it.
 
 A candidate is surveyed on its natural ground before it is accepted:
 
@@ -149,7 +151,7 @@ A candidate is surveyed on its natural ground before it is accepted:
 | `placement.earthwork.max_relief` | `integer` | no limit | Most the natural ground under the core may rise and fall, `0–256` blocks. A candidate beyond it is refused and the region tries its next candidate. |
 | `placement.earthwork.min_above_water` | `integer` | none | Least height above the water line the level keeps, `0–64` blocks. Absent, a site whose level lies at or under the water line is left unlevelled. |
 
-Only the KTM2 terrain engine levels ground. Other ReTerraForged worlds still survey candidates against these limits but level nothing; worlds without ReTerraForged terrain cannot read heights, so candidates are accepted without an earthwork and the structure's own site survey decides alone. Keep the structure's `site.radius` inside the earthwork's `radius`, so its survey reads the levelled core rather than the apron. ReTerraForged decides which coast ground is beach by its height, so levelling a coastal site can change what is beach there; a structure whose biomes exclude beaches should avoid `coast`, as the Guild does.
+Only the KTM2 terrain engine levels ground. Other FreeTerraForged worlds still survey candidates against these limits but level nothing; worlds without FreeTerraForged terrain cannot read heights, so candidates are accepted without an earthwork and the structure's own site survey decides alone. Keep the structure's `site.radius` inside the earthwork's `radius`, so its survey reads the levelled core rather than the apron. FreeTerraForged decides which coast ground is beach by its height, so levelling a coastal site can change what is beach there; a structure whose biomes exclude beaches should avoid `coast`, as the Guild does.
 
 ### Surface structure
 
@@ -194,7 +196,7 @@ Only the KTM2 terrain engine levels ground. Other ReTerraForged worlds still sur
 | `site.max_height_variation` | `integer` | required | Most the highest and lowest surface may differ, `0–256` blocks. |
 | `site.max_water_depth` | `integer` | open water allowed | Deepest water any sample may stand in, `0–256` blocks; `0` requires dry ground. |
 
-Each column's surface is the top of whatever stands there, water counted, and its water depth is that surface less the ground under the water. Flatness is judged on the surface, which is what the structure is built onto. The start is the centre of the chunk the placement chose, the column an earthwork levels around. Whatever its rotation, the structure is centred there: the start piece is laid out first, then every piece is moved so the start piece's footprint centres on that column.
+Each column's surface is the top of whatever stands there, water counted, and its water depth is that surface less the ground under the water. Flatness is judged on the surface, which is what the structure is built onto. The start is the centre of the chunk the placement chose, the column an earthwork levels around. Whatever its rotation, the structure is centred there: the start piece is laid out first, then every piece is moved so the start piece's footprint centres on that column. The reserved opening ruin aligns its rotated portal block with that column.
 
 ### Exterior fluid processor
 
@@ -269,8 +271,6 @@ Both hostile tags ship with the mod. Every entry outside `minecraft` is optional
 | `#isekaiexpansion:overworld_hostile_strongholds` | 10 chunks | `minecraft:pillager_outposts`, `minecraft:woodland_mansions`, `takesapillage:pillager_structure`, `illagerinvasion:illager_fort`, `illagerinvasion:illusioner_tower`, `illagerinvasion:labyrinth`, `saintsdragons:igni_roost_set`, `saintsdragons:varasuchus_roost` |
 | `#isekaiexpansion:overworld_hostile_camps` | 6 chunks | `minecraft:swamp_huts`, `illagerinvasion:firecaller_hut`, `illagerinvasion:sorcerer_hut` |
 
-Snow can form only in a column exposed above the candidate position. Decorative roofs count as cover, including during initial generation, so a covered guild floor does not receive new snow. This rule does not remove snow already stored in a chunk.
-
 ## Validation
 
 - **A missing required key, a value out of range or an unknown enum value** fails the world-generation registry load, and the world does not open. Minecraft names the file and the key.
@@ -288,6 +288,6 @@ World-generation registries load when the world opens; `/reload` does not change
 
 ## Related
 
-- [Terrain](/en/wiki/terrain/) — the ReTerraForged terrain the site classes read and earthworks reshape.
+- [Terrain](/en/wiki/terrain/) — the FreeTerraForged terrain the site classes read and earthworks reshape.
 - [World spawn](/en/wiki/world-spawn/) — how the spawn point near the origin is chosen.
-- [Dungeon data](/en/wiki/dungeon-data/) — what the three dungeon entrances lead to.
+- [Dungeon data](/en/wiki/dungeon-data/) covers the vault behind Mourning Abbey.

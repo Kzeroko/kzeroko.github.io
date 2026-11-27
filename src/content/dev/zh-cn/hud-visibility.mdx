@@ -1,9 +1,9 @@
 ---
 title: "HUD 显隐与布局"
-description: "统一淡出已接入的界面，并让任务卡片避开随从与可见聊天内容。"
+description: "统一淡出已接入的界面，让任务卡片避开随从、聊天与能力轮盘，并驱动轮盘本身。"
 category: client
 order: 180
-updated: 2026-10-06
+updated: 2026-11-19
 ---
 
 `HudAPI` 统一管理已接入 HUD 的淡入淡出，各调用方分别持有会自动到期的隐藏请求。准星指向可阅读的悬赏告示时，预览会持续续期自己的请求，预览本身仍然显示。
@@ -30,6 +30,10 @@ static void focusedTick() {
 
 停止续期后，请求会自行到期。调用 `HudAPI.release(READING)` 可立即移除此调用方的请求；其他调用方仍有请求时，HUD 继续保持隐藏。
 
+### 在全屏遮盖下隐藏 HUD
+
+ModernUI HUD 根视图在游戏画面之后合成，位于所有界面之上；若采用淡出，遮盖开始后的前 `220` 毫秒仍会透出 HUD。`HudAPI.conceal(owner, lingerMs)` 建立同类请求，但会立即隐藏。遮盖每绘制一帧就续期一次。请求被移除或到期后，HUD 在 `320` 毫秒内淡入。加载舞台以 `isekaiexpansion:loading_stage` 为调用方，持有 `500` 毫秒的请求，从世界加载到预热及其退场的每一帧持续续期。
+
 ### 注册保留式界面
 
 挂载时，在 ModernUI 线程注册专用根视图。根视图的透明度交给 API 管理，面板自身的过渡动画放在子视图上。
@@ -52,6 +56,7 @@ static void detachHud(View root) {
 | --- | --- | --- |
 | `initClient()` | 客户端初始化 | 仅注册一次 tick 与断线处理；模组已调用。 |
 | `suppress(owner, lingerMs)` | 客户端线程 | 新增或延长该调用方的到期时间；`owner` 不可为空。 |
+| `conceal(owner, lingerMs)` | 客户端线程 | 与 `suppress` 一样新增或延长请求，但直接切换为隐藏，不经过淡出。 |
 | `release(owner)` | 客户端线程 | 移除该调用方的请求；不存在时不做处理。 |
 | `opacity()` | 客户端渲染线程 | 根据单调时钟返回 `0..1` 范围内的缓动透明度。 |
 | `render(context, draw)` | 客户端渲染线程 | 只影响此回调；透明度为零时跳过回调。 |
@@ -60,7 +65,7 @@ static void detachHud(View root) {
 
 | 时间项 | 数值 |
 | --- | --- |
-| 淡出 | `220` 毫秒 |
+| 淡出 | `220` 毫秒；`conceal` 不淡出 |
 | 淡入 | `320` 毫秒 |
 | 可接受的保持时长 | `1..60000` 毫秒；超出范围抛出 `IllegalArgumentException` |
 | 悬赏阅读保持时间 | `350` 毫秒；世界中的告示可读时持续续期 |
@@ -75,7 +80,7 @@ static void detachHud(View root) {
 
 随从状态栏保持固定位置。`PlayerHudOverlay` 上报整组状态栏的占用范围，宽度包含实际绘制的名字。内部的 `HudRenderBounds` 只在 HUD 绘制聊天的调用期间收集背景与文字，按绘制矩阵和 GUI 缩放换算成窗口物理像素，不读取聊天配置文件。
 
-几何信息变化时，`HudLayoutSnapshot` 通过现有的合并消息通道传给 ModernUI。`TrackedQuestHudLayout` 按当前宽度测量各卡片，将自然高度交给 `QuestHudPlacement`。任务先从可见随从下方往下排；遇到可见聊天区域前，移到随从右侧，从随从组的顶部重新向下排。右侧卡片也会避开之前超出随从列宽的任务卡片。多个聊天窗口的绘制范围互不接触时，会保留为独立障碍区域。
+几何信息变化时，`HudLayoutSnapshot` 通过现有的合并消息通道传给 ModernUI。`TrackedQuestHudLayout` 按当前宽度测量各卡片，将自然高度交给 `QuestHudPlacement`。任务先从可见随从下方往下排；遇到可见聊天区域或静止能力轮盘等固定 HUD 元素前，移到随从右侧，从随从组的顶部重新向下排。右侧卡片也会避开之前超出随从列宽的任务卡片。多个聊天窗口的绘制范围互不接触时，会保留为独立障碍区域。
 
 布局只在窗口内放置完整卡片。空间不足时，会在可用位置显示任务簿提示，必要时让最后一张卡片让出位置。如果整个窗口都没有空位，提示也可能无法显示，任务仍可在任务簿中查看。淡入淡出和缩放动画保持在卡片的分配范围内。
 
@@ -86,6 +91,67 @@ static void detachHud(View root) {
 先运行`./gradlew.bat compileJava`，再进入游戏检查布局。
 
 客户端验收应覆盖随从加入与离开、长名字、多张任务卡片、聊天淡出、多个移动后的聊天窗口、透明聊天背景、GUI 缩放及窗口尺寸变化。Chat Plus 的两种消息排列方向和未聚焦时使用原版聊天的模式也需检查。最终屏幕观感需在游戏中验证。
+
+## 能力轮盘
+
+玩家 HUD 在生命值画布旁以独立的 ModernUI 视图绘制两个弧形能力轮盘：待命技能悬于屏幕右缘，法术与弓术悬于左缘。相关类型属于 `client.ability` 与 `client.render.hudoverlay.player` 中的内部客户端代码，没有公开门面。玩家操作见[从这里开始](/zh-cn/wiki/getting-started/)。
+
+选择状态由 `SkillLoadoutClient` 与 `SpellSelectionClient` 管理，每个轮盘各有一个 `AbilityWheelSteering`。`MouseMixin` 先把视角输入交给 `AbilityWheelInput`，再交给战斗锁定。轮盘展开且 `abilityWheels.mouseSteering` 为默认值 `true` 时，视角转动会被截获。位移乘以 `abilityWheels.steeringSensitivity`，并抵消反转视角。按下主键保留焦点项，按下副键退回浏览开始时准备的项。两次按键都会被截获，轮盘在松开按键前保持关闭。
+
+`AbilityWheelOptions` 是 `IsekaiConfig` 中仅限本地客户端的 `ability_wheels` 分区，不做任何同步。
+
+| Key | 类型 | 默认值 | 作用 |
+| --- | --- | --- | --- |
+| `abilityWheels.layout` | `DIAL` 或 `ASTROLABE` | `ASTROLABE` | 按住时轮盘的展开方式，在浏览开始时读取。 |
+| `abilityWheels.mouseSteering` | boolean | `true` | 视角输入操控展开的轮盘，视角保持不动。 |
+| `abilityWheels.steeringSensitivity` | integer，`25`–`300` | `100` | 轮盘获得的视角位移百分比。 |
+| `abilityWheels.skill.scale` | integer，`10`–`100` | `55` | 右侧轮盘每 GUI 像素对应的轮盘单位百分比。 |
+| `abilityWheels.skill.offsetX` | integer | `-1` | 相对于右缘中点的 GUI 像素。 |
+| `abilityWheels.skill.offsetY` | integer | `0` | 相对于右缘中点的 GUI 像素。 |
+| `abilityWheels.spell.scale` | integer，`10`–`100` | `55` | 左侧轮盘的同一设置。 |
+| `abilityWheels.spell.offsetX` | integer | `1` | 相对于左缘中点的 GUI 像素。 |
+| `abilityWheels.spell.offsetY` | integer | `0` | 相对于左缘中点的 GUI 像素。 |
+
+转盘以竖直位移累积倾移，越过刻位后转入下一项，余量保留。
+
+| 转盘操控 | 数值 |
+| --- | --- |
+| 每项所需视角位移 | 计入灵敏度后 `30` 单位 |
+| 越过刻位的倾移 | 一项的 `0.6`，余量保留 |
+| 列表末端的回弹余量 | 一项的 `0.3` |
+| 倾移回落 | 最后一次位移后 `70` 毫秒开始 |
+| 环形 | `5` 项及以上；更短的列表停在两端 |
+
+星盘由 `AbilityAstrolabe` 一次排布所有条目。各环由内向外按容量比例分配条目，同一排列总是落在相同位置。任意方向的位移都会从中枢移动指针，选取最近的条目；只有另一项比当前项近出滞后距离时才会切换。若3道环仍放不下全部条目，所有条目会一同缩小，直至下限。
+
+| 星盘 | 数值 |
+| --- | --- |
+| 中枢 | 距屏幕边缘 `4` 个轮盘单位 |
+| 各环半径 | `96`、`146` 与 `196` 个轮盘单位；最多 `3` 道环 |
+| 每道环可占的弧 | 中线两侧各 `1.22` 弧度 |
+| 环上间距 | 全尺寸时 `46` 个轮盘单位 |
+| 缩小下限 | 全尺寸的 `0.6` |
+| 指针位移 | 计入灵敏度后每单位视角位移 `0.8` 个轮盘单位 |
+| 滞后距离 | `5` 个轮盘单位 |
+| 中枢死区 | 第一道环半径的 `0.45` |
+
+每次变化时，转动逻辑在客户端线程发布一个不可变的 `AbilityWheelSignal`，其中包括浏览开始时选定的展开方式与指针位置。各段动画曲线都是 `System.nanoTime()` 的纯函数，因此 ModernUI 线程上的 `AbilityWheelView` 与渲染线程上的 `AbilityWheelLight` 以各自帧率求出相同的值。HUD 快照只携带条目、准备索引、冷却与布局。
+
+| 曲线 | 时长 |
+| --- | --- |
+| 展开 | `260` 毫秒 |
+| 收起 | `230` 毫秒 |
+| 刻位涟漪 | `260` 毫秒 |
+| 确认 | `560` 毫秒 |
+| 取消 | `320` 毫秒 |
+
+`AbilityWheelLight` 在 `HudRenderCallback` 中通过 `ScreenShaderQuad` 绘制，位于 ModernUI 图层之下，透明度取 `HudAPI.opacity()`。弧形与转盘使用 `isekaiexpansion:ability_wheel` 核心着色器；星盘使用 `isekaiexpansion:ability_astrolabe`，展开时弧形光效随之淡出。两者都引入 `isekaiexpansion:ability_light.glsl`。视图发布各轮盘的悬挂位置及焦点条目的绘制位置，其余部分由光效在渲染时根据信号重新计算。
+
+`AbilityWheelGeometry` 以轮盘单位度量，再乘以该轮盘的 `scale`。只有当展开后的轮盘、当前条目数下的星盘各环（右侧还包括其下方的装备技能栏）放不进 GUI 高度减去上下各 6 个 GUI 像素时，这一缩放才会缩小。`PlayerHudModernOverlay.reportLayoutObstacles` 每个 HUD 帧都把两个静止轮盘与装备技能栏登记到 `HudLayoutSnapshot.obstacles`，任务列会像避开聊天一样停在它们上方。轮盘展开时装备技能栏会淡出；在松开按键之前，展开的轮盘与名称铭牌可能覆盖在流动面板之上。
+
+### 验证轮盘
+
+运行 `./gradlew.bat compileJava`。在客户端中以两种展开方式分别浏览 1、4、5、12 与 24 项的轮盘，推过转盘末端，快速甩过环形的接缝，并指向星盘最外环。分别以松开、确认与取消结束浏览。关闭 `abilityWheels.mouseSteering`，调整灵敏度，在按住期间打开界面，隐藏 HUD，并在备好法术时追踪多个任务。在多种 GUI 缩放与窗口尺寸下重复检查，包括 1280×720 与 3840×2160。
 
 ## 模态界面关闭
 

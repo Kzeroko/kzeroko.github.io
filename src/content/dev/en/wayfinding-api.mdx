@@ -3,7 +3,7 @@ title: "Wayfinding API"
 description: "Server-thread destination searches, structure surveys, work limits, result handling, dialogue integration and compass state."
 category: api
 order: 130
-updated: 2026-10-01
+updated: 2026-11-25
 ---
 
 `WayfindingAPI` searches the current dimension for a biome, terrain family or structure without owning the caller's interaction. Callbacks return a bounded search result; callers must still validate their player, world and active interaction before using it. `survey` finds the nearest generated starts of a set of structures, with their bounds.
@@ -104,7 +104,7 @@ Disabled terrain families can remain in the catalogue. The operator command dete
 | Kind | Catalogue source | Search implementation |
 | --- | --- | --- |
 | `BIOME` | The dimension's biome source entries, not the global biome registry. | Generator biome sampling; no chunk request. |
-| `TERRAIN` | All `TerrainFamily` IDs when the source is `TerrainBiomeSource`. | Prepared terrain-engine task on a dedicated worker; no chunk request. |
+| `TERRAIN` | All terrain family IDs when the world has a KTM2 terrain engine. |
 | `STRUCTURE` | Live structure registry entries with nonempty placement lists for this world. | Candidate placements and actual structure starts. |
 
 Biome and terrain labels use the ID's `biome` translation key with ID fallback. Structures use `structure.<namespace>.<path>`, replacing path slashes with dots. Their fallback splits slash, underscore, dot and hyphen separators and capitalises the first character of each word. Catalogue ordering is by ID; translated UI ordering is a separate presentation responsibility.
@@ -128,7 +128,7 @@ These are scheduling bounds, not a hard cap on total server-tick duration: candi
 
 Biome sampling uses a 64-block X/Z grid relative to the request origin. Heights include the clamped origin Y and world-bottom +16, then every 32 blocks to below world top, deduplicated and sorted. It first seeds matching cells within minimumDistance +64, floods 8 directions at 64 and 128 blocks and adjacent sampled heights, then searches outward rings for a non-excluded matching cell. The 128-block links can bridge a one-cell seam. World-border checks apply to samples. This is a conservative sampled-component exclusion, not exact biome topology.
 
-Structure search supports concentric rings and random-spread placements. Each random-spread cell contributes the start its placement actually settles on, so an `isekaiexpansion:ex_random_spread` cell whose start was relocated contributes that chunk, and one with no start contributes nothing. It deduplicates start chunks, filters locate points by horizontal range/world border and sorts candidates by distance. A candidate must pass `shouldGenerate`; the scheduler requests `STRUCTURE_STARTS` and polls with `getNow`, without joining on the server tick thread. A real start must have children, and the nearest horizontal point of its bounding box must be at least minimumDistance away. It returns the placement's locate point and does not mark the start explored. Unknown placement types or failed chunk results make the search incomplete; exhausted incomplete candidates yield `LIMIT_REACHED`. Concentric-ring candidates do not use the random-spread map threshold; the service's probe/deadline limits still apply.
+Structure search supports concentric rings and random-spread placements. Each random-spread cell contributes the start its placement actually settles on, so an `isekaiexpansion:ex_random_spread` cell whose start was relocated contributes that chunk, and one with no start contributes nothing. Structures sharing a placement share its candidate chunks. The search filters locate points by horizontal range/world border and sorts candidates by distance. A candidate must pass `shouldGenerate`; the scheduler requests `STRUCTURE_STARTS` and polls with `getNow`, without joining on the server tick thread. A real start must have children, and the nearest horizontal point of its bounding box must be at least minimumDistance away. It returns the placement's locate point and does not mark the start explored. Unknown placement types or failed chunk results make the search incomplete; exhausted incomplete candidates yield `LIMIT_REACHED`. Concentric-ring candidates do not use the random-spread map threshold; the service's probe/deadline limits still apply.
 
 Terrain preparation captures the engine, sampler and border on the server thread, then submits the sampling task. Tree-related families inspect their shared region; plains inspect planned regions. Other families first inspect districts where the requested family has first priority in the deterministic weighted ordering, avoiding unrelated geometry construction. If that pass finds nothing, the search falls back to the full district enumeration with normal competition. This changes search order, not generation ownership, and does not guarantee the nearest result. Sampling uses 64-block rings, coordinates aligned to 4 blocks, family/biome confirmation and the requested horizontal bounds. Region samples also require weight greater than 0.6. Returned terrain positions use Y = 0. They are references for direction/compass use, not verified landing positions. Interruption is checked during enumeration/confirmation.
 

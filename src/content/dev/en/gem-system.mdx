@@ -3,7 +3,7 @@ title: "Gem runtime"
 description: "Snapshot loading, item state, the gem atelier session, proc routing and the public requirement query."
 category: systems
 order: 40
-updated: 2026-11-02
+updated: 2026-11-22
 ---
 
 Gem definitions are shared snapshots; rolls, sockets and curses are item state. Most implementation types live under `internal.gem`. The public query surface is `api.gem.GemRequirementAPI`; the similarly named `internal.gem.api` package contains implementation enums, not public facades.
@@ -44,11 +44,11 @@ The following is **save data**, not a data-pack authoring format. Equipment hold
 | `ise_gem_attributes[].base_value` | `number` | `value` | Unscaled value retained so reapplying difficulty does not compound multipliers. |
 | `ise_gem_attributes[].entry_index` | `integer` | `absent` | Written for scaled fixed entries; application currently uses list position. |
 | `ise_gem_target_requirement` | `identifier` | `absent` | Random-gem restriction ID; absent allows any target, malformed or unresolved blocks matching. |
-| `ise_gem_difficulty_scaling` | `object` | `absent` | Persisted loot/difficulty context; invalid difficulty or non-positive area level yields no usable context. |
-| `ise_gem_difficulty_scaling.scaled` | `boolean` | `true when written` | Marker written by scaling; context reader does not gate on it. |
-| `ise_gem_difficulty_scaling.difficulty` | `string` | required for a usable context | Canonical dungeon difficulty; blank parses as common. |
-| `ise_gem_difficulty_scaling.area_level` | `integer` | `0` | Positive area level is required for scaling. |
-| `ise_gem_difficulty_scaling.loot_table` | `identifier` | `empty string` | Optional source loot-table ID retained with the context. |
+| `ise_gem_encounter` | `object` | `absent` | Persisted loot/difficulty context; invalid rarity or non-positive area level yields no usable context. |
+| `ise_gem_encounter.scaled` | `boolean` | `true when written` | Marker written by scaling; context reader does not gate on it. |
+| `ise_gem_encounter.rarity` | `string` | required for a usable context | Core loot rarity from common through unique. |
+| `ise_gem_encounter.area_level` | `integer` | `0` | Positive area level is required for scaling. |
+| `ise_gem_encounter.loot_table` | `identifier` | `empty string` | Optional source loot-table ID retained with the context. |
 | `ise_curse` | `object` | `absent` | One bound curse per equipment stack. |
 | `ise_curse.id` | `identifier` | required for a usable curse | Malformed or missing definition produces no effects. |
 | `ise_curse.mult` | `number` | `1` | Stored float strength; reader floors at 1. |

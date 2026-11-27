@@ -3,7 +3,7 @@ title: "Natural spawning data"
 description: "Configure spawn groups, environmental filters, group sizes and local density limits."
 category: data
 order: 100
-updated: 2026-11-16
+updated: 2026-11-17
 ---
 
 Natural spawn definitions configure server encounter selection and bounded group timing. They retain Minecraft's population caps and entity restrictions; changing a weight never guarantees a successful spawn.
@@ -64,9 +64,11 @@ This accepted group definition leaves timing and population probability inherite
 | `entries[].group.assist_radius` | `number` | `20` | Maximum range for loaded cohort discovery and shared visible threats; cohesion_radius–48 blocks. |
 | `entries[].group.max_attackers` | `integer` | `2` | Concurrent action reservations in the cohort; 1–8. Reservations expire and release on cancellation. |
 
+With `encounter`, the first selected entry sets the group size and admission chance; members then draw independently from active entries of that rule. Entry conditions are checked again at each position. Entries with chance 0 cannot contribute members.
+
 Cohorts preserve their identity when saved. Loaded nearby members elect a replacement when the leader disappears; this never loads a chunk. Cohort behaviour does not bypass population caps. Encounter placement is bounded by its own attempt budget inside one existing scheduled attempt. All six goblin variants use `rules/goblins.json` for surface patrols and `rules/cave_goblins.json` for cave groups.
 
-The surface habitat tag extends `#isekaiexpansion:pasture_animals` with swamps, mangrove swamps, windswept forests and sparse jungles. The cave tag includes those biomes, lush caves, dripstone caves and optional Worldroot Hollow (`isekaiexpansion:worldroot_hollow_ancient`). Both rules require block light of at most 7. Surface patrols require raw sky light of at least 1 and accept daylight; cave groups require zero sky light through `habitat: cave`. The two rules therefore do not add duplicate goblin entries at one position. Common melee variants have the highest weights, and all variants request 3–5 members. These entries request one equipment type per spawn group; nearby compatible patrols can join a cohort, but a mixed party is not guaranteed.
+The surface habitat tag extends `#isekaiexpansion:pasture_animals` with swamps, mangrove swamps, windswept forests and sparse jungles. The cave tag includes those biomes, lush caves, dripstone caves and optional Worldroot Hollow (`isekaiexpansion:worldroot_hollow_ancient`). Both rules require block light of at most 7. Surface patrols require raw sky light of at least 1 and accept daylight; cave groups require zero sky light through `habitat: cave`. The two rules therefore do not add duplicate goblin entries at one position. Common melee variants have the highest weights, and all variants request 3–5 members. Each patrol member independently draws its variant by weight from the active entries of that same rule. Mixed roles share one cohort from initialization; repeated roles remain possible, so diversity is not guaranteed in every patrol.
 
 ### Hostile pressure
 

@@ -3,7 +3,7 @@ title: "Fate Balance"
 description: "Choose daily-life blessings and burdens for meals, rest, social encounters and discoveries."
 category: core
 order: 20
-updated: 2026-10-07
+updated: 2026-11-23
 ---
 
 Fate Balance shapes your daily life with a starting budget of 10 points. Blessings spend points; burdens supply up to 6 more. Meals, sleep, personality and social traits share this budget.
@@ -100,7 +100,7 @@ Completed sleep restores the smaller of 30 and 70% of missing Comfort, rounded d
 
 Loot and eligible quest rewards must use IsekaiCore's grant event to receive the learning multiplier. Expansion's direct `isekaiexpansion:xp` quest reward and level potion bypass it. Combat experience is unchanged. Grants round to integers; small grants may not change.
 
-Fate Balance changes only the daily loot cap. Home-rest effects manage the combat cap separately. Each modified cap is recalculated every second from the current level; removing its last modifier restores that cap's default once. Neither path clears experience already used. See [level progression](/en/wiki/leveling/).
+Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent. [Level progression](/en/wiki/leveling/).
 
 Personality scales non-direct Comfort changes and the decay interval. Gains and losses round to integers while retaining a signed unit for a nonzero result; direct assignments bypass the scaling. Countenance changes apply only to factions whose current reputation is at or below −100. Eloquence and Charm remain separate dialogue attributes. Appetite changes hunger capacity without defining a healing multiplier.
 

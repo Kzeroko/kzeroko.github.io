@@ -3,7 +3,7 @@ title: "Shaders and materials"
 description: "Portal material generation and the status-driven entity aura pipeline."
 category: client
 order: 50
-updated: 2026-10-22
+updated: 2026-11-20
 ---
 
 Portal materials render generated textures onto entities; status auras capture an entity silhouette and composite it over the scene. Both use Satin-managed effects, but they own separate clocks, targets and lifecycle state. `ShaderFXAPI` is the client facade for aura render hooks; portal helpers remain internal rendering machinery.
@@ -12,7 +12,7 @@ Portal materials render generated textures onto entities; status auras capture a
 
 `PortalTextureManager` owns local and global generated textures. `PortalEntityRenderer` draws the body and energy with ordinary translucent and translucent-emissive entity programs respectively. Both use `LEQUAL`, write colour and depth, and use `ITEM_ENTITY_TARGET` for Fabulous transparency composition. Neither layer culls back faces. Energy outside the absorbing body contributes its own depth, preventing farther water or sky from overwriting it; discarded transparent texels leave the exterior open. Portal rendering and texture generation skip Iris shadow passes.
 
-`IShaderFXEffect` opts a status effect into observer synchronisation and silhouette rendering. `ShaderFXEffectSync` sends vanilla effect packets on application, reapplication, removal and the start of tracking. Its broadcast skips the affected player, whose own status packets are handled separately by vanilla. The aura's visual outro does not extend the status effect or its attribute modifiers.
+`IShaderFXEffect` opts a status effect into silhouette rendering and into observer synchronisation for players. `ObservedStatusSync` sends vanilla effect packets to every tracking player: every effect of a non-player creature, and only shader effects of a player. Applications and reapplications are coalesced per entity and effect and flushed at the end of the server tick, at most once every 20 ticks (1 second) per effect; removals and the start of tracking send at once. Its broadcast skips the affected player, whose own status packets are handled separately by vanilla. The aura's visual outro does not extend the status effect or its attribute modifiers.
 
 ## Runtime model
 

@@ -3,7 +3,7 @@ title: "Mob combat and presentation"
 description: "Server-owned monster actions, patrol tactics and synchronized GeckoLib sound and weapon trails."
 category: systems
 order: 165
-updated: 2026-11-16
+updated: 2026-11-26
 ---
 
 `IsekaiCombatMob` hosts shared monster profiles and per-entity combat state. Goblins use this foundation for mixed patrols, committed attack phrases, defensive reactions and client presentation.
@@ -19,6 +19,8 @@ Profiles share action definitions. Each entity owns its current action, group, t
 Attack rate is `generic.attack_speed / 4`, clamped to 0.5–2. It is sampled when an action starts. Animation, event crossings, recovery and leap flight use that committed rate; an attribute change affects the next phrase. Damage events run on the server exactly once when their authored tick is crossed.
 
 Group discovery considers at most 16 loaded allies, with a 40–46-tick (2–2.3-second) deadline checked by staggered perception. Revenge can refresh it immediately, with a 12-tick (0.6-second) debounce. Goblin cohorts admit 2 attackers; surviving leases transfer when a leader is replaced. Roles choose approach positions, while isolated wounded goblins retreat. Shields use facing and guard capacity; dodges move the collision body without granting invulnerability. Leap landing and dodge routes require supported, unobstructed terrain and do not load chunks.
+
+The Ossuary Regent's pursuit attacks and the Needlefoot's dash use `MobGroundMovement.stride`. Each stride checks the mob's step height and the collision surface under each corner of its body. This lets a wide boss span several stair treads and cross an Arona layer at its actual height. Walls, insufficient headroom, unsafe drops and hazardous footing stop the advance. Hit timing still follows the authored action clock.
 
 `GoblinEntity` implements `Monster`, registers in `SpawnGroup.MONSTER`, uses `SoundCategory.HOSTILE` and disallows Peaceful persistence. All equipment variants share the goblin social family. Unowned packmates share the existing team protection resolver, including attributed projectiles and area spells; the hexer's fire and frost do not harm its allies. Player ownership takes precedence over wild-pack allegiance.
 
