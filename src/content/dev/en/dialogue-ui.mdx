@@ -3,7 +3,7 @@ title: "Dialogue objects and UI"
 description: "Blabber blocking objects, repeatable exchanges, the extendable dialogue screen, panels and the resource-pack theme."
 category: client
 order: 135
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 Dialogue objects let a server interaction temporarily replace ordinary choices with a catalogue, a trade counter or a short set of answers. On the client, the whole dialogue screen is a ModernUI fragment that a host restyles by subclassing; catalogue and trade objects are presented by replaceable panels, and the look comes from a resource-pack theme.
@@ -200,7 +200,7 @@ The panel talks back through `DialoguePanelHost`: `submit(entry, quantity)` answ
 
 IsekaiExpansion's `MerchantTradePanel` shows stock, unit price and how many the player carries, names the action Buy or Sell with the quantity, and puts the merchant's rank and price adjustment beside the title. Catalogue rows and item choices bind their display stack and extra lines through `host.tooltips().bind(view, stack, lines)`. Blabber calls Minecraft's item tooltip renderer after the screen draws, so item components and held-key descriptions update under a stationary pointer. Text-only hints use `bind(view, lines)`.
 
-`IsekaiDialogueScreen` places the NPC relationship and merchant standing cards at the upper left. The personal purse and the labelled party treasury share the upper right and stack when space is tight. The client thread samples the balances. Treasury updates carry the party ID and its balance in copper, and the HUD displays an update only for the current party.
+`IsekaiDialogueScreen` places the NPC relationship and merchant standing cards at the upper left and one `DialogueFundsCard` at the upper right; when the card would reach the left cards, it moves below them. The card is drawn with `DialogueFrames` and shows the purse and, in a party, the treasury as ledger lines over one right-aligned column grid. `client.funds.FundsTracker` samples both balances on the client thread every tick into an immutable `FundsSnapshot`, which also feeds the exploration HUD's `FundsHudOverlay`. Treasury syncs carry the party ID, the balance in copper and the party icon index, and the client keeps only the active party's values. `LedgerRoll` animates a change on the UI thread with the card's size fixed, so the panels below never move. These are internal client classes.
 
 ### Controls
 
@@ -343,7 +343,7 @@ Item icons in dialogue widgets are captured once per item and NBT into a 96-pixe
 
 Compile the Blabber checkout and IsekaiExpansion separately with `./gradlew.bat compileJava`; compilation does not exercise these interactions.
 
-In game, open a bed-heavy lodging register and a trade counter with chests, beds and GeckoLib gear, then look at NPCs in the world: their textures must stay stable. Check quantities at each limit reason, a sale, a barter trade, paging, search with movement letters, tabs, the return from haggling, auto-advance, Ctrl fast-forward, paged long speech, the story log across a handoff, both languages with the theme fonts, and several GUI scales.
+In game, open a bed-heavy lodging register and a trade counter with chests, beds and GeckoLib gear, then look at NPCs in the world: their textures must stay stable. Check quantities at each limit reason, a purchase that drains the purse into the party treasury (both ledger lines roll and the coin sound plays once), a sale (the purse sound), a barter trade, paging, search with movement letters, tabs, the return from haggling, auto-advance, Ctrl fast-forward, paged long speech, the story log across a handoff, both languages with the theme fonts, and several GUI scales.
 
 Check stale/duplicate tokens, out-of-range quantities, invalid entry IDs, noncancellable empty objects, replacement callbacks, timeout, reload, screen closure and disconnect. Confirm payload NBT never appears in the client packet and an accepted callback can open the next object.
 

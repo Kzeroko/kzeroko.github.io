@@ -3,7 +3,7 @@ title: "对话对象与界面"
 description: "Blabber 阻塞对象、可重复交易、可继承的对话界面、面板与资源包主题。"
 category: client
 order: 135
-updated: 2026-11-27
+updated: 2026-11-28
 ---
 
 对话对象让服务端交互暂时用目录、交易柜台或一组简短回答替代普通选项。客户端的整个对话界面是一个 ModernUI fragment，宿主通过继承来改造外观；目录与交易对象由可替换的面板呈现，外观则来自资源包主题。
@@ -200,7 +200,7 @@ DialogueClientAPI.registerPanel(new Identifier("example", "ledger"), ExampleLedg
 
 异界扩展的 `MerchantTradePanel` 显示库存、单价和玩家已持有的数量，把操作按钮写作带数量的买入或卖出，并在标题旁显示商人等级与价格调整。货品行和带物品的选项通过 `host.tooltips().bind(view, stack, lines)` 绑定展示用的物品栈和附加说明。界面绘制完后，Blabber 调用 Minecraft 的物品提示渲染器。指针停在原处时，物品组件和按键展开的说明也会更新。纯文字提示使用 `bind(view, lines)`。
 
-`IsekaiDialogueScreen` 在左上角显示 NPC 关系卡和商人信誉卡，右上角并排显示个人钱袋和带标题的小队金库，空间不足时上下排列。余额在客户端线程采样。金库同步包携带小队 ID 和以铜币计的余额，HUD 只显示与当前小队匹配的数值。
+`IsekaiDialogueScreen` 在左上角显示 NPC 关系卡和商人信誉卡，在右上角显示一张 `DialogueFundsCard`；它会碰到左侧卡片时移到其下方。该卡用 `DialogueFrames` 绘制，以账簿行显示钱袋，加入小队时再显示小队金库，各行共用一套右对齐的币种列。`client.funds.FundsTracker` 每个 tick 在客户端线程把两份余额采样为不可变的 `FundsSnapshot`，探索 HUD 的 `FundsHudOverlay` 也使用同一快照。金库同步携带小队 ID、以铜币计的余额和小队图标序号，客户端只保留当前小队的数值。`LedgerRoll` 在 UI 线程播放变化动画，卡片尺寸保持不变，下方面板不会移动。这些都是内部客户端类。
 
 ### 操作
 
@@ -343,7 +343,7 @@ DialogueClientAPI.registerPanel(new Identifier("example", "ledger"), ExampleLedg
 
 在 Blabber 仓库与异界扩展分别运行 `./gradlew.bat compileJava`；编译不能验证这些交互。
 
-在游戏内打开床铺较多的住宿登记簿，以及摆着箱子、床和 GeckoLib 装备的交易柜台，然后观察世界中的 NPC：它们的纹理必须保持稳定。检查各种上限原因下的数量、卖出、易物交易、翻页、用移动字母搜索、过滤标签、议价后返回、自动前进、Ctrl 快进、分页的长台词、跨交接的剧情回顾、两种语言下的主题字体，以及多种 GUI 缩放。
+在游戏内打开床铺较多的住宿登记簿，以及摆着箱子、床和 GeckoLib 装备的交易柜台，然后观察世界中的 NPC：它们的纹理必须保持稳定。检查各种上限原因下的数量、钱袋不足而由小队金库补足的购买（两行账簿都会滚动，硬币声只响一次）、卖出（钱袋声）、易物交易、翻页、用移动字母搜索、过滤标签、议价后返回、自动前进、Ctrl 快进、分页的长台词、跨交接的剧情回顾、两种语言下的主题字体，以及多种 GUI 缩放。
 
 检查旧或重复 token、超出范围的数量、无效条目 ID、不可取消的空对象、替换回调、超时、重载、关闭界面与断线。确认载荷 NBT 不进入客户端数据包，并且已接受的回调可以打开下一对象。
 

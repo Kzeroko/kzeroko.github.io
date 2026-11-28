@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-11-26
+updated: 2026-11-28
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -291,7 +291,7 @@ All IDs below use `isekaiexpansion:`. A draft offers up to `3` distinct eligible
 | `iron_resolve` | `1–3` | After you take damage, gain Resistance I/II/III for 3 seconds. |
 | `windstep` | `1–3` | Gain Speed I/II/III throughout the run. |
 | `frost_riposte` | `1–3` | An enemy that hurts you suffers Slowness II/III/IV for 3.5/4.5/5.5 seconds and Iced for 4 seconds. Cooldown 5 seconds. |
-| `storm_conductor` | `1–3` | Every 4 enemy hits, the final hit arcs to up to 2/3/4 other visible enemies within 6 blocks of the target, dealing 3/4/5 lightning damage. Cooldown 0.5 seconds. |
+| `storm_conductor` | `1–3` | Every 4th enemy hit starts a chain of up to 2/3/4 hops, each dealing 3/4/5 lightning damage. Each arc seeks the nearest new enemy visible within 6 blocks of the last hit. Cooldown 0.5 seconds. |
 | `predators_tempo` | `1–3` | An enemy defeat grants Haste I/II/III and Speed II/III/IV for 5 seconds. |
 | `second_wind` | `1–3` | Survive a hit at 30% health or less to recover 20%/25%/30% of your maximum health. Cooldown 30 seconds. |
 | `lucid_mind` | `1–3` | Gain 25/50/75 Mental Resistance for this run. |
