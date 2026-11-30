@@ -3,7 +3,7 @@ title: "起源图标资源"
 description: "种族精灵图发现、职业与专业物品图标，以及头像渲染。"
 category: assets
 order: 150
-updated: 2026-11-18
+updated: 2026-11-29
 ---
 
 种族图标与职业、专业图标使用不同资源路径。添加图片前先确认起源层：种族精灵图在资源重载时发现，物品图标则需要注册物品，并为物品渲染界面提供模型。
@@ -50,7 +50,7 @@ updated: 2026-11-18
 | 种族精灵图缺失 | 使用 `AssetUtil.Icons.DEFAULT_ICON` 指向的 `isekaiexpansion:textures/item/icons/default.png`。 |
 | 平面物品图标 | 直接解析构造出的物品纹理路径。该本地路径不会在图片缺失时替换为种族后备图；图片加载由 ModernUI 负责。 |
 | `OriginIconView` | 平面图片按比例适配。任一源尺寸大于视图时使用线性采样，否则使用最近邻。缓存图片关闭后重新解析。 |
-| Origins 选择器 | 精灵图描述符使用 `OriginIconView`；物品描述符使用实时 `OriginItemStackView`，包括第三方任意展示物品与随机选项。 |
+| Origins 选择器 | 精灵图描述符使用 `OriginIconView`；物品描述符使用实时 `OriginItemStackView`，包括第三方任意展示物品、随机选项及其候选池中的命途。 |
 | `TriggerSkillPortraitView` | 带内边距适配图片，并按源尺寸与视图尺寸选择采样。 |
 | 进阶星图、详情徽章与玩家 HUD 头像 | 使用 `ModernUiRoundImage`，居中裁剪并填满圆形；裁剪缩放比例低于 1 时使用线性采样，否则使用最近邻。最外圈像素至少 92% 透明的进阶图像视为剪影，以头像半径的 1.46× 完整绘制。 |
 

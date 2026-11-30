@@ -3,7 +3,7 @@ title: "Dynamic player modules"
 description: "Grant-driven player state, archery execution and shared presentation ownership."
 category: systems
 order: 39
-updated: 2026-11-18
+updated: 2026-11-30
 ---
 
 `DynamicPlayerComponent` hosts optional internal modules under `isekaiexpansion:dynamic_player`. The host owns persistence and owner-only synchronisation; modules exist only while their live eligibility and source identity agree. These implementation types are internal, not public integration facades.
@@ -30,7 +30,7 @@ CCA requires the host key in `fabric.mod.json` as well as in `ComponentsInitiali
 
 ## Contracts
 
-`ArcheryRuntime` validates live grants, action restrictions, energy and cooldown before accepting a request. A mode's additional arrows do not recursively run mode release. Native crossbow multishot claims one paid augmentation per player tick. Generated trigger/echo projectiles dispatch ranged scaling once, disable pickup and carry batch immunity-frame bypass. Protection is checked both during collision selection and immediately before arrow damage; extra magic is applied only after a successful base hit.
+`ArcheryRuntime` validates live grants, action restrictions, energy and cooldown before accepting a request. A mode's additional arrows do not recursively run mode release. Native crossbow multishot claims one paid augmentation per player tick. Generated trigger/echo projectiles dispatch ranged scaling once, disable pickup and carry batch immunity-frame bypass. Protection is checked during collision selection and immediately before arrow damage. Ordinary arrows apply extra magic after a successful base hit. A bow can implement `ArcheryWeapon.createTechniqueArrow` to supply its projectile to bursts and echoes. Domain of Ego folds the technique’s elemental bonus into one Frost hit using that arrow’s ranged damage and Frost coefficient.
 
 Successful common releases use `cast.common_3`; paid piercing and charged releases use `cast.common_2`. Archery release and elemental impact cues use `EffectSoundAPI`, sharing the spell sound limiter. For the same sound and category, only the first cue within 8 blocks plays in each world tick; later ticks and more distant sources remain audible. Successful sequence spawns play at the arrow origin, including the overhead rain aperture. Native crossbow releases and the vanilla contact sounds of batch arrows use the same gate. Ordinary bow releases already emit one cue per shot, and silent batch arrows keep their vanilla contact sounds muted.
 
@@ -50,7 +50,7 @@ The public tracked aiming pose is separate from owner-only resource state, allow
 
 Elemental flight release uses trigger 0 with a bounded 4-tick (0.2-second) client drain. The native effect drains within 9 frames (0.15 seconds). Its short wake is a closed taper attached to the arrow. Native material flow, counter-rotating wind surfaces and bounded breathing share a seamless 4-second cycle without respawning the emitter. The effect faces projectile velocity and follows the interpolated projectile position after the launch blend.
 
-`ArcheryFlight` synchronises flight identity and persists it with the projectile. Piercing uses ×1.5 launch speed, 0.997 drag and 0.018 gravity; charged uses ×1.75, 0.995 and 0.03. Launch acceleration is capped at 6 blocks per tick without slowing faster arrows. Weapon damage compensates for the velocity change. Water keeps vanilla drag. `ArrowTrajectory` checks the arc to a visible point on the target, adding a short horizontal offset for steady ground movement. If it cannot find a clear arc to the offset point, it retries the visible point at its current position. If neither arc works, the arrow keeps its original launch velocity.
+`ArcheryFlight` synchronises flight identity and persists it with the projectile. Piercing uses ×1.5 launch speed, 0.997 drag and 0.018 gravity; charged uses ×1.75, 0.995 and 0.03. Launch acceleration is capped at 6 blocks per tick without slowing faster arrows. On vanilla arrows, the damage calculation compensates for the increase in speed. Projectiles implementing `ArcheryWeapon.SpellArrow` receive the damage and speed multipliers separately. Water keeps vanilla drag. `ArrowTrajectory` checks the arc to a visible point on the target, adding a short horizontal offset for steady ground movement. If it cannot find a clear arc to the offset point, it retries the visible point at its current position. If neither arc works, the arrow keeps its original launch velocity.
 
 Veilpiercer and Daybreak also save the release rank in `ise_archery_draw_rank` on the server. A successful hit that gets through a ward resolves its effect from the saved rank, even after a refund or chunk reload. A projectile that only shares the trajectory has no draw effect. The hold card reads the same `ArcheryDraw` entry for its localized arguments.
 
@@ -58,7 +58,7 @@ Veilpiercer and Daybreak also save the release rank in `ise_archery_draw_rank` o
 
 For elemental arrows, `ArcheryPresentation` selects one of six impact palettes for Wind, Fire, Frost, Lightning, Water and Earth. Particle colours, procedural surfaces and material edges agree within each palette. Impact scale is 1.25 normally, 1.55 for piercing and 1.85 for charged shots, against the authored 1.8-block span. These one-shot impacts do not use the flight effect’s RGB dynamic input.
 
-For Sevenfold Starfall the tracked arrow art selects a separate cached profile after spawn. Its shaft uses the same model locator and live input 0. The closed mantle uses normal blending so its violet body survives bright skies. The native material shears the flame mask over time to pick out moving aquamarine crests, with three tapered vanes and a narrow bright point. The dedicated surface hit uses input 1 for size and the Shooting Star sound cue. Ranks I/II/III scale shaft and impact by ×1/1.27/1.55. Finishing hits apply another ×1.65.
+Pristine and Waltz arrows reserve their flight trail for the weapon, including during Elf techniques and Sevenfold Starfall. The client enables `ego-pristine-flight` when the effect resource is present. On ordinary and spectral arrows, Sevenfold Starfall selects its cached profile from the tracked arrow art after spawn. Its shaft uses the same model locator and live input 0. The closed mantle uses normal blending so its violet body survives bright skies. The native material shears the flame mask over time to pick out moving aquamarine crests, with three tapered vanes and a narrow bright point. The dedicated surface hit uses input 1 for size and the Shooting Star sound cue. Ranks I/II/III scale shaft and impact by ×1/1.27/1.55. Finishing hits apply another ×1.65.
 
 ## Extending it
 

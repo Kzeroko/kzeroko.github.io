@@ -3,7 +3,7 @@ title: "战利品补丁"
 description: "在服务端重载时筛选并修改战利品表。"
 category: data
 order: 105
-updated: 2026-10-23
+updated: 2026-11-30
 tags: []
 ---
 
@@ -15,7 +15,7 @@ tags: []
 
 内置策略为 `isekaiexpansion:loot/foreign_nbt` 和 `isekaiexpansion:loot/pack_rewards`。用同 ID 的禁用文件即可关闭对应策略。
 
-另有三项目录表补丁：`isekaiexpansion:loot/chest_pickups/common`、`isekaiexpansion:loot/chest_pickups/uncommon`与`isekaiexpansion:loot/chest_pickups/rare`，优先级为20。它们填充对应的`isekaiexpansion:chest_pickups/common`、`isekaiexpansion:chest_pickups/uncommon`与`isekaiexpansion:chest_pickups/rare`表。普通宝箱追加3次独立抽取：装备、宝石类材料和杂项，每类最多1件。因此，装备可以与宝石或锻造石以及隐琉封印同时出现。每池总权重为10025。装备权重分别为普通300、罕见140、稀有50；宝石类权重为聚熔宝石600、锻造石碎片450、锻造石125、锻造石块35；封印权重为25。三池的空结果权重依次为9535、8815、10000。
+另有三项目录表补丁：`isekaiexpansion:loot/chest_pickups/common`、`isekaiexpansion:loot/chest_pickups/uncommon`与`isekaiexpansion:loot/chest_pickups/rare`，优先级为20。它们填充对应的`isekaiexpansion:chest_pickups/common`、`isekaiexpansion:chest_pickups/uncommon`与`isekaiexpansion:chest_pickups/rare`表。普通宝箱分别抽取装备、宝石类材料、强化材料和杂项。宝石类材料池的总权重为 10000，其中聚熔宝石为 800、具名固定或元素宝石为 55、锻造石碎片为 450、锻造石为 125、锻造石块为 35，剩余 8535 权重落空。装备池的普通、罕见、稀有装备权重分别为 300、140、50，空结果为 9535。杂项池的隐琉封印权重为 25，空结果为 10000。
 
 ## 最小示例
 

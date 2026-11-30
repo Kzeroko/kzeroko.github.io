@@ -3,7 +3,7 @@ title: "法术集成"
 description: "注册、投递约定、星界能量扣费、物品数据与依赖衔接。"
 category: systems
 order: 30
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 法术集成使用 Spell Engine 的世界注册表与自定义投递处理器。异界扩展的 `spell` 及 `internal.spell` 类型属于内部集成入口，不是公开 API 门面；数据包编写见[法术数据](/zh-cn/wiki/spell-data/)。
@@ -70,7 +70,7 @@ updated: 2026-11-27
 
 操作方式见[战斗瞄准](/zh-cn/wiki/spell-targeting/)。每个本地 `ClientCastController` 持有临时的 `CombatTargetLock`。Q 获取或释放目标。`startSpellCast` 和 `tick` 中的包装逻辑按实际施放的法术校验目标。施法结束后重新按当前武器或备选法术校验。
 
-`SpellTargetEligibility` 接受 `AIM` 和 `BEAM`，沿用上游投送、效果意图及实体关系。两种保护模式下，`CombatTargetPolicy.allowsLock` 都允许手动锁定可参与 PvP 的对手。瞄准法术确定施法目标时，按实际效果意图复核 `CombatTargetPolicy.allows`。弓箭辅助瞄准及伤害投送仍由服务端校验。首次选取优先使用精确射线，再按屏幕角度、距离和实体 ID 排序可见的有效候选。当前目标只要有效就保持选中。目标死亡时在切换区域内搜索一次。因其他原因丢失目标则解除锁定。自身回退和其他法术形状保留原有规则。射线类法术在应用朝向后仍沿完整射线选取。
+`SpellTargetEligibility` 接受 `AIM` 和 `BEAM`，沿用上游投送、效果意图及实体关系。两种保护模式下，`CombatTargetPolicy.allowsLock` 都允许手动锁定可参与 PvP 的对手。瞄准法术确定施法目标时，按实际效果意图复核 `CombatTargetPolicy.allows`。弓箭辅助瞄准及伤害投送仍由服务端校验。首次选取优先使用精确射线，再按屏幕角度、距离和实体 ID 排序可见的有效候选。当前目标只要有效就保持选中。开启 `autoLockNextOnKill` 时，目标死亡会在切换区域内触发一次搜索。关闭时会立即解除锁定。因其他原因丢失目标则解除锁定。自身回退和其他法术形状保留原有规则。射线类法术在应用朝向后仍沿完整射线选取。
 
 | 策略 | 数值 |
 | --- | --- |
@@ -101,7 +101,7 @@ updated: 2026-11-27
 
 Miku分配使用`isekaiexpansion:all_spells`池、8槽、`extra_tier_binding`为7，初始列表为空。该池标记通用载体：候选包含已绑定法术与当前可合并书卷上的有效法术，不限制命名空间，也不会免费列出整个注册表。服务端当前材料和原生处理器拥有最终决定权；绑定成功消耗一本书卷。解绑遵循上游设置，不返还材料。已安装的第三方Spell Engine法术共用这份约定，无需命名空间白名单。
 
-地下城战利品箱通过 `LootAPI.createDungeonChestContext` 绑定动态掉落项 `isekaiexpansion:dungeon/scroll`。该项从注册表中选取具备学习定义且阶位为正的异界扩展法术，再由 `SpellScrollAPI.create` 绑定书卷并设置外观。普通箱有6%的概率调用 `dungeon_rewards/knowledge`，宝库箱为45%。该表只抽一次，法术书卷权重为3，蓝图权重为2。此上下文会传递至嵌套战利品表，使地图作者在其他命名空间下也能保留法术绑定。创造物品组也列出其他模组已注册的可学习法术。
+地下城战利品箱通过 `LootAPI.createDungeonChestContext` 绑定动态掉落项 `isekaiexpansion:dungeon/scroll`。该项从注册表中选取具备学习定义且阶位为正的异界扩展法术，再由 `SpellScrollAPI.create` 绑定书卷并设置外观。普通箱有8%的概率调用 `dungeon_rewards/knowledge`，宝库箱为50%。该表只抽一次，法术书卷权重为3，蓝图权重为2。此上下文会传递至嵌套战利品表，使地图作者在其他命名空间下也能保留法术绑定。创造物品组也列出其他模组已注册的可学习法术。
 
 `SpellBindingScreenRegistrationMixin`在Spell Engine原本的绑定界面注册中替换为ModernUI `MenuScreenFactory`。每次注册只转发一次，仅修改绑定处理器的工厂，不再于客户端启动回调中重复注册。冒险者书桌包含载体与书卷下拉选单、带筛选的法术目录及详情档案。选项遵循原生槽位插入规则，按阶位与名称排列，滚动区高度最多176 dp，展开一项会收起另一项；卷轴标签包含法术名称。`SpellSigilView`以学派颜色的环绘制法术或融合图标，52 dp及以上另加阶位数字封印。档案将原生效果描述、四项战斗数值和亲和要求分区显示，操作按钮固定在滚动区下方。`client.screen.adventurer`中与术式编织台共用的`AdventurerViews`对面板、内容布局和滚动视口逐层裁剪，卡片不会越过固定页首或页尾。过长的选项与卡片标签最多显示两行并省略，悬停仍可查看完整名称。进入、选择、结果提示、悬停与按压动画由`ModernUiMotion`管理，关闭时取消所属动画。
 

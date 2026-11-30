@@ -3,7 +3,7 @@ title: "Loot API"
 description: "Register ordered reload-time edits and weighted replacements."
 category: api
 order: 105
-updated: 2026-10-23
+updated: 2026-11-30
 tags: []
 ---
 
@@ -37,7 +37,7 @@ Attach that function through a normal loot builder. For a patch's JSON function 
 
 ### Shared chest pickup
 
-`LootAPI.addChestPickups(id, builder)` adds 3 independent pools to paths beginning `chests/`: equipment, gem-like materials and miscellaneous pickups. Each pool rolls once without a luck bonus and can add at most 1 item. A chest can receive all 3 categories together. Each pool totals 10025 weight, preserving each item's existing probability; chance is its weight divided by 10025.
+`LootAPI.addChestPickups(id, builder)` adds four independent rolls to paths beginning `chests/`. Equipment and miscellaneous pools each total 10,025 weight. The gem and perk pools each total 10,000. Each roll can add at most one item.
 
 | Category | Outcome | Weight |
 | --- | --- | --- |
@@ -45,11 +45,14 @@ Attach that function through a normal loot builder. For a patch's JSON function 
 | Equipment | Common equipment | 300 |
 | Equipment | Uncommon equipment | 140 |
 | Equipment | Rare equipment | 50 |
-| Gem-like | None | 8815 |
-| Gem-like | Fusible Gem | 600 |
+| Gem-like | None | 8535 |
+| Gem-like | Fusible Gem | 800 |
 | Gem-like | Smithing Stone Shard | 450 |
 | Gem-like | Smithing Stone | 125 |
 | Gem-like | Smithing Stone Chunk | 35 |
+| Gem-like | Named fixed or elemental gem | 55 |
+| Perk | None | 9400 |
+| Perk | Imprint Crystal, Recasting Prism, Ember Crystal or Rime Crystal | 150 each |
 | Misc | None | 10000 |
 | Misc | Veilglass Seal | 25 |
 

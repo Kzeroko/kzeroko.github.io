@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-11-28
+updated: 2026-11-30
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -12,7 +12,7 @@ A native dungeon combines a server definition, Jigsaw templates and a configured
 
 Definitions live at `data/<namespace>/dungeons/**/*.json`. A file normally uses its resource ID, unless `id` overrides it. Jigsaw pools and templates remain ordinary world-generation resources; titles and messages use client language files.
 
-You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the upper gaol gallery. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. Descend to the receiving yard and clear the turnkeys to open a third route into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Open the funerary pickups with an empty main hand. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. Clearing the vault starts a six-minute cooldown for each participant.
+You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the visitors’ grille just outside the upper gaol gate. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. Starting the muster in the receiving yard drops the west and north shutters. Both galleries stay open to the yard. Defeating the turnkeys raises both shutters and opens the southern postern into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Open the funerary pickups with an empty main hand. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. Clearing the vault starts a six-minute cooldown for each participant.
 
 ## Minimal example
 
@@ -244,8 +244,10 @@ Place `isekaiexpansion:dungeon_obelisk` with its inscription facing the approach
 | `targets` | `players`, `followers`, or `players_and_followers` (default). |
 | `effective_radius` | 1–32 blocks, default 5. |
 | `reuse` | `one_off` spends one shared charge per instance. `cooldown` restores it after `cooldown_ticks` (1–72,000, default 1,200). A use that helps nobody preserves the charge. |
-| `effect_set` | Resource ID under `data/<namespace>/dungeon_obelisk_effects/`. Each file has an `effects` array of 1–8 beneficial, non-instant effects with `id`, `duration_ticks` (1–3,600) and optional `amplifier` (0–4). The supplied `isekaiexpansion:pilgrims_vigil` grants 45 seconds of night vision and 20 seconds of fire resistance. |
+| `effect_set` | Resource ID under `data/<namespace>/dungeon_obelisk_effects/`. Each file has an `effects` array of 1–8 beneficial, non-instant effects with `id`, `duration_ticks` (6,000–72,000 ticks, or 5–60 minutes) and optional `amplifier` (0–4). The supplied `isekaiexpansion:pilgrims_vigil` grants 8 minutes of night vision and 5 minutes of fire resistance. |
 | `color` | Packed RGB integer from 0 to 16,777,215. The in-game editor accepts six hex digits. The inscription and activation aura share this tint. |
+
+Set your respawn point at the altar under the centre lantern of the Abbey’s eastern gatehouse before entering the Vault.
 
 Mourning Vault caches draw basic supplies 2–3 times. Arrows come in bundles of 1–6, steel ingots come singly, and iron ingots, leather, amethyst shards and spectral arrows come in bundles of 1–2. Treasury chests draw 4–6 times and can give up to 20 arrows in one draw.
 
@@ -255,18 +257,22 @@ Ordinary caches use `isekaiexpansion:dungeon_rewards/cache` and the two exit che
 
 | Reward | Ordinary cache | Treasury chest | Items per full run |
 | --- | ---: | ---: | ---: |
-| Bound spell manuscript | 3.6% | 27% | 1.116 |
-| Unidentified registered blueprint | 2.4% | 18% | 0.744 |
-| Eligible non-vanilla forge output | 5% | 40% | 1.60 |
-| Wand or staff | 1.25% | 7.5% | 0.35 |
+| Bound spell manuscript | 4.8% | 30% | 1.368 |
+| Unidentified registered blueprint | 3.2% | 20% | 0.912 |
+| Eligible non-vanilla forge output | 7.5% | 48% | 2.16 |
+| Wand or staff | 2% | 30% | 0.92 |
+| Ranger bow or crossbow | 2% | 30% | 0.92 |
 | Priced luxury | 4% | 18% | 1.00 |
-| Fusible Gem | 40% | 40% | 7.20 |
-| Imprint Crystal | 5% | 5% | 0.90 |
-| Recasting Prism | 2% | 2% | 0.36 |
+| Fusible Gem | 58% | 80% | 10.88 |
+| Fixed or elemental gem | 8% | 24% | 1.76 |
+| Gem Atelier reagent | 4% | 12% | 0.88 |
+| Trueform Mirror | 0% | 0.2% | 0.004 |
 
-Manuscripts and blueprints share a draw, with 1.86 expected between them per full run. The forge and wand draws are independent. Catalog wands and staves use their own draw exclusively. It selects a common, uncommon or rare tier with weights of 30, 14 and 5, then chooses uniformly within the tier.
+Manuscripts and blueprints share a draw, averaging 2.28 between them per full run. Forged gear, casting weapons and ranger weapons roll independently. A full clear gives a 64.53% chance of at least one wand or staff and a 64.53% chance of at least one bow or crossbow.
 
-Each purse contains either 1–20 bronze coins or one of 13 luxuries. Among luxuries, a Dragon’s Tear has a 0.1% share. The separate material draw awards at most one item and has a 53% chance to come up empty.
+Within either weapon family, the chances from common through unique are 36%, 28%, 20%, 10%, 5% and 1% in ordinary caches. The treasury uses 22%, 25%, 24%, 16%, 9% and 4%. Every weapon within a tier is equally likely.
+
+The three gem rolls are independent. The named gem draw splits equally among 8 fixed and 6 elemental gems. The reagent draw contains 13 Gem Atelier consumables. Each purse contains either 1–20 bronze coins or one of 13 luxuries. Among luxuries, a Dragon’s Tear has a 0.1% share.
 
 ### Face-mounted traps
 

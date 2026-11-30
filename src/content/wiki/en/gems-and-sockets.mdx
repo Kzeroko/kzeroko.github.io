@@ -3,7 +3,7 @@ title: "Gems and sockets"
 description: "Use the Gem Atelier to infuse, extract and reforge gems, manage insertion strain, repair cracks and use socketed combat skills."
 category: crafting
 order: 30
-updated: 2026-11-22
+updated: 2026-11-30
 ---
 
 Gems add attributes, elemental damage or skills to equipment with compatible sockets. Each socket holds 1 gem. The item's socket profile sets its kinds and level requirements; a gem may also carry an equipment restriction.
@@ -27,27 +27,29 @@ The bundled catalog has 8 fixed gems and 6 elemental gems. Fixed bonuses use the
 
 | Gem / ID | Bonus |
 | --- | --- |
-| Hearth Garnet / `isekaiexpansion:hearth_garnet` | +4 maximum health |
-| Bastion Onyx / `isekaiexpansion:bastion_onyx` | +1.5 armour |
-| Anchor Jade / `isekaiexpansion:anchor_jade` | +0.04 knockback resistance |
-| Waywind Opal / `isekaiexpansion:waywind_opal` | +2.5% base movement speed |
-| Emberheart Spinel / `isekaiexpansion:emberheart_spinel` | +1 attack damage |
-| Sage Iolite / `isekaiexpansion:sage_iolite` | +2 intelligence |
-| Farwatch Beryl / `isekaiexpansion:farwatch_beryl` | +2 dexterity |
-| Reservoir Azurite / `isekaiexpansion:reservoir_azurite` | +6 maximum astral energy |
+| Hearth Garnet / `isekaiexpansion:hearth_garnet` | +8 maximum health |
+| Bastion Onyx / `isekaiexpansion:bastion_onyx` | +3 armour |
+| Anchor Jade / `isekaiexpansion:anchor_jade` | +0.08 knockback resistance |
+| Waywind Opal / `isekaiexpansion:waywind_opal` | +2.5% base movement speed and +6 constitution |
+| Emberheart Spinel / `isekaiexpansion:emberheart_spinel` | +4 attack damage |
+| Sage Iolite / `isekaiexpansion:sage_iolite` | +6 intelligence |
+| Farwatch Beryl / `isekaiexpansion:farwatch_beryl` | +6 dexterity |
+| Reservoir Azurite / `isekaiexpansion:reservoir_azurite` | +18 maximum astral energy |
 
 Fixed gems need a compatible `FIXED` socket.
 
 ### Elemental gems
 
+Inspect a loose elemental gem to see its school, damage, trigger chance and cooldown before choosing a socket.
+
 | Gem / ID | Trigger / element | Chance | Cooldown | Base damage |
 | --- | --- | --- | --- | --- |
-| Ember Ruby / `isekaiexpansion:ember_ruby` | Melee / fire | 35% | 40 ticks (2 seconds) | 4–6 |
-| Terra Tourmaline / `isekaiexpansion:terra_tourmaline` | Melee / earth | 20% | 80 ticks (4 seconds) | 9–13 |
-| Storm Topaz / `isekaiexpansion:storm_topaz` | Ranged / lightning | 30% | 80 ticks (4 seconds) | 8–12 |
-| Gale Peridot / `isekaiexpansion:gale_peridot` | Ranged / wind | 40% | 40 ticks (2 seconds) | 4–6 |
-| Frost Sapphire / `isekaiexpansion:frost_sapphire` | Magic / frost | 35% | 80 ticks (4 seconds) | 10–14 |
-| Tide Aquamarine / `isekaiexpansion:tide_aquamarine` | Magic / water | 50% | 40 ticks (2 seconds) | 5–7 |
+| Ember Ruby / `isekaiexpansion:ember_ruby` | Melee / fire | 35% | 40 ticks (2 seconds) | 8–12 |
+| Terra Tourmaline / `isekaiexpansion:terra_tourmaline` | Melee / earth | 20% | 80 ticks (4 seconds) | 16–24 |
+| Storm Topaz / `isekaiexpansion:storm_topaz` | Ranged / lightning | 30% | 80 ticks (4 seconds) | 15–21 |
+| Gale Peridot / `isekaiexpansion:gale_peridot` | Ranged / wind | 40% | 40 ticks (2 seconds) | 8–12 |
+| Frost Sapphire / `isekaiexpansion:frost_sapphire` | Magic / frost | 35% | 80 ticks (4 seconds) | 18–26 |
+| Tide Aquamarine / `isekaiexpansion:tide_aquamarine` | Magic / water | 50% | 40 ticks (2 seconds) | 9–13 |
 
 These gems require an `ELEMENT` socket that permits their damage category. The chance applies to eligible hits while that socket is ready; damage is the configured base range before combat modifiers. Each socket keeps its own cooldown.
 

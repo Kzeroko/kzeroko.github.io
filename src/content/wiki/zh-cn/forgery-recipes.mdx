@@ -3,7 +3,7 @@ title: "锻造配方数据"
 description: "有序部件组装与拆解配方的字段。"
 category: data
 order: 182
-updated: 2026-11-01
+updated: 2026-11-30
 ---
 
 组装配方通过绑定蓝图，将有序部件组合成装备。金属成形使用独立的[金属加工配方](/zh-cn/wiki/metalworking-recipes/)。
@@ -95,6 +95,7 @@ updated: 2026-11-01
 | `count` | `integer` | `1` | 任意槽位中的准确输入总数，1–9；不受耐久损耗和槽位顺序影响。 |
 | `strikes` | `integer` | `4` | 需要的有效敲击次数，1–100；锤的强度不会放大该值。 |
 | `result` | `object` | 必填 | 同上使用`item`、`count`与`set_nbt`，但产物必须非空且数量不超过物品堆叠上限。 |
+| `result.max_count` | `integer` | `result.count` | 最后一次敲击时，服务端在 `result.count` 至该上限之间等概率抽取产量，含两端。上限不得超过产物的堆叠上限。 |
 | `fabric:load_conditions` | `array<object>` | `[]` | 标准Fabric资源条件，在配方解析前处理。 |
 
 缺失必填字段、物品ID无效、数量或次数越界、未知顶层字段都会使配方被拒绝。材料和输出NBT沿用上文的解析方式；其他嵌套输出字段被忽略。每个非空槽位都必须符合材料条件，总数必须等于`count`，锻造石始终无法匹配。数据包同ID覆盖会替换整个配方；不同ID同时匹配时按完整ID顺序选取。

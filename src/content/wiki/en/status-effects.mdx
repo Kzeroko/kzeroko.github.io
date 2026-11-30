@@ -3,7 +3,7 @@ title: "Status effects"
 description: "The complete registered effect catalogue, removal rules, periodic damage and spell vulnerability behaviour."
 category: combat
 order: 15
-updated: 2026-11-27
+updated: 2026-11-30
 ---
 
 Status effects can modify attributes, control actions, carry a combat stack or run their own update. Their removal rules matter as much as their bonuses: milk, harmful-effect cleansing and ordinary expiry do not all use the same contract.
@@ -29,7 +29,7 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Fire of Rebirth · `isekaiexpansion:fire_of_rebirth` | No | Heals one fifth of missing health per pulse; the interval uses 50 ticks shifted by amplifier. |
 | Crescent Ward · `isekaiexpansion:crescent_ward` | Yes | For 10 minutes, reduces incoming attacks from other creatures and players by 20% at half health, 25% at quarter health, and nearly 30% close to defeat. Checks health before each hit. Ask Selene after mastering [Moonlit Composure](/en/wiki/comfort/#moonlit-composure). |
 | Stagger · `isekaiexpansion:stagger` | Yes | Prevents hand swings through the status hook. |
-| Flawless Return · `isekaiexpansion:ego_return` | No | Stack marker granted by the weapon's special arrow; no periodic update is implemented in the effect. |
+| Flawless Return · `isekaiexpansion:ego_return` | No | Releasing Domain of Ego’s Waltz Arrow grants 10 seconds of +15% damage to the weapon portion of subsequent crystal arrows, including archery techniques. |
 | Into the Groove · `isekaiexpansion:groove` | No | attack speed +0.1. Removed from server players when neither hand holds Raven. |
 | Adapt · `isekaiexpansion:adapt` | No | On application, server players gain armour equal to 25% of their current armour. Requires Raven in either hand to remain. |
 | Ittou Shura · `isekaiexpansion:ittou_shura` | No | movement speed +100% base; attack damage +150% base; attack speed +30% base. Fall immunity; requires Intetsu in the main hand. Removal applies Energy Inefficiency for 24000 ticks (1200 seconds), amplifier 2. |

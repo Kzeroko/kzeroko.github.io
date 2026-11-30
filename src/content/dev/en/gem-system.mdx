@@ -3,7 +3,7 @@ title: "Gem runtime"
 description: "Snapshot loading, item state, the gem atelier session, proc routing and the public requirement query."
 category: systems
 order: 40
-updated: 2026-11-22
+updated: 2026-11-30
 ---
 
 Gem definitions are shared snapshots; rolls, sockets and curses are item state. Most implementation types live under `internal.gem`. The public query surface is `api.gem.GemRequirementAPI`; the similarly named `internal.gem.api` package contains implementation enums, not public facades.
@@ -55,7 +55,7 @@ The following is **save data**, not a data-pack authoring format. Equipment hold
 
 `getOrCreateSockets` is mutating: it adds missing kind/state data, preserves saved valid kind overrides and keeps only the current profile's slot count. A profile reduced to no slots removes the socket list. It does not return displaced gems. Read-only eligibility uses a virtual view and does not perform that normalization.
 
-Difficulty reapplication uses `base_value`, preserving context through rerolls. Random line rerolls also reroll the equipment restriction; value-only rerolls keep the requirement. Fixed stored values are accepted only while their attribute/operation remains in the current definition; otherwise readers fall back to defined fixed modifiers when no valid stored lines remain.
+Difficulty reapplication uses `base_value`, preserving context through rerolls. Random line rerolls also reroll the equipment restriction; value-only rerolls keep the requirement. Every fixed modifier is calculated from its current definition and the acquisition context stored on the gem. The socket modifier, loose gem panel and equipment tooltip use the same calculation.
 
 ### Server interactions
 

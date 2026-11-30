@@ -3,7 +3,7 @@ title: "宝石与插槽"
 description: "在宝石工坊中镶嵌、拆除与重铸宝石，管理调谐负荷、修复裂纹并使用镶嵌技能。"
 category: crafting
 order: 30
-updated: 2026-11-22
+updated: 2026-11-30
 ---
 
 宝石为兼容插槽的装备提供属性、元素伤害或技能。每个插槽容纳 1 个宝石，类别与解锁等级由装备配置决定；宝石本身还可能带有适用装备限制。
@@ -27,27 +27,29 @@ updated: 2026-11-22
 
 | 宝石／ID | 加成 |
 | --- | --- |
-| 炉心石榴石 / `isekaiexpansion:hearth_garnet` | 最大生命值 +4 |
-| 壁垒缟玛瑙 / `isekaiexpansion:bastion_onyx` | 护甲 +1.5 |
-| 定锚翡翠 / `isekaiexpansion:anchor_jade` | 击退抗性 +0.04 |
-| 旅风欧泊 / `isekaiexpansion:waywind_opal` | 基础移动速度 +2.5% |
-| 烬心尖晶石 / `isekaiexpansion:emberheart_spinel` | 攻击伤害 +1 |
-| 贤者堇青石 / `isekaiexpansion:sage_iolite` | 智力 +2 |
-| 远望绿柱石 / `isekaiexpansion:farwatch_beryl` | 灵巧 +2 |
-| 蓄能蓝铜矿 / `isekaiexpansion:reservoir_azurite` | 星界能量上限 +6 |
+| 炉心石榴石 / `isekaiexpansion:hearth_garnet` | 最大生命值 +8 |
+| 壁垒缟玛瑙 / `isekaiexpansion:bastion_onyx` | 护甲 +3 |
+| 定锚翡翠 / `isekaiexpansion:anchor_jade` | 击退抗性 +0.08 |
+| 旅风欧泊 / `isekaiexpansion:waywind_opal` | 基础移动速度 +2.5%，体质 +6 |
+| 烬心尖晶石 / `isekaiexpansion:emberheart_spinel` | 攻击伤害 +4 |
+| 贤者堇青石 / `isekaiexpansion:sage_iolite` | 智力 +6 |
+| 远望绿柱石 / `isekaiexpansion:farwatch_beryl` | 灵巧 +6 |
+| 蓄能蓝铜矿 / `isekaiexpansion:reservoir_azurite` | 星界能量上限 +18 |
 
 固定宝石需要兼容的 `FIXED` 插槽。
 
 ### 元素宝石
 
+在背包中查看元素宝石，即可看到它的学派、伤害、触发条件、概率与冷却时间。
+
 | 宝石／ID | 触发／元素 | 概率 | 冷却 | 基础伤害 |
 | --- | --- | --- | --- | --- |
-| 余烬红宝石 / `isekaiexpansion:ember_ruby` | 近战／火焰 | 35% | 40 刻（2 秒） | 4–6 |
-| 磐土碧玺 / `isekaiexpansion:terra_tourmaline` | 近战／大地 | 20% | 80 刻（4 秒） | 9–13 |
-| 雷鸣黄玉 / `isekaiexpansion:storm_topaz` | 远程／雷电 | 30% | 80 刻（4 秒） | 8–12 |
-| 疾风橄榄石 / `isekaiexpansion:gale_peridot` | 远程／风 | 40% | 40 刻（2 秒） | 4–6 |
-| 霜棱蓝宝石 / `isekaiexpansion:frost_sapphire` | 魔法／冰霜 | 35% | 80 刻（4 秒） | 10–14 |
-| 潮汐海蓝宝石 / `isekaiexpansion:tide_aquamarine` | 魔法／水 | 50% | 40 刻（2 秒） | 5–7 |
+| 余烬红宝石 / `isekaiexpansion:ember_ruby` | 近战／火焰 | 35% | 40 刻（2 秒） | 8–12 |
+| 磐土碧玺 / `isekaiexpansion:terra_tourmaline` | 近战／大地 | 20% | 80 刻（4 秒） | 16–24 |
+| 雷鸣黄玉 / `isekaiexpansion:storm_topaz` | 远程／雷电 | 30% | 80 刻（4 秒） | 15–21 |
+| 疾风橄榄石 / `isekaiexpansion:gale_peridot` | 远程／风 | 40% | 40 刻（2 秒） | 8–12 |
+| 霜棱蓝宝石 / `isekaiexpansion:frost_sapphire` | 魔法／冰霜 | 35% | 80 刻（4 秒） | 18–26 |
+| 潮汐海蓝宝石 / `isekaiexpansion:tide_aquamarine` | 魔法／水 | 50% | 40 刻（2 秒） | 9–13 |
 
 元素宝石需要允许相应伤害类别的 `ELEMENT` 插槽。只有插槽冷却结束后的有效命中才会判定触发概率；表中伤害是战斗修正前的基础范围。每个插槽独立冷却。
 

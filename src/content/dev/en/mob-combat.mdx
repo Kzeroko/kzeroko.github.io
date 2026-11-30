@@ -3,7 +3,7 @@ title: "Mob combat and presentation"
 description: "Server-owned monster actions, patrol tactics and synchronized GeckoLib sound and weapon trails."
 category: systems
 order: 165
-updated: 2026-11-26
+updated: 2026-11-30
 ---
 
 `IsekaiCombatMob` hosts shared monster profiles and per-entity combat state. Goblins use this foundation for mixed patrols, committed attack phrases, defensive reactions and client presentation.
@@ -24,7 +24,7 @@ The Ossuary Regent's pursuit attacks and the Needlefoot's dash use `MobGroundMov
 
 `GoblinEntity` implements `Monster`, registers in `SpawnGroup.MONSTER`, uses `SoundCategory.HOSTILE` and disallows Peaceful persistence. All equipment variants share the goblin social family. Unowned packmates share the existing team protection resolver, including attributed projectiles and area spells; the hexer's fire and frost do not harm its allies. Player ownership takes precedence over wild-pack allegiance.
 
-Confirmed cohort deaths also drive morale. When at least half the recorded patrol has died and no more than 2 members remain, healthy survivors rout for 400 ticks (20 seconds). Missing or unloaded members are not casualties. A committed attack finishes before fleeing, but cannot chain. A fresh hostile hit cancels flight and prevents low-health retreat for 100 ticks (5 seconds), allowing retaliation. Rout time and recent casualties survive saving; fleeing leaders are not regroup destinations.
+When confirmed deaths account for at least half a patrol and at most two members survive, those survivors can rout for up to 400 ticks (20 seconds). A wounded goblin can withdraw for up to 100 ticks (5 seconds). It looks for reachable ground inside its territory and returns to combat once it has enough distance, has no escape route, or stops making progress. A hostile hit gives the attacker its attention and suppresses both kinds of flight for 100 ticks, including when that hit first pushes the goblin below its health threshold. A returning goblin can also defend itself once both fighters are back inside its territory. Committed attacks finish before withdrawal. Remaining rout time, the stand timer and confirmed casualties survive a save.
 
 Shield users react to recent damage, melee swings, aimed bow draws and approaching physical projectiles. Projectile checks consider at most 16 candidates within 24 blocks every 2–3 ticks (0.1–0.15 seconds), predict body intersection and reject friendly, piercing, receding or obstructed shots. Raising takes 4 ticks (0.2 seconds). Guard has 48 capacity and costs `4 + damage × 1.5` per interception. Successful blocks attempt a counter through normal action and cohort gates. An uncontested guard begins lowering after 38 ticks (1.9 seconds), releases over 8 ticks (0.4 seconds), then cools down for 22 ticks (1.1 seconds). Axes or exhaustion break guard for 140 ticks (7 seconds). Custom magic projectiles are not classified as blockable arrows.
 

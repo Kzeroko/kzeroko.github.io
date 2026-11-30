@@ -3,7 +3,7 @@ title: "Loot patches"
 description: "Select and edit loot tables at server reload."
 category: data
 order: 105
-updated: 2026-10-23
+updated: 2026-11-30
 tags: []
 ---
 
@@ -15,7 +15,7 @@ Use `data/<namespace>/loot_patches/<path>.json`. The namespace and path identify
 
 The bundled policies are `isekaiexpansion:loot/foreign_nbt` and `isekaiexpansion:loot/pack_rewards`. Override either with a disabled file to turn that policy off.
 
-Three catalogue table patches also ship: `isekaiexpansion:loot/chest_pickups/common`, `isekaiexpansion:loot/chest_pickups/uncommon` and `isekaiexpansion:loot/chest_pickups/rare`, at priority 20. They populate the corresponding `isekaiexpansion:chest_pickups/common`, `isekaiexpansion:chest_pickups/uncommon` and `isekaiexpansion:chest_pickups/rare` tables. Ordinary chest tables receive 3 independent bonus rolls: equipment, gem-like materials and miscellaneous pickups. Each adds at most 1 item, so equipment can appear alongside a gem or smithing stone and a Veilglass Seal. Each pool has total weight 10025. Equipment weights are 300 common, 140 uncommon and 50 rare; gem-like weights are 600 Fusible Gem, 450 Smithing Stone Shard, 125 Smithing Stone and 35 Smithing Stone Chunk; the seal has weight 25. Empty weights are 9535, 8815 and 10000 respectively.
+Three catalogue table patches also ship: `isekaiexpansion:loot/chest_pickups/common`, `isekaiexpansion:loot/chest_pickups/uncommon` and `isekaiexpansion:loot/chest_pickups/rare`, at priority 20. They populate the corresponding `isekaiexpansion:chest_pickups/common`, `isekaiexpansion:chest_pickups/uncommon` and `isekaiexpansion:chest_pickups/rare` tables. Ordinary chests roll equipment, gem-like materials, perk materials and miscellaneous items independently. The gem pool has 10000 total weight. Fusible Gems have weight 800, named fixed or elemental gems 55, Smithing Stone Shards 450, Stones 125 and Chunks 35. The remaining 8535 grants nothing. The equipment pool weights common, uncommon and rare gear at 300, 140 and 50, with empty weight 9535. The miscellaneous pool weights the Veilglass Seal at 25 and empty at 10000.
 
 ## Minimal example
 

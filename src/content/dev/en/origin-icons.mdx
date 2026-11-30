@@ -3,7 +3,7 @@ title: "Origin icon assets"
 description: "Race sprite discovery, class and profession item icons, and portrait rendering."
 category: assets
 order: 150
-updated: 2026-11-18
+updated: 2026-11-29
 ---
 
 Race icons and class/profession icons use separate asset paths. Choose the path from the origin layer before adding art: a race sprite is discovered on resource reload, while an item icon needs a registered item and an item model for item-rendering surfaces.
@@ -50,7 +50,7 @@ A race sprite needs no icon field in its origin definition for the custom sprite
 | Missing race sprite | `isekaiexpansion:textures/item/icons/default.png` from `AssetUtil.Icons.DEFAULT_ICON`. |
 | Flat item icon | Resolves the constructed item texture directly. This local path does not substitute the race fallback if the item texture is missing; image loading belongs to ModernUI. |
 | `OriginIconView` | Flat image, aspect-preserving fit. Uses linear sampling if either source dimension exceeds the view; otherwise nearest. Re-resolves an image when its cached image becomes closed. |
-| Origins chooser | Sprite descriptors use `OriginIconView`; item descriptors use a live `OriginItemStackView`, including arbitrary third-party display items and the random entry. |
+| Origins chooser | Sprite descriptors use `OriginIconView`; item descriptors use a live `OriginItemStackView`, including arbitrary third-party display items, the random entry and the candidates in its pool. |
 | `TriggerSkillPortraitView` | Fits an image with an inset and chooses sampling from source/view size. |
 | Progression stage and dossier medallion, player HUD portrait | Use `ModernUiRoundImage`: centred crop filling a circle, with linear sampling when the crop scale is below 1 and nearest otherwise. Progression art whose outermost pixels are at least 92% transparent is a cut-out instead, drawn whole at 1.46× the portrait radius. |
 
