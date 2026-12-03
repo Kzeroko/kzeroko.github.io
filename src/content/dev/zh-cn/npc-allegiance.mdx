@@ -65,7 +65,7 @@ updated: 2026-09-30
 
 ## 扩展
 
-可建立隶属的简单 NPC 继承 `BondableNpc`，战斗 NPC 继承 `BondableCombatNpc`，钩子为 `canPledgeAllegiance()`、`onAllegianceBound(owner, kind)` 和 `onAllegianceReleased(formerOwner)`。默认绑定钩子清除战斗并原地待命，解除后恢复游荡。`AdventurerNpcEntity` 是生成式战斗实现，使用标准战斗脑，具备物品使用能力，初始配备铁剑。唯一 NPC 仍无法建立隶属。处理游戏请求时不要绕过 `NpcRelationships` 的准入检查。
+可建立隶属的简单 NPC 继承 `BondableNpc`，战斗 NPC 继承 `BondableCombatNpc`，钩子为 `canPledgeAllegiance()`、`onAllegianceBound(owner, kind)` 和 `onAllegianceReleased(formerOwner)`。默认绑定钩子清除战斗并原地待命，解除后恢复游荡。`AdventurerNpcEntity` 是生成式战斗实现，使用标准战斗脑，具备物品使用能力，初始装备按职业配装抽取。唯一 NPC 仍无法建立隶属。处理游戏请求时不要绕过 `NpcRelationships` 的准入检查。
 
 对话解析在任务覆盖之后、普通菜单覆盖之前尝试 `npc/allegiance/<race>/<contract|dark_magic>/<route>/<phase>`，依次查找当前阶段和 `repeat`。隶属内容缺失时继续现有解析流程。种族与未知来源回退由 `AllegianceRaces` 定义，当前资源覆盖种族层全部 18 个条目。
 

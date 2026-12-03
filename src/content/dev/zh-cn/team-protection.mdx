@@ -3,14 +3,14 @@ title: "队伍保护"
 description: "玩家归属、随从所有权、伤害来源归因与非增益效果过滤。"
 category: systems
 order: 140
-updated: 2026-11-27
+updated: 2026-12-03
 ---
 
 队伍保护比较每个战斗实体背后的玩家；无玩家归属的战斗怪物还可通过明确的社交族群或生成群组判断同盟。伤害、效果和目标筛选共用同一归属解析器。
 
 ## 它做什么
 
-内部类 `TeamAllegiance`、`TeamDamageGuard`、`TeamStatusEffectGuard` 位于 `internal.team`，不是公共 API 门面。同队关系委托给 IsekaiCore 的 `TeamLogic.server().areOnSameSide`；当前仓库使用 `isekaicore_version=0.4.0-build75`。
+内部类 `TeamAllegiance`、`TeamDamageGuard`、`TeamStatusEffectGuard` 位于 `internal.team`，不是公共 API 门面。同队关系委托给 IsekaiCore 的 `TeamLogic.server().areOnSameSide`；当前仓库使用 `isekaicore_version=0.4.0-build78`。
 
 同一次副本遭遇中生成的怪物之间具有友军保护。投射物沿来源解析归属，使用发射者的敌我关系。
 

@@ -3,7 +3,7 @@ title: "术式运行机制"
 description: "术式结构、形态与融合、阵列站位、评级、稳定防护、物品存储，以及编织后的施法如何经由 Spell Engine 运行。"
 category: systems
 order: 32
-updated: 2026-11-18
+updated: 2026-12-02
 tags: ["法术", "术式", "Spell Engine"]
 ---
 
@@ -68,11 +68,11 @@ tags: ["法术", "术式", "Spell Engine"]
 
 ### 评级与防护
 
-`FormulaRater.rate`仅用`FormulaCatalog.Entry`内的数值计算：阶位、施法、冷却、投递次数与原始星能来自世界法术注册表，并结合缓存的结构。融合法术借出第一个兼容式样；权重与星能使用该式样的倍率和宿主档位比率，负荷取式样基础负荷，冷却使用式样倍率与宿主档位比率的平方根。每项贡献再乘以形态的融合比例。`FormulaGuard.validate`依次检查结构、内容与评级，并返回全部问题和评级。
+`FormulaRater.rate`仅用`FormulaCatalog.Entry`内的数值计算：阶位、施法、冷却、投递次数与原始星能来自世界法术注册表，并结合缓存的结构。融合法术借出首个兼容式样，采用宿主档位，并按形态的融合比例计入。`FormulaResources` 以各自式样的原始消耗和冷却为基准。设档位权重为 `w`，该项调整的阶数为 `t = 2 log₂ w`（`SpellTiers.steps`）。调高时星能与冷却的倍率均为 `1 + 0.20 × t`，且调高后的冷却每阶至少增加 0.6 秒。调低时倍率为 `max(floor, 1 + r × t)`：星能 `r = 0.08`，下限 0.6；冷却 `0.06`，下限 0.7。总星能取最高单项，再加上其余各项的 70%。冷却取最长一项，加上其余各项的 45%，并按联结比例每份加 1 秒。`FormulaGuard.validate`依次检查结构、内容与评级，并返回全部问题和评级。
 
 `SpellTiers`定义1–13阶，权重为`2^((tier - 1) / 2)`，反算为`1 + floor(2 × log₂(weight))`；`FormulaRules`委托它完成阶位计算。超过13阶的结果保留越界值，由守卫拒绝过载。每个后续法术独立允许0–60刻延迟，没有额外的总延迟上限。
 
-| `FormulaRules`常量 | 数值 |
+| 评级与消耗常量 | 数值 |
 | --- | --- |
 | `MAX_SPELLS` | 6 |
 | `MAX_FOLLOWERS` | 4 |
@@ -86,9 +86,10 @@ tags: ["法术", "术式", "Spell Engine"]
 | `WEAVE_STRAIN` | 1.1 |
 | `HARMONY` | 0.9 |
 | `MAJOR_REACTION` / `MINOR_REACTION` / `RESONANCE_LIMIT` | 1.12 / 1.06 / 1.3 |
-| `ENERGY_STRAIN` | 0.1 |
+| `ENERGY_PER_TIER` / `ENERGY_REFUND_PER_TIER` / `ENERGY_FLOOR` / `EXTRA_ENERGY_SHARE` | 0.20 / 0.08 / 0.60 / 0.70 |
 | `CAST_TOGETHER` / `CAST_DELAYED` / `CAST_LIMIT` | 0.35 / 0.25 / 2.5 |
-| `COOLDOWN_SHARE` | 0.35 |
+| `COOLDOWN_PER_TIER` / `COOLDOWN_REFUND_PER_TIER` / `COOLDOWN_FLOOR` / `EXTRA_COOLDOWN_SHARE` | 0.20 / 0.06 / 0.70 / 0.45 |
+| `RECOVERY_SECONDS_PER_TIER` / `JOIN_RECOVERY_SECONDS` | 0.6 / 1 |
 
 | 问题代码 | 触发条件 |
 | --- | --- |
@@ -121,7 +122,7 @@ tags: ["法术", "术式", "Spell Engine"]
 | 准入 | `SpellCastingRules`，Spell Engine `CASTING_ATTEMPT.PRE` | 编织过的法术必须通过防护与 `FormulaAffinity`；普通法术沿用天赋检查。客户端在动作栏显示拒绝原因。 |
 | 星能 | `SpellCastingRules.energyCost` | 鉴定结果的星能取代原始条目，之后再乘天赋、起源与滞空倍率。准入、消耗与提示共用这一结果。 |
 | 施法时间 | `SpellParametersMixin` 包装 `getCastTimeDetails` 与 `getCastDuration` | `SpellCastTiming.castMultiplier`：学派天赋 × 急速能力 × 鉴定的施法倍率。施法过程的长度乘以该倍率，动作速度除以该倍率。持续引导保持原时长。 |
-| 冷却 | `SpellParametersMixin` 包装 `getCooldownDuration` | 在 Spell Engine 自身减免之后 × 鉴定的冷却倍率。 |
+| 冷却 | `SpellParametersMixin` 包装 `getCooldownDuration` | 以鉴定所得的冷却为基础，再由 Spell Engine 应用冷却减免和急速。 |
 | 投放 | `IsekaiSpellHandlerAdapter` | 主导收到第 0 个链节带站位的 `SpellTuning`；非引导法术投放成功后，由 `FormulaChain` 展开后续法术。 |
 | 提示文本 | `SpellTooltipMixin`、`FormulaTooltips`、`FormulaTooltipComponent` | 法术条目按其式样命名与描述；完整条目预览悬停物品的术式，包括描述标记、施法时长、冷却与星能。携带编织术式的物品（书卷或已铭刻的载体）把每个术式绘制为卡片：融合徽记、名称与阶位，串联中每个法术的图标（以光线连向前一个法术）、带沙漏显示在名称旁的等待时间、以图标标签呈现的调整参数与注入法术，然后是使用 `textures/gui/screen/spell/widgets/spell_bars.png` 第一条纹理的稳定度条与消耗。同一组术式持续悬停时，卡片布局最多保留1秒。书卷另有一行写明编织台按键。 |
 | 施法法阵 | `CircleRequests` | 编织过的法术施法时，法阵会合成注入法术的图案。 |

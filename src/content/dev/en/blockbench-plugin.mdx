@@ -3,14 +3,14 @@ title: "Blockbench humanoid creator"
 description: "The bundled part workshop: declarations, template bones, previews, export controls and limitations."
 category: assets
 order: 110
-updated: 2026-10-14
+updated: 2026-12-02
 ---
 
 Use the bundled Blockbench plugin to export humanoid parts and NPC bodies. This guide covers local installation, declarations and the limits of its export pipeline.
 
 ## What you are making
 
-The bundled IsekaiExpansion Humanoid Creator, version `2.2.0`, exports declared parts from a Blockbench document. It can also export an NPC's own body part. It writes geometry, textures, optional mask templates, catalogue entries and filtered secondary animation.
+IsekaiExpansion Humanoid Creator `2.4.0` exports declared parts and optional NPC bodies from a Blockbench document. Outputs include geometry, textures, colour masks, catalogue entries and part animations.
 
 ## Requirements
 
@@ -34,7 +34,7 @@ Without a valid configured root, the plugin searches ancestors of the document's
 | `gender` | `enum` | `none` | `none`, `male`, `female`; writes the declared part model as the gendered mesh `<part>.male.geo.json` or `<part>.female.geo.json`. Textures, catalogue entry and part ID are unchanged. |
 | `npcMode` | `boolean` | `false` | Export the unmarked geometry as the NPC's own body part. |
 | `npcId` | `string` | `""` | Required nonempty sanitised ID in NPC mode. |
-| `generateMasks` | `boolean` | `true` | Generate mask templates for textured exports with a bound channel. |
+| `generateMasks` | `boolean` | `true` | Export the authored colour mask or generate a coverage template when the slot has a bound channel. |
 | `generateCatalog` | `boolean` | `true` | Generate part JSON, including the NPC body's entry in NPC mode. |
 | `generateAnimations` | `boolean` | `true` | Compile and filter part animation clips. |
 | `overwrite` | `boolean` | `false` | Replace existing output files; otherwise skip them independently. |
@@ -61,21 +61,27 @@ Selecting a part isolates its elements in Part Preview using render layer 10; it
 
 The Check tab and Tools → Validate Humanoid Contract report blocking problems and nonblocking notes. Problems include no bones, duplicate case-insensitive names, a missing or extra root, missing animated anchors, uppercase rig names and nonzero anchor rotation above tolerance `0.0001`. Optional feature/attachment bones and animations that drive rig bones produce notes. The check does not validate every pivot, parent, texture or output resource.
 
-Use Preview Paths to run export planning without writing. Export All writes declared parts and any requested NPC outputs. A row export writes just that part and never the NPC body. Existing files are skipped independently unless Overwrite is enabled; changing the style does not merge a new style into an existing catalogue file.
+Use Preview Paths to plan an export. Export All writes declared parts and any requested NPC outputs. A row export writes just that part. Overwrite controls each existing output file independently. The document’s embedded catalogue supplies style variants.
 
 Model export works on compiled copies, keeps owned geometry and empty rig anchors, removes template/proxy geometry and reattaches surviving bones to their nearest surviving ancestor. Animation export keeps only owned, non-rig bones and discards empty clips. Runtime clip selection remains `idle`/`run`; see [part authoring](/en/dev/humanoid-parts/).
 
 ### Review texture output
 
-A part with exactly one texture that the base mesh does not use is labelled `own sheet` and exports that whole image. This classification does **not** check whether another part shares the image. Otherwise, export separates the part's UV footprint at unchanged coordinates using its first referenced texture. It does not combine multiple source sheets into an atlas.
+A part with an exclusive texture is labelled `own sheet` and exports the whole sheet. A texture shared with another part, the base body or a template is separated using the current part’s UV charts. The exporter uses the first referenced texture at its original dimensions. Combine multiple sheets before export if one part uses pixels from each.
 
 No assigned texture produces a model/catalogue without artwork and a report entry. For multi-texture parts, consolidate the source artwork or inspect and finish the output manually. Tools → Separate Texture For Selection also uses the document's first texture and adds a new texture to the editor; it does not rewrite every cube's texture assignment.
 
-Generated mask templates fill the first bound mask channel. Source pixels with any alpha become full mask coverage `255`; fully transparent pixels remain zero. Partial source alpha is not copied as partial mask coverage. Carve the template into the intended RGB regions. The mask action adds an editable texture; automatic export writes it beside the style. The exporter does not generate a glowmask image.
+Add the painted mask as an unassigned project texture named `<diffuse stem>_mask.png`. Match the pixel and UV dimensions of the diffuse. Filename matching ignores case. The exporter copies an exclusive mask whole and isolates the sampled charts of a shared mask. Keep the area transparent on fixed-colour parts. Independent red and green weights can control the base and tips of a hairstyle.
+
+For an emissive accent, embed an unassigned `<diffuse stem>_glowmask.png` with the same pixel dimensions, UV dimensions and chart positions as the diffuse. Paint the emitted colour into RGB and leave unlit pixels transparent. The exporter isolates each part's charts, even with `generateMasks` disabled. A lit part receives `<style>_glowmask.png` for the full-bright pass and `<style>_glowmask_s.png` for shaders that read LabPBR emission. The latter stores zero RGB and maps glow opacity to alpha values from `1` to `254`, reserving `255` for unlit pixels. A fresh export omits both files for unlit parts.
+
+Without a matching mask, the exporter fills the first bound channel on every visible diffuse pixel with `255`. Fully transparent pixels stay zero. Tools → Generate Mask Template creates an editable starting texture inside the document.
 
 ## Declaring it
 
-The plugin's output files follow [part authoring](/en/dev/humanoid-parts/). Catalogue generation writes `styles`, explicit slot-appropriate `channels` and `sort: 1000`; it does not infer your origin filters, unlock conditions or companion requirements. Complete those fields by hand against the schema.
+The optional string `isekai_part_catalog` on a declaring bone stores the part’s catalogue as a JSON object. Use it for explicit colour bindings, gender, audience, wardrobe unlocks, chains, tags and styles. An empty `channels` object leaves all channels unbound. Roots belonging to one part can share the same declaration or leave it empty. Conflicting declarations or invalid JSON stop the selected export before it writes any files.
+
+The exporter appends the selected style to the embedded catalogue if it is missing. Without an embedded catalogue it generates `styles`, the slot’s default `channels` and `sort: 1000`. See [part authoring](/en/dev/humanoid-parts/) for the paths and catalogue schema.
 
 NPC mode additionally produces:
 
@@ -99,7 +105,7 @@ Run the repository's existing harness from its root:
 node tools/blockbench_plugin_test/run.js
 ```
 
-The runner discovers all `*.test.js` files recursively and runs each in a separate process. These stub tests cover registration, declarations, templates, preview isolation and export structure. They do not validate real Blockbench rendering, texture pixels or in-game alignment.
+The runner discovers all `*.test.js` files recursively and runs each in a separate process. The tests cover registration, declarations, templates, preview isolation, mask channel bytes, chart selection and catalogue round-trips. Check the saved project, rendered PNGs and in-game alignment in the actual editor and game.
 
 - Reopen a saved document and confirm template flags and part-ID overrides survive.
 - Check Parts, Output and Check in both editor languages.

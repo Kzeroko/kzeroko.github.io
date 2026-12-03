@@ -3,14 +3,14 @@ title: "Team protection"
 description: "Player anchors, follower ownership, damage attribution and non-beneficial effect filtering."
 category: systems
 order: 140
-updated: 2026-11-27
+updated: 2026-12-03
 ---
 
 Team protection compares the player behind each combatant, or an explicit social family/cohort shared by unowned combat mobs. Damage, effects and targeting use the same allegiance resolver.
 
 ## What it does
 
-The internal `TeamAllegiance`, `TeamDamageGuard` and `TeamStatusEffectGuard` classes live under `internal.team`. They are not public API facades. Same-team membership delegates to IsekaiCore's `TeamLogic.server().areOnSameSide`; this checkout consumes `isekaicore_version=0.4.0-build75`.
+The internal `TeamAllegiance`, `TeamDamageGuard` and `TeamStatusEffectGuard` classes live under `internal.team`. They are not public API facades. Same-team membership delegates to IsekaiCore's `TeamLogic.server().areOnSameSide`; this checkout consumes `isekaicore_version=0.4.0-build78`.
 
 Encounter monsters spawned by the same dungeon run also protect each other from friendly fire. Owned attacks resolve through their source, so a projectile inherits its shooter’s allegiance.
 

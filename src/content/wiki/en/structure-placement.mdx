@@ -3,7 +3,7 @@ title: "Structure placement data"
 description: "Where the mod's surface structures start, what ground they accept, how they keep their distance from each other and how the land is levelled for them."
 category: data
 order: 95
-updated: 2026-11-25
+updated: 2026-11-29
 tags: []
 ---
 
@@ -16,7 +16,7 @@ Both are world-generation registry files. A structure set lives at `data/<namesp
 | Bundled structure set | Structure | Spacing / separation | Spawn distance | Site attempts | Avoids | Keeps away from |
 | --- | --- | --- | --- | --- | --- | --- |
 | `isekaiexpansion:world_portal_ruins` | `isekaiexpansion:world_portal_ruins` | 144 / 127 chunks | 32 chunks | 16, radius 28 | `ocean`, `river`, `lake`, `wetland`, `coast`, `mountain` | villages by 7 chunks, Guilds by 8 chunks, the Respawn Temple by 24 chunks, hostile strongholds by 10 chunks, hostile camps by 6 chunks |
-| `isekaiexpansion:adventurers_guild_structure_set` | `isekaiexpansion:adventurers_guild` | 32 / 12 chunks | 19 chunks | 16, radius 48 | `ocean`, `river`, `lake`, `wetland`, `coast`, `mountain` | villages by 7 chunks, the Respawn Temple by 24 chunks, hostile strongholds by 10 chunks, hostile camps by 6 chunks |
+| `isekaiexpansion:adventurers_guild_structure_set` | `isekaiexpansion:adventurers_guild` | 56 / 31 chunks | 19 chunks | 16, radius 48 | `ocean`, `river`, `lake`, `wetland`, `coast`, `mountain` | villages by 7 chunks, the Respawn Temple by 24 chunks, hostile strongholds by 10 chunks, hostile camps by 6 chunks |
 | `isekaiexpansion:respawn_temple_structure_set` | `isekaiexpansion:respawn_temple` | 60 / 30 chunks | 31 chunks | 4 | `mountain` | villages by 7 chunks |
 | `isekaiexpansion:mourning_abbey` | `isekaiexpansion:mourning_abbey` | 64 / 32 chunks | 32 chunks | 6, radius 32 | `ocean`, `river`, `lake`, `wetland`, `mountain` | villages by 8 chunks |
 
@@ -151,7 +151,7 @@ A candidate is surveyed on its natural ground before it is accepted:
 | `placement.earthwork.max_relief` | `integer` | no limit | Most the natural ground under the core may rise and fall, `0–256` blocks. A candidate beyond it is refused and the region tries its next candidate. |
 | `placement.earthwork.min_above_water` | `integer` | none | Least height above the water line the level keeps, `0–64` blocks. Absent, a site whose level lies at or under the water line is left unlevelled. |
 
-Only the KTM2 terrain engine levels ground. Other FreeTerraForged worlds still survey candidates against these limits but level nothing; worlds without FreeTerraForged terrain cannot read heights, so candidates are accepted without an earthwork and the structure's own site survey decides alone. Keep the structure's `site.radius` inside the earthwork's `radius`, so its survey reads the levelled core rather than the apron. FreeTerraForged decides which coast ground is beach by its height, so levelling a coastal site can change what is beach there; a structure whose biomes exclude beaches should avoid `coast`, as the Guild does.
+Only the KTM2 terrain engine levels ground. Other FreeTerraForged worlds still survey candidates against these limits but level nothing; worlds without FreeTerraForged terrain cannot read heights, so candidates are accepted without an earthwork and the structure's own site survey decides alone. Keep the structure's `site.radius` inside the earthwork's `radius`, so its survey reads the levelled core rather than the apron. FreeTerraForged decides which coast ground is beach by its height, so levelling a coastal site can change what is beach there; a structure whose biomes exclude beaches should avoid `coast`, as World Portal Ruins do.
 
 ### Surface structure
 
@@ -160,7 +160,7 @@ Only the KTM2 terrain engine levels ground. Other FreeTerraForged worlds still s
 ```json
 {
   "type": "isekaiexpansion:surface",
-  "biomes": "#c:is_plains",
+  "biomes": "#isekaiexpansion:has_structure/adventurers_guild",
   "step": "surface_structures",
   "spawn_overrides": {},
   "terrain_adaptation": "none",
@@ -217,8 +217,8 @@ The bundled Adventurers' Guild set. A region tries up to 16 chunks at least 19 c
   "placement": {
     "type": "isekaiexpansion:ex_random_spread",
     "salt": 180392143,
-    "spacing": 32,
-    "separation": 12,
+    "spacing": 56,
+    "separation": 31,
     "spawn_distance": {
       "min": 19
     },

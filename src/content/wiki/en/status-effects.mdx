@@ -3,7 +3,7 @@ title: "Status effects"
 description: "The complete registered effect catalogue, removal rules, periodic damage and spell vulnerability behaviour."
 category: combat
 order: 15
-updated: 2026-11-30
+updated: 2026-12-03
 ---
 
 Status effects can modify attributes, control actions, carry a combat stack or run their own update. Their removal rules matter as much as their bonuses: milk, harmful-effect cleansing and ordinary expiry do not all use the same contract.
@@ -34,7 +34,7 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Adapt · `isekaiexpansion:adapt` | No | On application, server players gain armour equal to 25% of their current armour. Requires Raven in either hand to remain. |
 | Ittou Shura · `isekaiexpansion:ittou_shura` | No | movement speed +100% base; attack damage +150% base; attack speed +30% base. Fall immunity; requires Intetsu in the main hand. Removal applies Energy Inefficiency for 24000 ticks (1200 seconds), amplifier 2. |
 | Foresight · `isekaiexpansion:foresight` | No | Dodge effect; requires a qualifying permanent magic weapon in either hand. Attacking or a completed damage call removes it; non-creative players recoil on removal. |
-| Provoke · `isekaiexpansion:provoke` | No | Periodically attracts eligible mobs to the affected player; creative and spectator players are excluded. Aggro Generation scales its search. |
+| Provoke · `isekaiexpansion:provoke` | No | Every second, turns eligible creatures within 16 blocks on the affected player and ends Provoke on other players in that reach; creative and spectator players are excluded. Aggro Generation scales the reach. While it lasts, the player takes 20% less damage from other living attackers, +5% per level up to 30%; damage that bypasses effects or invulnerability is not reduced. Applied by the [Provoke](/en/wiki/skill-tree/) skill. |
 | Shadow Phase · `isekaiexpansion:shadow_phase` | No | Forces invisibility and blocks passive detection; a nearby hostile in the 2-block expanded search box breaks it. |
 | Charm · `isekaiexpansion:charm` | Yes | Uses the actual caster. Amplifier 0 dazes, 1 draws the target towards the caster, and 2+ lets mobs follow and defend the caster against enemies. Players lose manual control and see rose focus distortion. Missing casters cause dazing. |
 | Hallucination · `isekaiexpansion:hallucination` | Yes | Suspends mob AI and player actions/movement input. Players see violet double vision and rippling distortion. |
@@ -54,7 +54,7 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Bleeding · `isekaiexpansion:bleeding` | Yes | Periodic generic damage; see the damage-over-time table. |
 | Poisoned · `isekaiexpansion:poisoned` | Yes | Periodic magic damage; see the damage-over-time table. |
 | Searched · `isekaiexpansion:searched` | Yes | Marks the entity for Search Magic presentation and synchronised disposition. |
-| Death Defiance · `isekaiexpansion:death_defiance` | Yes | Forces the supported lethal-hit survival check, retaining 1 health; void and sickness bypass it. |
+| Death Defiance · `isekaiexpansion:death_defiance` | Yes | Forces the supported lethal-hit survival check, retaining 1 health; the void, `/kill`, a boss's Eschaton (`isekaiexpansion:doom`), sickness and potion sickness bypass it. |
 
 ### Alchemy effects
 

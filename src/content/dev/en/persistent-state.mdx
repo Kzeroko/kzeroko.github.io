@@ -3,14 +3,14 @@ title: "Persistent state storage"
 description: "Versioned save paths, world scope, key validation and the shared persistence helper."
 category: systems
 order: 130
-updated: 2026-11-25
+updated: 2026-12-03
 ---
 
 Most project world-save records use the internal `IsekaiPersistData` helper and a versioned filename below `data/isekaiexpansion/`. The selected persistent-state manager determines world scope; a version in the filename does not itself migrate old data.
 
 ## What it does
 
-`internal.persiststate.IsekaiPersistData` extends Minecraft's `PersistentState`, creates the parent directory and delegates loading/caching to `PersistentStateManager.getOrCreate`. It is an internal storage convention, not a public API facade or a transaction coordinator.
+`internal.persiststate.IsekaiPersistData` extends Minecraft's `PersistentState`. The manager loads and caches each state. Creating a record prepares its parent directory. Subsequent settlement and reputation reads use the in-memory record. A dirty save prepares the destination again so a missing directory can be restored.
 
 The server overload always uses the overworld manager. The manager overload uses exactly the supplied manager. Thus a server-wide record accessed from the Nether still lives in overworld data, while a world-scoped city or housing record lives in that world's data directory.
 
@@ -23,7 +23,7 @@ Paths below are relative to the selected manager's data directory. Records are l
 | Scope | Relative file | Owner |
 | --- | --- | --- |
 | Server | `isekaiexpansion/blacksmith/commissions_v1.dat` | Forge commissions |
-| Server | `isekaiexpansion/dungeon/runtime_v10.dat` | Dungeon sessions, entrance allocations and participant progress |
+| Server | `isekaiexpansion/dungeon/runtime_v11.dat` | Dungeon sessions, entrance allocations and participant progress |
 | Server | `isekaiexpansion/faction/reputation_v1.dat` | Player reputation |
 | Server | `isekaiexpansion/faction/relations_v1.dat` | Faction relation overrides |
 | Server | `isekaiexpansion/humanoid/paint_v1.dat` | Shared humanoid paint |
@@ -74,8 +74,8 @@ Attachment restores a valid reservation, or chooses and records a new one before
 | Version | Integer at least `1`; invalid keys throw `IllegalArgumentException`. |
 | Trailing domain slash | Java's default split discards trailing empty segments, so it normalizes away. Interior empty segments are rejected. |
 | Generated ID | `isekaiexpansion/<domain>/<name>_v<version>`; Minecraft adds the file suffix. |
-| Directory creation | Resolves the actual manager directory through `PersistentStateManagerAccessor`, then creates the mod/domain directories. |
-| Directory failure | `IOException` or `SecurityException` is logged; the helper still calls `getOrCreate`. This is not proof that a later save will succeed. |
+| Directory creation | The new-state factory creates the validated domain path under the manager's data directory. A dirty save ensures the actual destination directory exists. |
+| Directory failure | The helper logs the failure. A new state remains available in memory. If the save cannot prepare the directory, the record stays dirty for a later retry. |
 | Loading and mutation | Reader/factory and save format belong to the owning subsystem. The helper supplies no generic NBT validation, locks, dirty tracking or client synchronization. |
 | Format change | A new key selects a different file. The helper neither reads the previous filename nor transforms its contents. Any migration must be explicit in the owning subsystem. |
 

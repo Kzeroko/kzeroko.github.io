@@ -23,6 +23,7 @@ assets/<namespace>/geo/entity/humanoid/<slot>/<part>.geo.json
 assets/<namespace>/textures/entity/humanoid/<slot>/<part>/default.png
 assets/<namespace>/textures/entity/humanoid/<slot>/<part>/default_mask.png
 assets/<namespace>/textures/entity/humanoid/<slot>/<part>/default_glowmask.png
+assets/<namespace>/textures/entity/humanoid/<slot>/<part>/default_glowmask_s.png
 assets/<namespace>/animations/entity/humanoid/<slot>/<part>.animation.json
 data/<namespace>/humanoid_parts/<slot>/<part>.json
 ```
@@ -72,7 +73,7 @@ Blockbench 验证器检查名称、唯一根骨骼、必需锚点及锚点旋转
 
 ### 提供样式、遮罩与发光纹理
 
-纹理目录直属的 PNG 文件会被发现为样式，名称以 `_mask` 或 `_glowmask` 结尾的文件除外。子目录被忽略。提供 `default.png` 作为渲染回退。目录中的 `styles` 列表与资源发现分开处理：磁盘上出现文件不会自动增加图库选项。
+纹理目录直属的 PNG 文件会被发现为样式，名称以 `_mask`、`_glowmask` 或 `_glowmask_s` 结尾的文件除外。子目录被忽略。提供 `default.png` 作为渲染回退。目录中的 `styles` 列表与资源发现分开处理：磁盘上出现文件不会自动增加图库选项。
 
 可选的 `<part>.male.geo.json` 与 `<part>.female.geo.json` 是同一部件的性别网格：两者共用部件 ID 和纹理，渲染器按穿戴者的性别选用其一。缺少基础模型时，先将男性模型作为基础，否则使用女性模型。请求的性别变体缺失时使用该基础模型，因此可能显示另一性别的模型。
 
@@ -80,7 +81,7 @@ Blockbench 验证器检查名称、唯一根骨骼、必需锚点及锚点旋转
 
 染色遮罩的 RGB 是权重，alpha 是覆盖强度。`HumanoidTextureComposer` 将遮罩采样到原图尺寸，将未绑定配色通道的权重置零，总权重大于 1 时归一化，以白色补足未覆盖权重，再应用遮罩 alpha 并乘到原图 RGB 上。原图 alpha 保持不变。黑色或透明遮罩保留原始颜色；白色遮罩混合所有已绑定通道，并非只选红色绑定。
 
-绘制覆盖在染色后混合，不能使完全透明的原图像素变为可见。没有可读遮罩就不染色。发光纹理是独立的自发光纹理，在非身体部件几何体上以全亮直接绘制；它不是单通道亮度遮罩，也不经过配色合成器。绘制通道禁止发光或采用部分透明度时，不执行该发光层。
+绘制覆盖在染色后混合，不能使完全透明的原图像素变为可见。没有可读遮罩就不染色。发光纹理是独立的自发光纹理，在非身体部件几何体上以全亮直接绘制；它不是单通道亮度遮罩，也不经过配色合成器。绘制通道禁止发光或采用部分透明度时，不执行该发光层。可配套提供 `default_glowmask_s.png`，作为该发光层的 LabPBR 材质图。辉光效果由兼容的光影包决定。
 
 ### 制作附加骨骼动画
 

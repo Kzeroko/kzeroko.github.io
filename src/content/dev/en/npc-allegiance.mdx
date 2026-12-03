@@ -65,7 +65,7 @@ Auction bids reserve emerald inventory immediately, reject stale quotes and cred
 
 ## Extending it
 
-Extend `BondableNpc` for an eligible simple NPC or `BondableCombatNpc` for an eligible combat NPC. Its hooks are `canPledgeAllegiance()`, `onAllegianceBound(owner, kind)` and `onAllegianceReleased(formerOwner)`. The default binding hook clears combat and waits in place; release resumes wandering. `AdventurerNpcEntity` is the generated combat implementation, with the standard combat brain, item-use capability and an initial iron sword. Unique NPCs remain ineligible. Do not bypass `NpcRelationships` admission when accepting gameplay requests.
+Extend `BondableNpc` for an eligible simple NPC or `BondableCombatNpc` for an eligible combat NPC. Its hooks are `canPledgeAllegiance()`, `onAllegianceBound(owner, kind)` and `onAllegianceReleased(formerOwner)`. The default binding hook clears combat and waits in place; release resumes wandering. `AdventurerNpcEntity` is the generated combat implementation, with the standard combat brain, item-use capability and a starting kit determined by the adventurer’s class. Unique NPCs remain ineligible. Do not bypass `NpcRelationships` admission when accepting gameplay requests.
 
 The dialogue resolver tries `npc/allegiance/<race>/<contract|dark_magic>/<route>/<phase>` after quest overrides and before normal menu overrides. It tries the current phase then `repeat`. Missing allegiance content falls through to the existing resolver. Race and unknown-origin fallback are in `AllegianceRaces`; current resources cover all 18 race-layer entries.
 

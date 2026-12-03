@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-11-30
+updated: 2026-12-03
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -12,7 +12,7 @@ A native dungeon combines a server definition, Jigsaw templates and a configured
 
 Definitions live at `data/<namespace>/dungeons/**/*.json`. A file normally uses its resource ID, unless `id` overrides it. Jigsaw pools and templates remain ordinary world-generation resources; titles and messages use client language files.
 
-You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the visitors’ grille just outside the upper gaol gate. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. Starting the muster in the receiving yard drops the west and north shutters. Both galleries stay open to the yard. Defeating the turnkeys raises both shutters and opens the southern postern into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Open the funerary pickups with an empty main hand. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. Clearing the vault starts a six-minute cooldown for each participant.
+You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the visitors’ grille just outside the upper gaol gate. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. The muster gives the party seven seconds to rally. The west and north shutters descend once everyone is in the yard and clear of the gates. Both galleries stay open to the yard. Defeating the turnkeys raises both shutters and opens the southern postern into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Use your main hand to claim your share from the funerary chests. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. Clearing the vault starts a six-minute cooldown for each participant.
 
 ## Minimal example
 
@@ -93,7 +93,7 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `team_policy` | `string` | party | solo, party, open. Changes the recorded party key; gateway reuse currently does not enforce party separation. |
 | `time_limit_ticks` | `int` | 0 | Ticks; negative clamps to 0. Only timed uses it. Choose a positive duration: 0 normally expires immediately. |
 | `clear_cooldown_ticks` | `int` | 0 | Nonnegative. A successful clear prevents each participant from re-entering this dungeon ID at any entrance for this many world ticks. A value of 0 allows immediate replay. |
-| `completion_xp` | object | 0 XP | Set `boss_roster` to the final boss’s roster and `pool` to an integer from 1 to 1,000,000. At clear, players still in the run divide the pool by their final-boss contribution, including their companions’ points. The Mourning Vault awards 600 XP. |
+| `completion_xp` | object | 0 XP | Set `boss_roster` to the final boss’s roster and `pool` to an integer from 1 to 1,000,000. Players in the same run share one boss contribution record, even if they entered with different parties. At clear, players still in the run divide the pool by their final-boss contribution, including their companions’ points. The Mourning Vault awards 600 XP. |
 | `structure` | `object` | Defaults below | Missing uses the default empty start pool. If present, start_pool and start_jigsaw are required. |
 | `scripts` | `array<object>` | [] | Ordered scripts; missing/empty adds no automatic completion. |
 | `rosters` | `object` | {} | Named encounter loadouts shared by the waves. |
@@ -116,7 +116,8 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `scripts[].id` | `identifier` | Required | Replay-history key; duplicate IDs are accepted and share once/cooldown memory. |
-| `scripts[].trigger` | `string` | area_entered | session_started, player_entered, area_entered, hazard_cleared, tick. |
+| `scripts[].trigger` | `string` | area_entered | session_started, player_entered, area_entered, hazard_cleared, tick, boss_signal. |
+| `scripts[].signal` | `string` | Absent | The signal a boss_signal script answers to. Required for boss_signal and rejected on every other trigger. 1–64 lowercase letters, digits or underscores, after trimming. |
 | `scripts[].replay_mode` | `string` | once_per_session | once_per_session, cooldown, repeatable. |
 | `scripts[].cooldown_ticks` | `int` | 0 | Clamped to 0–72000 ticks (0–3600 seconds). cooldown requires positive; every other mode requires 0. |
 | `scripts[].actions` | `array<object>` | [] | Executed in order. Even an empty script records its replay state. |
@@ -125,7 +126,8 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `scripts[].actions[].waves` | `array<object>` | [] | A spawn_hazard action requires at least one wave. |
 | `scripts[].actions[].clear_gate` | `array<int>` | Absent | The linked controller unlocks after this hazard clears. Uses the same triggering frame as offset. |
 | `scripts[].actions[].offer_powerup_on_clear` | `boolean` | true | Allows a rogue perk on clearance for encounters that meet the wave and monster requirements below. Set false to disable the offer. |
-| `scripts[].actions[].encounter_gates` | `array<array<int>>` | [] | Up to eight relative controller positions, within 48 blocks on each axis. A hazard closes their open cells and releases them when the last encounter holding them clears. |
+| `scripts[].actions[].encounter_gates` | `array<array<int>>` | [] | Up to eight relative controller positions within 48 blocks on each axis. Requires room bounds. Clearing the encounter releases its hold on each gate. |
+| `scripts[].actions[].seal_delay_ticks` | `int` | 100 | Minimum rally time for an encounter with gates. Accepts 20–1200 ticks (1–60 seconds), default 5 seconds. Afterward the entrance waits for every living, non-spectating participant in the instance world to enter the room and for the doorway to clear. |
 | `scripts[].actions[].encounter_bounds` | `array` | Required for encounter gates and the final boss roster | Use 1–4 boxes to cover the fighting floor and its galleries. Each box contains two inclusive integer corners in the ward’s right, top and outward axes, from −64 to 64. Keep the respawn refuge and the far side of each gate outside these boxes. An open boss arena can use this field on its own. |
 | `scripts[].actions[].portal_size` | `array<number>` | [1.6, 2] | Width and height in blocks for `spawn_return_portal`, each from 0.5 to 32. |
 | `scripts[].actions[].completion_delay_ticks` | `int` | 600 | complete extraction delay: nonpositive uses 600 ticks (30 seconds), then clamps to 20–12000 ticks (1–600 seconds). Ignored by other actions. |
@@ -169,12 +171,15 @@ The `nbt` value uses the same [typed JSON NBT rules](/en/wiki/quest-objectives/)
 | `area_entered` | A configured trigger block requests its specific script for a bound participant in the session dimension. |
 | `hazard_cleared` | When removal of a finished hazard leaves no hazards in the session. |
 | `tick` | Every `20` server ticks while an online participant is in the dungeon and extraction has not begun. |
+| `boss_signal` | A boss that belongs to one of the session's hazards raises the script's `signal` from one of its attacks, while the run is active, extraction has not begun and a participant is in the dungeon. Every boss_signal script with that signal runs. |
+
+A boss_signal script's triggering frame is the boss's own block, facing where the boss faces. Hazards it spawns belong to that boss: their portals close and their monsters leave when the boss calls them off. The Ossuary Regent raises `regent_exhume` when it calls the dead, and calls them off when it enters its last phase, returns to its post or falls.
 
 Replay memory is per session and script ID. Actions execute before the replay state is recorded, without a transaction or per-action rollback. `repeatable` allows every qualifying dispatch; `cooldown` stores the next eligible game tick.
 
 A wave ends after its last batch has spawned and every tracked enemy has been defeated. Unloaded enemies stay in the roster of living enemies. Failed placement retries preserve the remaining count.
 
-In rogue-like mode, a two-wave encounter must have at least 7 monsters across both waves to offer a perk on clearance. Encounters with 3 or more waves qualify at any monster count. Reinforcements use the latest online party size. The Mourning Vault’s corridor patrols have rewards disabled.
+In rogue-like mode, a two-wave encounter must have at least 7 monsters across both waves to offer a perk on clearance. Encounters with 3 or more waves qualify at any monster count. Reinforcements use the latest online party size. The Mourning Vault’s corridor patrols and the Ossuary Regent’s summoned waves give no clear perk.
 
 A return portal lets the group leave early when the mode allows it. Once `complete` starts extraction, touching the gold portal completes the run for the party. The countdown also completes it with a participant present. Timed dungeons still apply their original deadline.
 
@@ -198,7 +203,7 @@ Editing requires creative mode and permission level `2`. Use the main hand to op
 2. Place trigger blocks inside the dungeon template and bind `area_entered` script IDs. The scan uses a sphere, optional line of sight and `on_enter` or `while_present` activation. Replay mode still governs the script itself.
 3. Use the unlockable item on an existing block to capture its block state as a gate facade. This preserves the block state, not the original block entity's inventory or other NBT. A facade's appearance does not replace the gate's full-cube locked collision.
 4. Sneak-use a controller while holding its controller item to select it. Use that selected item on gate cells to toggle relative links, in the same dimension.
-5. Configure controller timings and link its position with `clear_gate` or `unlock_gate`. Unlocking animates the linked cells in sequence. The next run restores the original closed gate.
+5. Choose how the gate opens (lift, sink or dissolve), its travel time and whether it plays a sound. Bind the controller to `clear_gate` or `unlock_gate`. Its linked cells move together. The next run restores the template’s starting position.
 
 Trigger scans dispatch at most one player per scan. Their occupant cache is transient and updated only through the scanned prefix before that dispatch; `on_enter` is therefore not a durable once-per-player guarantee. Use script replay rules for durable once/cooldown behaviour.
 
@@ -213,26 +218,23 @@ The following fields are placed-block or controller-item NBT, separate from the 
 | `Activation` | `string` | on_enter | on_enter or while_present; blank/unknown saved value falls back to on_enter. |
 | `ScanInterval` | `int` | 10 | Ticks; nonpositive uses 10, then clamps to 1–100. |
 | `RequireLineOfSight` | `boolean` | false | Collider ray from player eyes to trigger centre; fluids ignored, hitting the trigger itself is accepted. |
-| `Targets` | `list<compound>` | [] | Gate controller offsets. Reads at most 256 entries, removes duplicates, rejects zero or any coordinate outside −64–64. |
+| `Targets` | `list<compound>` | [] | Up to 256 distinct relative offsets. Duplicate entries, zero offsets and coordinates outside −64–64 invalidate the assembly. |
 | `Targets[].X, Targets[].Y, Targets[].Z` | `int` | 0 | Relative block coordinates from the controller, not from the dungeon origin. |
-| `StepInterval` | `int` | 3 | Ticks between gate cells; nonpositive uses 3, then clamps to 1–40. |
-| `BlockAnimation` | `int` | 10 | Dissolve duration in ticks; nonpositive uses 10, then clamps to 2–60. |
-| `PlayBreakSounds` | `boolean` | true | Controller plays each facade's block-breaking sound during unlock. |
-| `Active` | `boolean` | false | Controller runtime sequence state; configuration cancels it. |
-| `Index` | `int` | 0 | Controller next-cell index, lower-clamped to 0; out-of-range saved index cancels the sequence. |
-| `NextStep` | `long` | 0 | World tick for the controller's next step, lower-clamped to 0. |
+| `Motion` | `string` | lift | Opening raises the gate (lift), lowers it into the floor (sink), or dissolves it with facade particles (dissolve). Closing reverses the motion. |
+| `MotionTicks` | `int` | 24 | Full travel time, clamped to 4–100 ticks (0.2–5 seconds). |
+| `PlaySounds` | `boolean` | true | Plays one mechanical or crystal cue when the assembly starts moving. |
 | `DisplayState` | `compound` | minecraft:stone_bricks | Unlockable facade block state. Air, unlockable and controller states are rejected. Appearance does not change full-cube locked collision. |
-| `Unlocking` | `boolean` | false | Cell's dissolve state; not the block state's locked property. |
-| `UnlockStarted` | `long` | 0 | World tick when cell dissolution started. |
-| `UnlockDuration` | `int` | 10 | Same default and 2–60 tick clamp as BlockAnimation. |
+| `BaseOpen` | `boolean` | Initial block state | Stores the position requested by progression while the cell moves or a fight holds it closed. |
+| `EncounterHolds` | `list<int[]>` | [] | UUIDs of encounters holding the cell. Its progression state takes effect after the last owner releases it. |
+| `GateTravel` | `compound` | Absent | Moving cells retain motion, start tick, duration, starting openness, direction, row and gate height so travel resumes after a reload. |
 | `DungeonUnlockControllerDimension` | `string` | Absent | Controller item's selected world ID; linking requires the current dimension to match. |
 | `DungeonUnlockControllerPos` | `long` | Absent | Packed absolute selected-controller block position on the item. |
 
 Gateway and trigger/controller geometry is invisible to ordinary players. Unlockable cells retain their facade while locked, then become non-colliding when unlocked. Trigger/controller editor updates require the player within `8` blocks; gateway configuration checks creative/operator permission and the block type without that distance check.
 
-Dungeon loot chests use model level 1. Their `dungeonloot/` reward tables still determine supplies and rare drops. One-way encounters can use iron-bar unlockable cells with an initially unlocked controller. List the controller under `encounter_gates` to close the passage during combat and reopen it on clearance.
+Dungeon loot chests use model level 1. Their `dungeonloot/` reward tables still determine supplies and rare drops. One-way encounters can use iron-bar unlockable cells with an initially unlocked controller. List the controller under `encounter_gates`. Its bars descend after the rally and become solid when seated. Clearance or a full retreat reopens the entrance and cancels any pending closure.
 
-A sealed fight continues while a living party member is inside. If the last participant respawns or leaves the arena, its entrance reopens and the ward can start the first wave again. The Regent follows the same rule. Both treasure chests beyond his hall remain behind the onward gate until the party defeats him.
+A sealed fight continues while a living party member is inside. If the last participant respawns or leaves the arena, its entrance reopens and the ward can start the first wave again. The Regent’s summoning portal starts closing when he arrives. If his room resets, his active spell circles disappear with him. Both treasure chests beyond his hall remain behind the onward gate until the party defeats him.
 
 ### Dungeon obelisks
 
@@ -251,9 +253,9 @@ Set your respawn point at the altar under the centre lantern of the Abbey’s ea
 
 Mourning Vault caches draw basic supplies 2–3 times. Arrows come in bundles of 1–6, steel ingots come singly, and iron ingots, leather, amethyst shards and spectral arrows come in bundles of 1–2. Treasury chests draw 4–6 times and can give up to 20 arrows in one draw.
 
-Defeat the Ossuary Regent and continue through the gate into the exit room. Each of the two treasury chests there holds one wearable relic. Every chest elsewhere in the dungeon is an ordinary cache and has an independent 3% chance to hold one. Both chest types use `isekaiexpansion:dungeon_rewards/relics`. It picks a common, uncommon or rare tier with relative weights of 30, 14 and 5, then draws equally among that tier’s rings, pendants, belts and other wearable relics.
+Defeat the Ossuary Regent and continue through the gate into the exit room. Each of the two treasury chests serves up to two different players. Each claimant receives one wearable relic. Every player can claim each ordinary cache once, with a separate 3% relic chance on each roll. Wait until the last stack has been thrown before opening the chest for the next player. Only the claimant can pick up their drops. Both chest types use `isekaiexpansion:dungeon_rewards/relics`. It picks a common, uncommon or rare tier with relative weights of 30, 14 and 5, then draws equally among that tier’s rings, pendants, belts and other wearable relics.
 
-Ordinary caches use `isekaiexpansion:dungeon_rewards/cache` and the two exit chests use `isekaiexpansion:dungeon_rewards/treasury`. A full sweep opens 16 ordinary caches and 2 exit chests. The last column averages repeated full runs.
+Ordinary caches use `isekaiexpansion:dungeon_rewards/cache` and the two exit chests use `isekaiexpansion:dungeon_rewards/treasury`. A full sweep opens 16 ordinary caches and 2 exit chests. The last column shows the average for one player claiming all 18 chests.
 
 | Reward | Ordinary cache | Treasury chest | Items per full run |
 | --- | ---: | ---: | ---: |
@@ -281,7 +283,7 @@ Place the plate against a solid face. Its image sits on the support surface. In 
 | Block | Effect |
 | --- | --- |
 | `ward_trap` | Set `Script` to an area encounter, or set `Spell` to an entity-compatible spell. `AimAtPlayer` switches from facing to target aim. `SpellOutput` scales spell output from 0.05 to 1 (default 1). |
-| `wayfold_trap` | Gathers a ground circle and a white silhouette for 28 ticks. The player can step seven blocks clear to escape. At release, the linked landing needs clear space and a dry, solid footing. |
+| `wayfold_trap` | A ground circle and a brightening screen mark the 28-tick wind-up. The player can step seven blocks clear to escape. At release, the linked landing needs clear space and a dry, solid footing. |
 | `arrow_slit_trap` | `Variant` selects a plain arrow, `flame` or `arcane` (Spirit Arrow). |
 | `boulder_latch_trap` | A ground seal announces the release. A rock or `iron` counterweight rolls from the linked point, gathers speed on drops and rebounds from walls. Floor plates launch along their top direction. |
 
@@ -293,10 +295,10 @@ All IDs below use `isekaiexpansion:`. A draft offers up to `3` distinct eligible
 | ID | Levels | Effect |
 | --- | --- | --- |
 | `vitality_surge` | `1` | On picking this blessing, recover 40% of your maximum health. |
-| `reapers_mending` | `1–3` | Each enemy you defeat restores 8%/11%/14% of your maximum health. |
-| `iron_resolve` | `1–3` | After you take damage, gain Resistance I/II/III for 3 seconds. |
+| `reapers_mending` | `1–3` | Defeating an enemy while wounded restores 2%/4%/6% of maximum health. Cooldown is 12 seconds. A kill at full health leaves it ready. |
+| `iron_resolve` | `1–3` | Taking enemy damage grants Tempered Guard for 5 seconds. It reduces the next eligible enemy hit by 15%/20%/25% and is consumed. Cooldown is 12 seconds. |
 | `windstep` | `1–3` | Gain Speed I/II/III throughout the run. |
-| `frost_riposte` | `1–3` | An enemy that hurts you suffers Slowness II/III/IV for 3.5/4.5/5.5 seconds and Iced for 4 seconds. Cooldown 5 seconds. |
+| `frost_riposte` | `1–3` | An enemy that hurts you suffers Slowness II/III/IV for 3.5/4.5/5.5 seconds and Iced for 4 seconds. Cooldown 10 seconds. |
 | `storm_conductor` | `1–3` | Every 4th enemy hit starts a chain of up to 2/3/4 hops, each dealing 3/4/5 lightning damage. Each arc seeks the nearest new enemy visible within 6 blocks of the last hit. Cooldown 0.5 seconds. |
 | `predators_tempo` | `1–3` | An enemy defeat grants Haste I/II/III and Speed II/III/IV for 5 seconds. |
 | `second_wind` | `1–3` | Survive a hit at 30% health or less to recover 20%/25%/30% of your maximum health. Cooldown 30 seconds. |

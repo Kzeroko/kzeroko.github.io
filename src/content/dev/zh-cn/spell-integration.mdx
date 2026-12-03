@@ -3,7 +3,7 @@ title: "法术集成"
 description: "注册、投递约定、星界能量扣费、物品数据与依赖衔接。"
 category: systems
 order: 30
-updated: 2026-11-30
+updated: 2026-12-02
 ---
 
 法术集成使用 Spell Engine 的世界注册表与自定义投递处理器。异界扩展的 `spell` 及 `internal.spell` 类型属于内部集成入口，不是公开 API 门面；数据包编写见[法术数据](/zh-cn/wiki/spell-data/)。
@@ -52,7 +52,7 @@ updated: 2026-11-30
 
 结束阈值为严格大于：进度等于 0.30 时不会进入该扣费及熟练度分支。此逻辑接收引擎的成功事件；自定义投递后不要再手动发出一次本地事件。
 
-`SpellParametersMixin` 包装 `getCastTimeDetails` 与 `getCastDuration`：前者为实际施法过程计时，后者供提示与 HUD 读取。两者从 `SpellCastTiming` 取同一倍率：玩家施放原始时长为正的非引导法术时，为天赋 × 种族急速能力 × 编织术式的吟唱倍率。施法过程至少保留 1 刻，动画速度按同一倍率放慢。`getCooldownDuration` 套用术式的冷却倍率。瞬发与引导保留上游计算结果。构建器 `channel(duration, deliveryCount)` 分别接收秒数及总投递次数，次数至少为 1。
+`SpellParametersMixin` 包装 `getCastTimeDetails` 与 `getCastDuration`：前者为实际施法过程计时，后者供提示与 HUD 读取。两者从 `SpellCastTiming` 取同一倍率：玩家施放原始时长为正的非引导法术时，为天赋 × 种族急速能力 × 编织术式的吟唱倍率。施法过程至少保留 1 刻，动画速度按同一倍率放慢。`getCooldownDuration` 以术式冷却为基础，再应用施法者的冷却减免与急速。瞬发与引导保留上游计算结果。构建器 `channel(duration, deliveryCount)` 分别接收秒数及总投递次数，次数至少为 1。
 
 ### 施法移动
 

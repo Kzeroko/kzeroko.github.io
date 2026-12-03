@@ -3,7 +3,7 @@ title: "Magic circles"
 description: "Layered magic seals, cast sequences and independent rendering."
 category: client
 order: 55
-updated: 2026-11-13
+updated: 2026-12-03
 ---
 
 Magic circles compose independently selected seal layers, plain stroke rings, luminous lines and cylindrical casting auras from immutable sequences. `MagicCircleAPI` is the client facade; the animation graphs and server circle builders remain internal project machinery.
@@ -148,7 +148,7 @@ The example casts for 20 ticks (1 second), stays active for 60 ticks (3 seconds)
 
 ### First-person visibility
 
-Both options live in the **Spell circles** category of `config/isekaiexpansion.json`. They are client-local and read from `IsekaiExpansion.localConfig()` while rendering. Saving the options applies them to the next draw, including after server login; the server-merged config snapshot is not used for these visual preferences.
+Both options live in the **Spell circles** category of `config/isekaiexpansion.json`. They are client-local and read from `IsekaiExpansion.config()` while rendering. Saving the options applies them to the next draw, on a server too: a server's synchronised fields never cover these visual preferences.
 
 | Option | Type | Default | What it does |
 | --- | --- | --- | --- |

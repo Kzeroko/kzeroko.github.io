@@ -3,7 +3,7 @@ title: "Weapon slash FX"
 description: "Better Combat attack ribbons, complete resource-pack profiles, geometry, materials and client events."
 category: client
 order: 155
-updated: 2026-11-15
+updated: 2026-12-03
 ---
 
 Weapon slash FX builds a two-pass ribbon from the rendered weapon's motion. It observes Better Combat attack animations on players and mobs, classifies each attack, and draws only eligible slashes; the start event remains available even when the built-in ribbon is disabled.
@@ -50,7 +50,7 @@ Taper and longitudinal UV use cumulative swept distance: each interval contribut
 
 ### Local configuration
 
-These `IsekaiConfig` fields are read from `IsekaiExpansion.localConfig()`, under category `weapon_slash_fx`. They control ribbon generation and rendering; they do not suppress the attack event.
+These `IsekaiConfig` fields are read from `IsekaiExpansion.config()`, under category `weapon_slash_fx`. They control ribbon generation and rendering; they do not suppress the attack event.
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |

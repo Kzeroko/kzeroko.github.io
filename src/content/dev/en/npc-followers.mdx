@@ -3,7 +3,7 @@ title: "NPC followers"
 description: "Session-bound squads, formation, commands, ladder queues, parkour and safe follower transfers."
 category: systems
 order: 62
-updated: 2026-11-13
+updated: 2026-12-03
 ---
 
 Followers belong to a connected player's current session, with at most `4` members. Persistent entity references and scoreboard lists support loading within that session; they do not keep a follower assignment active across disconnect and reconnect.
@@ -51,6 +51,8 @@ Airborne followers keep pursuing while sampled owner motion is active, instead o
 Entering sets a transient latch; leaving the wider release range or changing floor clears it. A cohesive target is the NPC's current position. This deliberately skips corridor and slot probes while close enough.
 
 Swimming releases walking navigation and traversal to the water controller. While both participants are in water, formation candidates require aquatic body clearance instead of ground support, and a moving owner suppresses cohesion just as during flight. Stationary water cohesion uses the flight height tolerances. Water follow keeps the formation target horizontally but tracks the wet player's feet height, so cohesion cannot suppress a dive. Depth arrival, steering and shore handoff are described in [NPC locomotion](/en/dev/npc-locomotion/).
+
+Player-led NPCs and wilderness parties share the ground formation solver. During a fight the frontline approaches separate sides of the enemy, while ranged and support members seek a clear line behind it. A wounded member can briefly withdraw behind a healthy ally. Terrain clearance, equipped capabilities, ammunition and current orders affect the choice. A scripted action, active cast or explicit movement order keeps control of its movement. Wilderness parties use the next road waypoint for their travel heading and keep their own membership when the player leaves.
 
 The formation heading is sampled once per player per world tick. Initial heading uses yaw; movement of at least `0.02` blocks updates it with blend `0.42`. A stationary player normally retains the previous valid heading, rather than continuously rotating the formation with look yaw.
 

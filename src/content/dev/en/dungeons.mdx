@@ -3,7 +3,7 @@ title: "Dungeon runtime"
 description: "Native session lifecycle, placement, restart recovery, aggregate NBT and internal extension contracts."
 category: systems
 order: 174
-updated: 2026-11-25
+updated: 2026-12-03
 ---
 
 The native dungeon runtime owns session membership, instance placement, encounter progress and temporary upgrades on the server. When placing a dungeon over a used slot, native pool elements install the fluid states stored in the templates. A dry stair replaces an old waterlogged stair, while authored cistern sources remain filled. The layout baseline also retains the chosen template IDs, rotations and bounds used by the Studio atlas export.
@@ -14,7 +14,7 @@ Dungeon boon drafts and class satchels share the client reward kit in `client.sc
 
 ## What it does
 
-`internal.dungeon` is an internal subsystem, not a public `DungeonAPI` facade. `DungeonSessionManager.init()` installs tick, connection, death and entity-load hooks, bootstraps powerups and installs void recovery. Definitions come from `DungeonDefinitionLoader`; the complete authoring contract is in [dungeon data](/en/wiki/dungeon-data/).
+`internal.dungeon` is an internal subsystem. Its only public facade is `DungeonAPI.currentDungeon`, which returns the definition ID of the active run a player stands in. It is empty outside a run and while a bound participant stands in another dimension. `DungeonSessionManager.init()` installs tick, connection, death and entity-load hooks, bootstraps powerups and installs void recovery. Definitions come from `DungeonDefinitionLoader`; the complete authoring contract is in [dungeon data](/en/wiki/dungeon-data/).
 
 `DungeonWorldPolicy` treats the built-in `isekaiexpansion:dungeon_instance` and every dimension referenced by a loaded definition as dungeon worlds. This policy is dimension-wide, not restricted to a placed instance's bounding box.
 
@@ -58,7 +58,7 @@ After vanilla registers the replacement, the controller enforces the exact targe
 
 Without `MUST_COMPLETE`, ordinary death follows vanilla respawn and removes that participant without teleporting them back to the gateway; other participants can continue. Out-of-world damage in a valid must-complete session is handled separately: damage is cancelled and an end-tick forced exit is queued. This bypasses the voluntary return-portal restriction.
 
-Each live sealed encounter checks the positions of its session members on respawn, departure and disconnect, with a 20-tick fallback for movement and teleports. An empty arena cancels its waves, removes trapped enemies, releases its entry shutters and rearms its ward. An abandoned final boss also releases its contribution record. A new attempt must earn its own clear and completion XP.
+Each live sealed encounter checks the positions of its session members on respawn, departure and disconnect, with a 20-tick fallback for movement and teleports. An empty arena cancels its waves and pending closure, removes trapped enemies, releases this encounter’s gate holds and rearms its ward. Each cell retains its progression latch and any holds from other encounters. An abandoned final boss also releases its contribution record. A new attempt must earn its own clear and completion XP.
 
 ### World protection and client presentation
 
@@ -72,13 +72,13 @@ The HUD packet sends title, difficulty, session identity and session/extraction 
 
 ### Aggregate NBT
 
-The overworld aggregate is `data/isekaiexpansion/dungeon/runtime_v10.dat`. Each instance dimension stores its placement baseline separately under `ise_dungeon_layout_<slot>`. Reset compares against the captured tiles, restores container NBT and removes pending block/fluid ticks and transient drops or projectiles inside their bounds.
+The overworld aggregate is `data/isekaiexpansion/dungeon/runtime_v11.dat`. Each instance dimension stores its placement baseline separately under `ise_dungeon_layout_<slot>`. Reset compares against the captured tiles, restores container NBT and removes pending block/fluid ticks and transient drops or projectiles inside their bounds.
 
 ### Aggregate and allocations
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `Version` | `int` | 10 | The aggregate requires version 10. |
+| `Version` | `int` | 11 | The aggregate requires version 11. |
 | `Clearances` | `list<compound>` | [] | Each entry stores participant UUID `Player`, dungeon ID `Dungeon`, and expiry in overworld game ticks `Until`. Successful clearance starts the per-dungeon wait at every entrance. |
 | `Allocations` | `list<compound>` | [] | Physical entrance to stable slot mapping; invalid entries are logged and skipped. |
 | `Allocations[].Dimension` | `string` | Required | Entrance world identifier; invalid ID skips the allocation. |
@@ -151,7 +151,8 @@ A participant with two fractures who earns one base XP banks half a point. These
 | `Hazards[].Waves` | `list<compound>` | [] | Saved wave snapshot, independent of later definition changes. |
 | `Hazards[].PartySize, Hazards[].Emitted` | `int` | 1 / 0 | Latest online party size and successful spawns in the current entry. |
 | `Hazards[].OfferPowerupOnClear` | `byte` | From action | Persists the encounter’s reward policy across a restart. |
-| `Hazards[].Shutters` | `long[]` | [] | Packed world positions of previously open cells held closed by this encounter. The last encounter holding a cell releases it. |
+| `Hazards[].Gates` | `list<compound>` | [] | Up to eight gate snapshots. Each saves its world-space Anchor, relative Targets, Motion, MotionTicks and PlaySounds. Release uses the settings captured when the encounter began. |
+| `Hazards[].SealAt` | `long` | When gates are present | Absolute rally deadline, or −1 once sealed. Starting at the deadline, the encounter checks the party and aperture every 10 ticks. Wave spawning runs independently. |
 | `Hazards[].Room` | `compound` | Sealed fights | Stores the ward script ID in `Script`, its packed world position in `Ward`, and 1–4 world-space volumes in `Volumes`. Each volume stores its inclusive packed corners in `Min` and `Max`. |
 | `Hazards[].Boss` | `UUID` | When the final boss spawns | Associates its encounter with the boss contribution record, including between waves. |
 | `Hazards[].ClearGate` | `long` | Absent | Resolved world position of the controller. |
@@ -181,9 +182,24 @@ All network channels below have the `isekaiexpansion:` prefix:
 | `select_dungeon_powerup` | C2S session UUID and powerup ID; server validates active membership, pending choice and current level before granting. |
 | `open_dungeon_gateway_editor`, `configure_dungeon_gateway` | The packets carry the block position, aperture width and height as two floats, and the dungeon ID (up to `256` characters). Server validation checks editor access, range, dimensions and block type. |
 | `open_dungeon_script_editor`, `configure_dungeon_script_trigger` | Editor snapshot/update for script ID, radius, activation, interval and sight flag; ID limit `256`. Snapshot radius is a double; update radius is text limited to `16` characters. Update also requires distance at most `8` blocks. |
-| `open_dungeon_unlock_controller_editor`, `configure_dungeon_unlock_controller` | Controller snapshot/update for timings, sounds and relative offsets; decode rejects target count outside `0–256`; update requires distance at most `8` blocks. |
+| `open_dungeon_unlock_controller_editor`, `configure_dungeon_unlock_controller` | Both write the controller position, motion enum, duration (VarInt), sound flag, target count (VarInt) and relative block positions in that order. Decode accepts `0–256` targets. Updates require editor access within `8` blocks. |
+| `open_loot_chest_editor`, `configure_loot_chest` | Position, weighted loot entries, rarity and `MaxClaims`. Zero allows everyone one roll. A positive limit caps distinct claimants. Authoring accepts 0–256 and requires an unused chest within eight blocks. |
 
-HUD handling and boon-draft opening marshal to the client thread; ModernUI view changes then use the UI thread. Editor permissions are server-checked. The gateway update has no distance check, unlike the other two editor updates.
+HUD handling and boon-draft opening marshal to the client thread; ModernUI view changes then use the UI thread. Editor permissions are server-checked. The gateway update has no distance check.
+
+### Soundtrack zones
+
+When IsekaiMelody is loaded, `IsekaiMelodyZoneCompat.init()` registers the zone provider `isekaiexpansion:dungeon` through `net.kzeroko.isekaimelody.server.MusicZoneAPI`. It binds `register(Identifier, Function)` reflectively, so this mod never links against IsekaiMelody. A missing API logs one error and leaves dungeon music off.
+
+IsekaiMelody polls the provider on the server thread. While `DungeonAPI.currentDungeon` returns a definition, the provider reports two zones. Outside a run it reports none.
+
+| Zone | Reported for |
+| --- | --- |
+| `isekaiexpansion:dungeon` | Every active run. |
+| `isekaiexpansion:dungeon/<path>` | Definition `isekaiexpansion:<path>`; `isekaiexpansion:mourning_vault` reports `isekaiexpansion:dungeon/mourning_vault`. |
+| `isekaiexpansion:dungeon/<namespace>/<path>` | Definition `<namespace>:<path>` from another namespace. |
+
+Each definition's zone list is built once and reused. IsekaiMelody's soundtrack data picks the music for each zone, so a new definition needs no code in either mod. Checked against IsekaiMelody 0.4.0.
 
 ## Extending it
 
@@ -221,6 +237,7 @@ Commands live under `/isekaiexpansion dev dungeon`, also available through `/ise
 - Round-trip every aggregate record; reject root-version drift, missing finite spawn, duplicate allocations/sessions, mismatched slots and malformed nested records. Check newest-session duplicate-member repair.
 - Exercise duplicate/late powerup submissions and throwing grant/listener hooks; verify persisted state and pending offers instead of assuming rollback.
 - Check HUD and powerup UI across disconnect, pause/lag and changing language, with server deadlines as the reference.
+- With IsekaiMelody loaded, enter a run, step into another dimension while still bound, then leave; confirm both zones are reported only inside the instance.
 
 ## Related
 

@@ -3,7 +3,7 @@ title: "Encounter difficulty"
 description: "Set recommended levels and tune enemies, arrows, spawners and multiplayer encounters with bounded formulas."
 category: data
 order: 86
-updated: 2026-11-25
+updated: 2026-12-03
 ---
 
 An area level is the recommended player level. The Great Plains starts at level 1, the Mourning Vault is tuned for level 32 and the strongest shipped zone reaches level 100. Packs may assign higher positive levels.
@@ -108,7 +108,7 @@ Unknown keys, invalid regex, empty selector arrays, missing profiles or reversed
 
 A successful `/reload` reapplies rules to loaded mobs using their saved spawn sites. Joining, disconnecting and changing dimensions update the online population. Each dungeon counts its admitted players and physically present active followers. Party changes preserve enemy health fractions and update remaining spawn batches. NPCs and clones keep their own attributes.
 
-The dungeon spawns one Regent. A party without followers faces 2,000 HP solo or 2,750 HP in a duo. Each player after the second adds 50 HP less than the previous one, giving 4,100 HP for four players and 6,200 HP at the eight-player cap. Up to six active followers each count as 0.45 of a player on the same curve. The Regent's solo melee attack attribute is 10.35.
+The dungeon spawns one Regent. A party without followers faces 3,000 HP solo, 6,420 HP in a duo, 14,520 HP for four players and 35,760 HP at the eight-player cap. Every counted player adds a full solo share of health, and every share grows by 7% of the solo value for each counted player beyond the first. Up to six active followers each count as 0.45 of a player on the same curve. The Regent's solo melee attack attribute is 15.6 and rises by 6% of that for each further counted player, up to 24. Its armour is 14 and its armour toughness 6 at every party size.
 
 ## Related
 

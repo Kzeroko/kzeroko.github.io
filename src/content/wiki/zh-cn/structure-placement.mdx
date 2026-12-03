@@ -3,7 +3,7 @@ title: "结构放置数据"
 description: "本模组地表结构的起点选址、可接受的地面、结构之间如何保持距离，以及地形如何为它们平整。"
 category: data
 order: 95
-updated: 2026-11-25
+updated: 2026-11-29
 tags: []
 ---
 
@@ -16,7 +16,7 @@ tags: []
 | 随模组提供的结构集 | 结构 | 间距 / 隔离 | 出生点距离 | 选址尝试 | 避开 | 保持距离 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `isekaiexpansion:world_portal_ruins` | `isekaiexpansion:world_portal_ruins` | 144 / 127 区块 | 32 区块 | 16 次，半径 28 | `ocean`、`river`、`lake`、`wetland`、`coast`、`mountain` | 村庄 7 区块，公会 8 区块，复苏神殿 24 区块，敌对据点 10 区块，敌对营地 6 区块 |
-| `isekaiexpansion:adventurers_guild_structure_set` | `isekaiexpansion:adventurers_guild` | 32 / 12 区块 | 19 区块 | 16 次，半径 48 | `ocean`、`river`、`lake`、`wetland`、`coast`、`mountain` | 村庄 7 区块，复苏神殿 24 区块，敌对据点 10 区块，敌对营地 6 区块 |
+| `isekaiexpansion:adventurers_guild_structure_set` | `isekaiexpansion:adventurers_guild` | 56 / 31 区块 | 19 区块 | 16 次，半径 48 | `ocean`、`river`、`lake`、`wetland`、`coast`、`mountain` | 村庄 7 区块，复苏神殿 24 区块，敌对据点 10 区块，敌对营地 6 区块 |
 | `isekaiexpansion:respawn_temple_structure_set` | `isekaiexpansion:respawn_temple` | 60 / 30 区块 | 31 区块 | 4 次 | `mountain` | 村庄 7 区块 |
 | `isekaiexpansion:mourning_abbey` | `isekaiexpansion:mourning_abbey` | 64 / 32 区块 | 32 区块 | 6 次，半径 32 | `ocean`, `river`, `lake`, `wetland`, `mountain` | 村庄 8 区块 |
 
@@ -151,7 +151,7 @@ FreeTerraForged 直接判断地面本身，与覆盖在上面的群系无关：�
 | `placement.earthwork.max_relief` | `integer` | 无限制 | 核心下方原始地面的最大起伏，范围 `0–256` 方块。超出时拒绝该候选，区域改试下一个。 |
 | `placement.earthwork.min_above_water` | `integer` | 无 | 平整高度至少高出水线的方块数，范围 `0–64`。缺省时，平整高度位于水线及以下的地点保持原样。 |
 
-只有 KTM2 地形引擎会平整地面。其他 FreeTerraForged 世界仍按这些限制勘测候选，但不平整任何地面；没有 FreeTerraForged 地形的世界无法读取高度，候选直接接受且没有平整地基，仅由结构自身的选址勘测决定。结构的 `site.radius` 应位于平整地基的 `radius` 之内，这样它勘测的是已平整的核心，而不是过渡带。FreeTerraForged 按高度判断哪些海岸地面属于沙滩，所以平整海岸地点可能改变那里的沙滩范围；群系不接受沙滩的结构应像公会一样避开 `coast`。
+只有 KTM2 地形引擎会平整地面。其他 FreeTerraForged 世界仍按这些限制勘测候选，但不平整任何地面；没有 FreeTerraForged 地形的世界无法读取高度，候选直接接受且没有平整地基，仅由结构自身的选址勘测决定。结构的 `site.radius` 应位于平整地基的 `radius` 之内，这样它勘测的是已平整的核心，而不是过渡带。FreeTerraForged 按高度判断哪些海岸地面属于沙滩，所以平整海岸地点可能改变那里的沙滩范围；群系不接受沙滩的结构应像世界之门遗迹一样避开 `coast`。
 
 ### 地表结构
 
@@ -160,7 +160,7 @@ FreeTerraForged 直接判断地面本身，与覆盖在上面的群系无关：�
 ```json
 {
   "type": "isekaiexpansion:surface",
-  "biomes": "#c:is_plains",
+  "biomes": "#isekaiexpansion:has_structure/adventurers_guild",
   "step": "surface_structures",
   "spawn_overrides": {},
   "terrain_adaptation": "none",
@@ -217,8 +217,8 @@ FreeTerraForged 直接判断地面本身，与覆盖在上面的群系无关：�
   "placement": {
     "type": "isekaiexpansion:ex_random_spread",
     "salt": 180392143,
-    "spacing": 32,
-    "separation": 12,
+    "spacing": 56,
+    "separation": 31,
     "spawn_distance": {
       "min": 19
     },

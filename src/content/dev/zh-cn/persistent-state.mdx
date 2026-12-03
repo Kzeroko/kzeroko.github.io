@@ -3,14 +3,14 @@ title: "持久化状态存储"
 description: "版本化存档路径、世界作用域、键验证与共享持久化工具。"
 category: systems
 order: 130
-updated: 2026-11-25
+updated: 2026-12-03
 ---
 
 项目的大多数世界存档记录通过内部工具 `IsekaiPersistData` 保存到 `data/isekaiexpansion/` 下的版本化文件。作用域由所选持久化状态管理器决定；文件名带版本号并不意味着旧数据会自动迁移。
 
 ## 它做什么
 
-`internal.persiststate.IsekaiPersistData` 继承 Minecraft 的 `PersistentState`，创建父目录，再将加载与缓存交给 `PersistentStateManager.getOrCreate`。它是内部存储约定，不是公共 API 门面，也不协调跨记录事务。
+`internal.persiststate.IsekaiPersistData` 继承 Minecraft 的 `PersistentState`，由管理器加载和缓存每条记录。创建记录时会准备父目录，之后的聚落和声望查询直接读取内存中的记录。保存脏记录时会再次检查目标目录，目录缺失时会重新创建。
 
 服务器重载始终使用主世界管理器；管理器重载则使用传入的具体管理器。因此，从下界访问服务器级记录仍会落到主世界数据中，而世界级城市或住房记录保存在对应世界的数据目录。
 
@@ -23,7 +23,7 @@ updated: 2026-11-25
 | 作用域 | 相对文件路径 | 所属系统 |
 | --- | --- | --- |
 | 服务器 | `isekaiexpansion/blacksmith/commissions_v1.dat` | 铁匠委托 |
-| 服务器 | `isekaiexpansion/dungeon/runtime_v10.dat` | 地牢会话、入口分配与参与者进度 |
+| 服务器 | `isekaiexpansion/dungeon/runtime_v11.dat` | 地牢会话、入口分配与参与者进度 |
 | 服务器 | `isekaiexpansion/faction/reputation_v1.dat` | 玩家声望 |
 | 服务器 | `isekaiexpansion/faction/relations_v1.dat` | 阵营关系覆盖 |
 | 服务器 | `isekaiexpansion/humanoid/paint_v1.dat` | 共享人形绘制数据 |
@@ -74,8 +74,8 @@ updated: 2026-11-25
 | 版本 | 至少为 `1` 的整数；无效键抛出 `IllegalArgumentException`。 |
 | 域末尾斜杠 | Java 默认 split 丢弃末尾空段，因此会被规范化移除；中间空段被拒绝。 |
 | 生成的 ID | `isekaiexpansion/<domain>/<name>_v<version>`，文件后缀由 Minecraft 添加。 |
-| 目录创建 | 通过 `PersistentStateManagerAccessor` 取得实际管理器目录，再创建模组/域目录。 |
-| 目录失败 | 记录 `IOException` 或 `SecurityException`，随后仍调用 `getOrCreate`；不能据此认为之后保存一定成功。 |
+| 目录创建 | 新记录的工厂在管理器的数据目录下按已验证的域路径创建目录。保存脏记录时检查实际目标目录。 |
+| 目录失败 | 工具记录错误，新建的记录仍可在内存中使用。如果保存时无法创建目录，记录会保留脏标记，等待下次重试。 |
 | 加载和修改 | 读取器、工厂与存储格式由所属系统负责。共享工具不提供通用 NBT 验证、锁、脏标记追踪或客户端同步。 |
 | 格式变化 | 新键选择不同文件。工具不会读取旧文件名或转换旧内容；迁移必须由所属系统显式实现。 |
 

@@ -162,7 +162,7 @@ NPC locomotion belongs to IsekaiExpansion's `NpcAnimationController` and the sha
 
 `NpcModelBones` gives the renderer separate mutable bone graphs for `NPC`, `MORPH` and `FIRST_PERSON`. Graphs copy the authored bind transform and share cube geometry. A replaced baked source after resource reload replaces its owned graph. Player features, NPC world poses and first-person morph arms cannot overwrite each other's bones. Repeated passes retain their completed pose instead of clearing it before GeckoLib's duplicate-frame check.
 
-`HumanoidPlayerPoseBridge` still maps a matching morph presentation to its owning player's pose, including the outer body and held-item channels. Autonomous NPCs accept their own Better Combat weapon animation or an explicitly posed preview; ordinary movement uses Gecko. Death, tracked item use, emotes, POI activity and authored combat retain their own motion.
+`HumanoidPlayerPoseBridge` projects the morph host’s pose, outer body and held items. Autonomous NPCs use their active Better Combat swing, companion casting animation or explicit preview pose. Gecko supplies ordinary movement. Death, tracked item use, emotes, POI activity and custom combat retain their own animation.
 
 The server runs NPC movement and combat, synchronising ordinary entity and tracked activity state. Rendering reads each NPC on the client without consulting a nearby player's input. Verify live movement, first- and third-person morphs, two clients, late joining, dimension travel and reconnect in-game. Also check clip fallback, resource reload and repeated player/NPC/morph/arm pose isolation.
 

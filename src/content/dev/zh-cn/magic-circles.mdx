@@ -3,7 +3,7 @@ title: "魔法阵"
 description: "分层魔法阵的绘制、施法序列与独立渲染。"
 category: client
 order: 55
-updated: 2026-11-13
+updated: 2026-12-03
 ---
 
 魔法阵通过不可变序列组合可独立选择的法印图层、纯描边圆环、发光线和立体施法光幕。`MagicCircleAPI`是客户端门面；动画图和服务端魔法阵构建器仍属于项目内部实现。
@@ -150,7 +150,7 @@ MagicCircleBuilder.create(caster)
 
 ### 第一人称可见度
 
-两个选项位于`config/isekaiexpansion.json`的**法术魔法阵**分类，均为客户端本地设置，绘制时从`IsekaiExpansion.localConfig()`读取。保存后从下一次绘制起生效，进入服务器后也一样；这些视觉偏好不读取合并了服务端配置的快照。
+两个选项位于`config/isekaiexpansion.json`的**法术魔法阵**分类，均为客户端本地设置，绘制时从`IsekaiExpansion.config()`读取。保存后从下一次绘制起生效，在服务器中也一样：服务端同步的字段不涉及这些视觉偏好。
 
 | 选项 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |

@@ -3,7 +3,7 @@ title: "Attributes and effects"
 description: "What each attribute changes, how energy and shields recover, and where combat percentages apply."
 category: combat
 order: 10
-updated: 2026-11-14
+updated: 2026-12-03
 ---
 
 Attributes describe your current capabilities; status effects temporarily change them or enable special behaviour. This guide separates damage, recovery, control and social stats, with the complete [status-effect catalogue](/en/wiki/status-effects/) on its own page.
@@ -26,9 +26,9 @@ These IDs identify the Expansion attributes. PlayerEx and Spell Power own the do
 | Attribute and ID | Role |
 | --- | --- |
 | Max Astral Energy · `isekaiexpansion:max_energy` | Maximum Astral Energy; spending and recovery use a separate current reserve. |
-| Energy Regen Speed · `isekaiexpansion:energy_regen_speed` | Controls the interval between Astral Energy recovery pulses of 1 point. |
-| Max Shield Gauge · `isekaiexpansion:max_shield_gauge` | Base shield gauge capacity, further scaled by Shield Power. |
-| Shield Gauge Regen Speed · `isekaiexpansion:shield_gauge_regen_speed` | Controls shield recovery pulse frequency; each pulse restores a separate amount. |
+| Energy Regen Speed · `isekaiexpansion:energy_regen_speed` | Astral Energy recovered per second. |
+| Max Shield Gauge · `isekaiexpansion:max_shield_gauge` | Shield gauge capacity, added to the held shield's own guard capacity. |
+| Shield Gauge Regen Speed · `isekaiexpansion:shield_gauge_regen_speed` | Shield gauge restored per second while recovery is not paused. |
 | Melee Crit. Chance · `isekaiexpansion:melee_crit_chance` | Adds to PlayerEx melee critical chance at ×1. |
 | Melee Crit. Damage · `isekaiexpansion:melee_crit_damage` | Adds to PlayerEx melee critical damage at ×0.5. |
 | Magic Crit. Chance · `isekaiexpansion:magic_crit_chance` | Adds to Spell Power critical chance at ×100. |
@@ -49,7 +49,7 @@ These IDs identify the Expansion attributes. PlayerEx and Spell Power own the do
 | Enmity · `isekaiexpansion:enmity` | Damage bonus weighted by missing-health fraction. |
 | Stamina · `isekaiexpansion:stamina` | Damage bonus weighted by current-health fraction; not an expendable movement resource. |
 | Omnivamp · `isekaiexpansion:omnivamp` | Heals from positive post-damage events; later hits in the same tick receive ×0.22 recovery. |
-| Shield Power · `isekaiexpansion:shield_power` | Raises shield capacity and recovery per pulse, while reducing guard cost. |
+| Shield Power · `isekaiexpansion:shield_power` | Makes each point of shield gauge absorb more damage. |
 | Aggro Generation · `isekaiexpansion:aggro_generation` | Changes supported target-selection and on-hit aggro behaviour. |
 | Burst Damage · `isekaiexpansion:burst_damage` | Bonus for Ultimate Burst damage specifically. |
 | Energy Leech · `isekaiexpansion:energy_leech` | Restores a share of maximum energy on eligible player spell or basic hits. |
@@ -87,11 +87,11 @@ Death frees the slot and sends you the companion's name. If you are offline, the
 
 ## Energy and shield recovery
 
-Astral Energy regenerates 1 point per pulse. The pulse interval is the integer part of `20 / energy_regen_speed` ticks, with at most 1 pulse per tick; energy removal pauses recovery for 20 ticks (1 second). Maximum energy is read as an integer. Energy Inefficiency makes the normal energy check fail even if the reserve is full.
+Astral Energy recovers `energy_regen_speed` points per second, accrued every tick so fractions carry over; energy removal pauses recovery for 20 ticks (1 second). Maximum energy is read as an integer. Energy Inefficiency makes the normal energy check fail even if the reserve is full.
 
-Shield Power multiplies base shield capacity and the recovery amount, and divides guard cost. At its neutral value, recovery is 5 gauge per pulse; the interval is `max(1, round(20 / shield_gauge_regen_speed))` ticks. Blocking locks recovery for 40 ticks (2 seconds). Empty gauge or a blow above the equipped shield's crushing threshold breaks guard and starts that shield's cooldown. A cooling shield does not regenerate.
+When a raised shield faces a blow, the shield's share of that hit drains your shield gauge instead of your health, and the rest of the hit lands. A stopped arrow is taken whole; magic damage uses the shield's magic resistance, other damage its physical resistance. Shield Power divides the drain. If the gauge cannot pay the whole share, the guard breaks: the gauge pays what it has and the remainder goes through. A broken guard does not lower the shield. It still turns aside half of its share but absorbs nothing until the shield's recovery time has passed, then returns with at least a quarter of its capacity. The gauge refills by `shield_gauge_regen_speed` per second, pausing for 40 ticks (2 seconds) after every absorbed hit, and keeps refilling while a broken guard recovers.
 
-Shield recovery can temporarily overshoot capacity by a pulse, then be clamped on the next tick. Different shields supply different block thresholds and costs; the gauge attribute alone does not describe a shield's complete protection.
+Capacity is Max Shield Gauge plus the guard capacity of the shield in use, or else of the shield in your off hand or main hand. Shields differ in physical and magic resistance, guard capacity and recovery time, so the gauge attribute alone does not describe a shield's complete protection. Blows from behind, piercing arrows and damage that bypasses armour are never blocked.
 
 ## Percentages and damage
 
@@ -114,7 +114,7 @@ Tenacity shortens effects classified as crowd control, plus Slowness, Weakness, 
 
 Passive hostile detection combines the strongest active stealth restriction with Stealth Efficiency. Partial stealth keeps a minimum 2-block detection range; complete detection prevention can reject it entirely. Shadow Phase and Phantom Veil also break when an eligible hostile enters their configured nearby search box, so reduced visibility is not a universal immunity.
 
-Guts requires health above 25% before the fatal hit. Death Defiance bypasses that health threshold and forces the chance to 100%; neither protects against the void, sickness or potion sickness. A successful intervention sets health to 1.
+Guts requires health above 25% before the fatal hit. Death Defiance bypasses that health threshold and forces the chance to 100%; neither protects against damage that ignores invulnerability (the void, `/kill` and a boss's Eschaton, `isekaiexpansion:doom`), sickness or potion sickness. A successful intervention sets health to 1.
 
 Elves and Slimes are immune to fall damage through their existing Elven Harmony and Amorphous Predator powers, matching Feline’s existing fall immunity. This belongs to the race origin layer and requires no additional selected power.
 

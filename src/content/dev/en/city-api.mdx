@@ -3,12 +3,12 @@ title: "Settlement API"
 description: "Register persistent settlements, marked areas, routes and daily metadata, and resolve NPC settlement bindings."
 category: api
 order: 30
-updated: 2026-11-19
+updated: 2026-12-03
 ---
 
 Settlement data belongs to a server world. `SettlementAPI` stores settlement bounds, local areas and routes independently of loaded NPCs; an NPC keeps only its settlement, residence and optional route references.
 
-Every settlement declares `SettlementKind.CITY` or `SettlementKind.TOWN`. Use `getSettlementAt(world, pos, kind)` for a kind-specific lookup. Lucentrystel registers as a town. Builders enable population by placing district blocks.
+Every settlement declares `SettlementKind.CITY`, `SettlementKind.TOWN` or `SettlementKind.CAMP`. Use `getSettlementAt(world, pos, kind)` for a kind-specific lookup. Lucentrystel registers as a town. Builders enable population by placing district blocks.
 
 ## Entry point
 
@@ -143,7 +143,7 @@ Each dimension stores `data/isekaiexpansion/settlement/settlements_v1.dat`. The 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
 | `Settlements` | `list<compound>` | empty | Root settlement records; absent or wrong type loads no settlements. |
-| `Settlements[].Kind` | `string` | required | `CITY` or `TOWN`. |
+| `Settlements[].Kind` | `string` | required | `CITY`, `TOWN` or `CAMP`. |
 | `Settlements[].Id` | `string` | required | Valid namespaced settlement ID; invalid settlement is skipped. |
 | `Settlements[].SourceStructure` | `string` | absent | Optional identifier; malformed or missing becomes null. |
 | `Settlements[].Anchor` | `long` | required | Packed BlockPos; reader accepts numeric NBT. |

@@ -23,6 +23,7 @@ assets/<namespace>/geo/entity/humanoid/<slot>/<part>.geo.json
 assets/<namespace>/textures/entity/humanoid/<slot>/<part>/default.png
 assets/<namespace>/textures/entity/humanoid/<slot>/<part>/default_mask.png
 assets/<namespace>/textures/entity/humanoid/<slot>/<part>/default_glowmask.png
+assets/<namespace>/textures/entity/humanoid/<slot>/<part>/default_glowmask_s.png
 assets/<namespace>/animations/entity/humanoid/<slot>/<part>.animation.json
 data/<namespace>/humanoid_parts/<slot>/<part>.json
 ```
@@ -72,7 +73,7 @@ A declaring bone owns its entire subtree. A nested slot-like name does not start
 
 ### Supply styles, masks and glow
 
-Immediate PNG children of the texture directory become discovered styles, except names ending in `_mask` or `_glowmask`. Subdirectories are ignored. Ship `default.png` as the renderer fallback. The catalogue's `styles` list is separate from discovery: a file on disk does not automatically add a gallery choice.
+Immediate PNG children of the texture directory become discovered styles, except names ending in `_mask`, `_glowmask` or `_glowmask_s`. Subdirectories are ignored. Ship `default.png` as the renderer fallback. The catalogue's `styles` list is separate from discovery: a file on disk does not automatically add a gallery choice.
 
 Optional `<part>.male.geo.json` and `<part>.female.geo.json` are gendered meshes of the same part: they share its part ID and textures, and the renderer picks one by the wearer's gender. If the base model is absent, discovery promotes the male model first, otherwise the female model. A missing requested gender variant uses that base, which may be the other gender's promoted mesh.
 
@@ -80,7 +81,7 @@ Optional `<part>.male.geo.json` and `<part>.female.geo.json` are gendered meshes
 
 A tint mask's RGB channels are weights, and alpha is coverage. `HumanoidTextureComposer` samples the mask to the artwork dimensions, zeros weights whose palette channels are unbound, normalises a weight sum above 1, blends uncovered weight with white, applies mask alpha, then multiplies the artwork RGB. Artwork alpha is retained. Black or transparent mask pixels preserve authored colour; a white mask blends all bound channels, rather than selecting just the red binding.
 
-Paint overlays blend after tinting and cannot make a fully transparent artwork pixel visible. No readable mask means no tint. The glowmask is a separate emissive texture rendered directly on non-body part geometry at full light; it is not a scalar brightness mask and is not passed through the palette compositor. Glow is omitted when that render pass disallows it or uses partial opacity.
+Paint overlays blend after tinting and cannot make a fully transparent artwork pixel visible. No readable mask means no tint. The glowmask is a separate emissive texture rendered directly on non-body part geometry at full light; it is not a scalar brightness mask and is not passed through the palette compositor. Glow is omitted when that render pass disallows it or uses partial opacity. The optional `default_glowmask_s.png` supplies the emissive layer’s LabPBR material. A compatible shader pack determines its bloom.
 
 ### Animate secondary bones
 

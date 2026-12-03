@@ -3,7 +3,7 @@ title: "地下城运行时"
 description: "原生会话生命周期、结构放置、重启恢复、聚合 NBT 与内部扩展约定。"
 category: systems
 order: 174
-updated: 2026-11-25
+updated: 2026-12-03
 ---
 
 原生地下城运行时在服务端管理会话成员、实例放置、遭遇进度与临时强化。主世界聚合存档管理会话进度，每个副本分别保存原始布局。
@@ -12,7 +12,7 @@ updated: 2026-11-25
 
 ## 它做什么
 
-`internal.dungeon` 属于内部子系统，并不是公开的 `DungeonAPI` 门面。`DungeonSessionManager.init()` 安装刻、连接、死亡及实体加载钩子，注册内置强化并启用虚空脱离恢复。定义由 `DungeonDefinitionLoader` 加载；完整编写规则见[地下城数据](/zh-cn/wiki/dungeon-data/)。
+`internal.dungeon` 属于内部子系统，唯一的公开门面是 `DungeonAPI.currentDungeon`，返回玩家当前所在活动会话的地下城定义 ID。玩家不在活动会话中，或已绑定会话但身处其他维度时，返回空值。`DungeonSessionManager.init()` 安装刻、连接、死亡及实体加载钩子，注册内置强化并启用虚空脱离恢复。定义由 `DungeonDefinitionLoader` 加载；完整编写规则见[地下城数据](/zh-cn/wiki/dungeon-data/)。
 
 `DungeonWorldPolicy` 将内置的 `isekaiexpansion:dungeon_instance` 与所有已加载定义引用的维度视为地下城世界。这项策略作用于整个维度，不限于已放置实例的包围盒。
 
@@ -56,7 +56,7 @@ updated: 2026-11-25
 
 没有 `MUST_COMPLETE` 时，普通死亡沿用原版重生，并解除该参与者绑定，不额外传回入口；其他参与者可以继续。有效必通关会话中的虚空伤害另行处理：取消伤害，并安排在刻结束时强制离开。这条路径绕过自愿使用返回传送门的限制。
 
-活动反锁遭遇在成员重生、离队或断线时核对房内队员，另每20刻检查一次走出房间或传送离场的情况。房内无人时，系统取消剩余波次，清除滞留的敌人，开放入口并重置机关。若本场生成过最终首领，其贡献记录一并清空。重战后须重新击败首领并完成副本，才能获得通关经验。
+活动反锁遭遇在成员重生、离队或断线时核对房内队员，另每20刻检查一次走出房间或传送离场的情况。房内无人时，系统取消剩余波次与待执行的反锁，清除滞留的敌人，释放本场遭遇持有的门锁并重置机关。其他遭遇仍持有的门锁和推进机关决定的锁定继续生效。若本场生成过最终首领，其贡献记录一并清空。重战后须重新击败首领并完成副本，才能获得通关经验。
 
 ### 世界保护与客户端展示
 
@@ -72,13 +72,13 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 
 在使用过的槽位上重新放置副本时，原生拼图部件按模板写入流体状态。干燥楼梯会替换原来含水的楼梯，蓄水池中设计的水源仍然保留。布局快照还保存实际采用的模板 ID、旋转和边界，供 Studio 导出本次拼图地图。
 
-主世界聚合存档为 `data/isekaiexpansion/dungeon/runtime_v10.dat`。副本维度以 `ise_dungeon_layout_<slot>` 独立保存每个实例的布局快照。重置时逐块比对、恢复容器 NBT，并清除边界内排队的方块或流体刻以及掉落物和投射物。
+主世界聚合存档为 `data/isekaiexpansion/dungeon/runtime_v11.dat`。副本维度以 `ise_dungeon_layout_<slot>` 独立保存每个实例的布局快照。重置时逐块比对、恢复容器 NBT，并清除边界内排队的方块或流体刻以及掉落物和投射物。
 
 ### 聚合状态与分配
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `Version` | `int` | 10 | 聚合状态要求版本10。 |
+| `Version` | `int` | 11 | 聚合状态要求版本 11。 |
 | `Clearances` | `list<compound>` | [] | 每项保存参与者 UUID（`Player`）、地下城 ID（`Dungeon`）和到期的主世界游戏刻（`Until`）。通关后，同一地下城的所有入口共享该等待时间。 |
 | `Allocations` | `list<compound>` | [] | 实体入口到固定槽位的映射；无效条目记录错误后跳过。 |
 | `Allocations[].Dimension` | `string` | 必填 | 入口世界标识符；无效时跳过该分配。 |
@@ -151,7 +151,8 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 | `Hazards[].Waves` | `list<compound>` | [] | 保存的波次快照，不随后续定义修改而变化。 |
 | `Hazards[].PartySize, Hazards[].Emitted` | `int` | 1 / 0 | 最近更新的在线队伍人数，以及当前批次成功生成的数量。 |
 | `Hazards[].OfferPowerupOnClear` | `byte` | 取自脚本动作 | 保存本场遭遇的强化奖励设置，重启后仍生效。 |
-| `Hazards[].Shutters` | `long[]` | [] | 保存本场遭遇临时关闭的门格世界坐标。最后一场占用该门格的遭遇结束时，门格重新开放。 |
+| `Hazards[].Gates` | `list<compound>` | [] | 最多八组门。每组保存世界坐标 Anchor、相对坐标 Targets、Motion、MotionTicks 和 PlaySounds。解除占用时使用开战时的快照。 |
+| `Hazards[].SealAt` | `long` | 有门时保存 | 开始检查集结的绝对世界刻，−1 表示已反锁。时间到后每 10 刻检查一次队伍和门口，波次独立推进。 |
 | `Hazards[].Room` | `compound` | 反锁遭遇 | `Script` 保存机关脚本 ID，`Ward` 保存机关的打包世界坐标。`Volumes` 保存1–4个范围，各项以 `Min` 和 `Max` 记录包含边界的打包世界坐标。 |
 | `Hazards[].Boss` | `UUID` | 最终首领出现时 | 将遭遇关联到首领贡献记录，波次切换时仍保留。 |
 | `Hazards[].ClearGate` | `long` | 无 | 经过坐标变换的控制器世界坐标。 |
@@ -181,9 +182,24 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 | `select_dungeon_powerup` | C2S 会话 UUID 与强化 ID；授予前由服务端验证活动成员身份、待选项与当前等级。 |
 | `open_dungeon_gateway_editor`、`configure_dungeon_gateway` | 数据包依次传输方块坐标、两个浮点数表示的门宽与门高，以及最长 `256` 个字符的地下城 ID。服务端验证编辑权限、距离、门尺寸和方块类型。 |
 | `open_dungeon_script_editor`、`configure_dungeon_script_trigger` | 脚本 ID、半径、激活模式、间隔与视线标记的编辑快照和更新；ID 上限 `256`。快照半径为 double，更新半径为最多 `16` 字符的文本。更新还要求距离不超过 `8` 格。 |
-| `open_dungeon_unlock_controller_editor`、`configure_dungeon_unlock_controller` | 时间、声音及相对偏移的控制器快照与更新；解码拒绝超出 `0–256` 的目标数量；更新要求距离不超过 `8` 格。 |
+| `open_dungeon_unlock_controller_editor`、`configure_dungeon_unlock_controller` | 双向共用相同格式。依次写入控制器坐标、动作枚举、行程刻数（VarInt）、音效开关、目标数（VarInt）与相对方块坐标。目标数限制为 `0–256`，更新要求距离不超过 `8` 格。 |
+| `open_loot_chest_editor`、`configure_loot_chest` | 字段为方块坐标、带权重的掉落表、稀有度与 `MaxClaims`。零表示不限人数，每人仍限领一次。正数限制可领取人数。编辑值为 0–256，且必须在八格内配置尚无人领取的宝箱。 |
 
-HUD 处理与赐福选择界面打开调度到客户端线程；ModernUI 视图修改再交由 UI 线程。编辑权限由服务端检查。入口更新没有距离检查，另外两种编辑更新则有。
+HUD 处理与赐福选择界面打开调度到客户端线程；ModernUI 视图修改再交由 UI 线程。编辑权限由服务端检查。入口更新没有距离检查。
+
+### 配乐区域
+
+加载 IsekaiMelody 时，`IsekaiMelodyZoneCompat.init()` 通过 `net.kzeroko.isekaimelody.server.MusicZoneAPI` 注册区域提供器 `isekaiexpansion:dungeon`。桥接以反射绑定 `register(Identifier, Function)`，本模组不链接 IsekaiMelody。找不到该 API 时记录一条错误，地下城音乐保持关闭。
+
+IsekaiMelody 在服务端线程轮询提供器。`DungeonAPI.currentDungeon` 返回定义时，提供器报告两个区域；不在活动会话中时不报告区域。
+
+| 区域 | 报告条件 |
+| --- | --- |
+| `isekaiexpansion:dungeon` | 所有活动会话。 |
+| `isekaiexpansion:dungeon/<path>` | 定义 `isekaiexpansion:<path>`；`isekaiexpansion:mourning_vault` 报告 `isekaiexpansion:dungeon/mourning_vault`。 |
+| `isekaiexpansion:dungeon/<namespace>/<path>` | 来自其他命名空间的定义 `<namespace>:<path>`。 |
+
+每个定义的区域列表只构建一次并复用。各区域的配乐由 IsekaiMelody 的配乐数据选择，新增定义无需在任一模组中编写代码。已对照 IsekaiMelody 0.4.0 核对。
 
 ## 扩展方式
 
@@ -221,6 +237,7 @@ HUD 处理与赐福选择界面打开调度到客户端线程；ModernUI 视图�
 - 对所有聚合记录做读写往返；拒绝根版本变化、缺失有限出生坐标、重复分配或会话、不匹配槽位及损坏的嵌套记录。核对重复成员保留最新会话的修复。
 - 测试重复或迟到的强化提交，以及抛出异常的授予钩子或监听器；检查持久状态与待选项，不假设有回滚。
 - 检查断线、暂停或卡顿及切换语言时的 HUD 与强化界面，以服务端截止时间为准。
+- 加载 IsekaiMelody 后进入地下城，在仍绑定会话时前往其他维度，再离开；确认两个区域只在实例内报告。
 
 ## 相关页面
 

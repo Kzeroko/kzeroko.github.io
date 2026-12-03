@@ -3,7 +3,7 @@ title: "Health bars"
 description: "The boss header, health bars over creatures, their status effects and every Healthbar UI option."
 category: combat
 order: 90
-updated: 2026-11-20
+updated: 2026-12-03
 tags: ['hud', 'boss', 'settings']
 ---
 
@@ -31,6 +31,15 @@ The header replaces the vanilla boss bars. It takes both the mod's own bosses an
 The featured boss is the one you lock on to. Without a lock, it is the nearest boss. Bosses beyond the shown rows are counted in a short note under the header. A small window or a large GUI scale shows fewer rows.
 
 When the header appears, its gold hairlines trace out from the crest and the gauge sweeps in, then the text settles. Readouts below the header, such as the casting strip, move down to make room and never overlap it.
+
+### Boss clock
+
+While the featured boss is in a phase shift or a damage check, a slim clock hangs from a gem under its crest, and the rows beneath slide down to make room. It folds away when the clock ends. Only the featured boss shows a clock.
+
+| Clock | What it tells you |
+| --- | --- |
+| Phase Shift, soul blue, filling | The boss is changing phase and cannot be hurt. The clock fills until it fights again. When the shift restores health, the caption shows how much, such as `+20% Health`. |
+| Damage Check, amethyst, draining | Defeat the boss before the clock runs out. The caption counts down in minutes and seconds, an engraving marks every 100 ticks (5 seconds), and the last 200 ticks (10 seconds) pulse. |
 
 ### Status effects
 

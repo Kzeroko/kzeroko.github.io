@@ -3,7 +3,7 @@ title: "Spell formula runtime"
 description: "Formula schemas, forms and fusion, formation staging, rating, the stability guard, item storage and how a woven cast runs through Spell Engine."
 category: systems
 order: 32
-updated: 2026-11-18
+updated: 2026-12-02
 tags: ["Spells", "Formulas", "Spell Engine"]
 ---
 
@@ -68,11 +68,11 @@ A fused cast resolves its contents with `SpellFusion.contents(this, tuning, Inte
 
 ### Rating and the guard
 
-`FormulaRater.rate` is pure arithmetic over `FormulaCatalog.Entry` records: tier, cast, cooldown, deliveries and authored energy from the world's spell registry, plus the cached schema. An infused spell lends its first compatible shape. Its tier weight and energy use that shape’s multipliers and the host’s notch ratio; its strain uses the shape’s base strain, and its cooldown uses the shape’s multiplier and the square root of the host’s notch ratio. Each contribution is scaled by the form’s fusion share. `FormulaGuard.validate` checks structure first, then content, then the rated weave, and returns every issue it finds with the rating.
+`FormulaRater.rate` is pure arithmetic over `FormulaCatalog.Entry` records: tier, cast, cooldown, deliveries and authored energy from the world's spell registry, plus the cached schema. An infusion lends its first compatible shape at the host’s notches and the form’s fusion share. `FormulaResources` prices each component against its authored Style. For notch weight `w`, a component climbs `t = 2 log₂ w` tiers (`SpellTiers.steps`). Above neutral the price multiplier is `1 + 0.20 × t` for energy and cooldown, and an overcharged cooldown also grows by at least 0.6 seconds per tier. Below neutral it is `max(floor, 1 + r × t)`: energy uses `r = 0.08` with a 0.6 floor, cooldown `0.06` with a 0.7 floor. Energy is the highest priced component plus 70% of the others. Cooldown is the longest priced component plus 45% of the others, plus one second per joined share. `FormulaGuard.validate` checks structure first, then content, then the rated weave, and returns every issue it finds with the rating.
 
 `SpellTiers` defines tiers 1–13, weight `2^((tier - 1) / 2)` and the inverse `1 + floor(2 × log₂(weight))`. `FormulaRules` delegates tier arithmetic to it. Values above tier 13 remain above the limit so the guard can reject overload. Each follower independently allows 0–60 ticks; there is no separate total-delay cap.
 
-| Constant in `FormulaRules` | Value |
+| Rating or resource constant | Value |
 | --- | --- |
 | `MAX_SPELLS` | 6 |
 | `MAX_FOLLOWERS` | 4 |
@@ -86,9 +86,10 @@ A fused cast resolves its contents with `SpellFusion.contents(this, tuning, Inte
 | `WEAVE_STRAIN` | 1.1 |
 | `HARMONY` | 0.9 |
 | `MAJOR_REACTION` / `MINOR_REACTION` / `RESONANCE_LIMIT` | 1.12 / 1.06 / 1.3 |
-| `ENERGY_STRAIN` | 0.1 |
+| `ENERGY_PER_TIER` / `ENERGY_REFUND_PER_TIER` / `ENERGY_FLOOR` / `EXTRA_ENERGY_SHARE` | 0.20 / 0.08 / 0.60 / 0.70 |
 | `CAST_TOGETHER` / `CAST_DELAYED` / `CAST_LIMIT` | 0.35 / 0.25 / 2.5 |
-| `COOLDOWN_SHARE` | 0.35 |
+| `COOLDOWN_PER_TIER` / `COOLDOWN_REFUND_PER_TIER` / `COOLDOWN_FLOOR` / `EXTRA_COOLDOWN_SHARE` | 0.20 / 0.06 / 0.70 / 0.45 |
+| `RECOVERY_SECONDS_PER_TIER` / `JOIN_RECOVERY_SECONDS` | 0.6 / 1 |
 
 | Issue code | Raised when |
 | --- | --- |
@@ -121,7 +122,7 @@ The preview is thread-local, restores an enclosing inscription preview in `final
 | Admission | `SpellCastingRules`, Spell Engine `CASTING_ATTEMPT.PRE` | A woven spell must pass the guard and `FormulaAffinity`; a plain spell keeps the talent gate. The client shows the refusal on the action bar. |
 | Energy | `SpellCastingRules.energyCost` | The appraisal's energy replaces the authored entry before talent, origin and airborne multipliers. Admission, consumption and tooltips share it. |
 | Cast time | `SpellParametersMixin` around `getCastTimeDetails` and `getCastDuration` | `SpellCastTiming.castMultiplier`: school talent × haste powers × the appraisal's cast multiplier. The process length is multiplied and its animation speed divided. Held channels keep their duration. |
-| Cooldown | `SpellParametersMixin` around `getCooldownDuration` | × the appraisal's cooldown multiplier, after Spell Engine's own deductions. |
+| Cooldown | `SpellParametersMixin` around `getCooldownDuration` | Uses the appraised duration as the base for Spell Engine’s deductions and haste. |
 | Delivery | `IsekaiSpellHandlerAdapter` | The lead receives link 0's `SpellTuning` with its stage; a successful non-channel delivery unfolds the followers through `FormulaChain`. |
 | Tooltips | `SpellTooltipMixin`, `FormulaTooltips`, `FormulaTooltipComponent` | A spell entry is named and described by its Style; the complete entry previews the hovered item's formula, including description tokens, cast time, cooldown and energy. An item carrying woven formulas, a manuscript or an inscribed vessel, draws each as a card: fused sigil, name and tier, every chain spell with its icon joined to the one before by a thread of light, its wait beside its name with an hourglass, tuned arguments as icon chips and infused spell, then stability on the first bar of `textures/gui/screen/spell/widgets/spell_bars.png` and costs. A card's layout is kept for at most 1 second while the same formulas stay hovered. Manuscripts add a line naming the Weaver key. |
 | Cast circle | `CircleRequests` | The cast circle of a woven spell composes its infused spells' designs. |

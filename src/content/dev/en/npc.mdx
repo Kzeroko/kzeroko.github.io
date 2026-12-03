@@ -3,7 +3,7 @@ title: "NPC foundations"
 description: "Entity roles, portable state, inventory layout and the lifecycle shared by citizens and named companions."
 category: systems
 order: 60
-updated: 2026-11-19
+updated: 2026-12-03
 ---
 
 NPC behaviour is built on `entity.BaseNpcEntity`, with role-specific subclasses and managers under `internal.ai`. These are project implementation and extension types, not a public NPC facade. Use the dedicated public facades for city and revival integration.
@@ -17,7 +17,7 @@ NPC behaviour is built on `entity.BaseNpcEntity`, with role-specific subclasses 
 | `CombatNpcEntity` | Combat/support sensors, action controller, automatic item-use capability and player hostility memory. Its core tasks replace the civilian flee addition. | INTERACT |
 | `UniqueNpcEntity` | Unique type identity, fixed gender, emotion, scheduled rest and POI use while wandering. | TRADE when trusted, otherwise INTERACT |
 | `CitizenNpcEntity` | Simple NPC with social CitizenIdentity and generated shared humanoid appearance. | Inherited NO_TRADE |
-| `AdventurerNpcEntity` | Bondable combat NPC with a generated humanoid profile and an initial iron sword. | Inherited INTERACT |
+| `AdventurerNpcEntity` | Bondable combat NPC with a generated appearance, class, formation and equipment. | Inherited INTERACT |
 
 The constructors disable loot pickup, mark NPCs persistent and install custom navigation/movement. NPCs reject immediate distance despawning and peaceful-difficulty removal. A subclass enabling a capability still needs its content: enabling item use does not make every quick-use item automatically usable, and enabling emotes does not populate an animation catalogue.
 
@@ -35,7 +35,7 @@ Server `mobTick` reconciles invalid follower ownership, updates dodge/idle state
 
 `NpcConfig` is a Java record/builder, not JSON. Role flags, movement, combat range, cooldown, personality and faction settings are chosen by the concrete entity. `normalMeleeAttacks` requires combat capability as well as its config flag. Evelina explicitly disables it and enables ranged/dodge behaviour; do not treat that character as the default melee example.
 
-The base attribute builder always includes attack damage (3) and attack speed (4.0), even when a subtype starts from the minimal builder. The default builder also sets maximum health to 30; adventurer registration uses this complete default. Civilian and unique builders may override damage and health. `NpcCombatAttributes` restores the weapon-compatible attack-speed base on server spawn initialisation and NBT load; equipment, outfit and effect modifiers remain active. A queued melee hit revalidates the attacking NPC, target life/removal state and world before applying damage on the server.
+The base attribute builder always includes attack damage (3) and attack speed (4.0), even when a subtype starts from the minimal builder. The default builder also sets maximum health to 30; adventurers add the supported spell attributes and then apply their class values. Civilian and unique builders may override damage and health. `NpcCombatAttributes` restores the weapon-compatible attack-speed base on server spawn initialisation and NBT load; equipment, outfit and effect modifiers remain active. A queued melee hit revalidates the attacking NPC, target life/removal state and world before applying damage on the server.
 
 ### Inventory and customisation
 
@@ -47,20 +47,22 @@ The base attribute builder always includes attack damage (3) and attack speed (4
 | Main hand / offhand | Vanilla equipment, outside NpcInventory | 18 / 19 | Changes through customisation require marriage or allegiance ownership. |
 | Player inventory | Player-owned | 24–50 | Main inventory. |
 | Player hotbar | Player-owned | 51–59 | Hotbar. |
+| Armour | Vanilla head, chest, legs and feet | 60–63 | Same ownership rules as hands. |
+| Trinkets | Native player group, slot and index | 64 onward | The pack sets slot types and capacities. |
 
 `NpcInventory` has 22 physical slots. `addStack` copies its input, merges/fills backpack first, quick-use next, then special for specialised items, returning the remainder. `canInsert` only means some room exists, not that the whole stack fits.
 
-Customisation shift-click uses a different order: specialised slot first, then backpack, then quick-use; it returns after the first destination range accepts anything. Hands are never automatic shift-click destinations. The client receives a locked-slot mask; server clicks/quick-moves reject locked indices, and equipment extraction also checks the live marriage or allegiance-ownership policy. Reopen the screen after changing access policy because its mask is an opening snapshot.
+Shift-click first equips one item into an eligible empty armour or functional trinket slot when the viewer has equipment access. Specialised items then try their dedicated slot, followed by backpack and quick-use storage. Place hand items and cosmetic overrides explicitly. The server checks the current owner, distance and native slot rules on interaction. A change to access or slot layout closes the stale screen.
 
 NPC inventory/equipment access requires a live, present NPC in the same world within 8 blocks. Customisation resolves the entity in the player's current server world and checks the same distance. Closing its handler releases the player's dialogue ownership when it still points at that NPC.
 
 Automatic item use waits for the weapon hit boundary and no active authored action. It scans quick-use slots only, in slot order, and requires a registered category plus `shouldNpcAutoUseItem`. The base hook returns false. It temporarily moves one item into the main hand, stops navigation, tracks category/use state, finishes the item and restores the previous hand. Sleep pauses an active use. The configured cooldown is clamped to 0–200 ticks (0–10 seconds). Category registration is cached per manager, so it is not a per-tick extension hook.
 
-`NpcCustomizeScreen` opens through `NpcCustomizeScreenHandler`, registered as `isekaiexpansion:npc_customize`. The Inventory destination has Backpack and Equipment subtabs. Only the selected NPC grid is shown above one player inventory. Equipment labels identify both hands, the specialised slot and quick-use slots. Switching tabs preserves the carried stack and the current appearance selection.
+`NpcCustomizeScreen` opens through `NpcCustomizeScreenHandler`, registered as `isekaiexpansion:npc_customize`. Backpack, equipment and paged trinket grids share one player inventory and cursor. The opening packet carries the server’s ordered group, slot and index for every trinket cell.
 
 Opening data carries the current rendered profile and each outfit entry’s fully resolved `HumanoidProfile`, encoded with the shared compact codec. The server composes each entry from the original character and that outfit’s overlay. The client never needs the server-only preset catalogue to preview a selection. The retired menu ID, classes and appearance-less entry format have no compatibility reader.
 
-The preview restores copied entity state and then applies the synchronised presentation to an isolated client entity. It never writes to the world NPC. This preserves generated citizen/adventurer identity and authored unique profiles, and prevents a cleared outfit layer from leaking into another choice. The shared follower preview uses the same snapshot path. Hand equipment follows the menu’s synchronised slots; changes are copied only when the stacks differ. Applying an outfit rechecks the live handler access policy on the server.
+The preview restores copied entity state and then applies the synchronised presentation to an isolated client entity. It never writes to the world NPC. This preserves generated citizen/adventurer identity and authored unique profiles, and prevents a cleared outfit layer from leaking into another choice. The shared follower preview uses the same snapshot path. The preview follows both hands, all four armour slots and the actual Trinkets slots. Removing a stack clears it on the preview. Trinkets are refreshed when their menu inventory changes. Applying an outfit rechecks the live handler access policy on the server.
 
 ### Shared entity NBT
 
@@ -119,18 +121,33 @@ Death records a grave before vanilla death processing. When accepted, the grave 
 
 ### Authoring a town district
 
-Place the blocks inside a registered settlement and give them the same `District`. Creative operators can edit each invisible block. A population anchor can found a settlement with `Settlement`, `CreateSettlementRadius` and `CreateSettlementKind`. Population profiles select eligible kinds through `settlement_kinds`. Lucentrystel currently generates its architecture only.
+Give every marker in a district the same `District`. In the population inspector, choose a server-loaded profile and optionally set `CreateSettlementRadius` and `CreateSettlementKind`. With a positive radius and an empty `Settlement`, the population anchor can join the containing settlement or found one at its position. Choose `isekaiexpansion:guild_hall` for the board, hiring bay and common room, or `isekaiexpansion:trail_camp` for a scouting party. Generated guilds carry these markers on the public ground floor. The guild template uses `isekaiexpansion:town_district_processor` to give each placed copy a distinct district.
+
+To install a working street, stand at the northwest corner of a level 19 × 11 public floor and run `/townnpc install market_street ~ ~ ~ 0` in creative operator mode. The origin is at foot level. The final argument rotates the layout clockwise in quarter turns from 0 to 3. The kit places 12 invisible markers for ten people, including market hands, couriers and an innkeeper. It checks each marker cell for floor support and headroom before placement. Open an activity marker to preview its standing spaces or an arrival marker to see its entrance lane.
 
 | Block | Builder action |
 | --- | --- |
 | `town_population_anchor` | Assign the population `Profile` and optionally select a named `Route`. Keep one anchor per district. |
 | `town_activity_anchor` | Give the place a distinct `Name`, comma-separated `Tags`, a `Capacity` and optional `Roles`. A recruiting venue needs both the routine's destination tag and `hire`. Leave walkable room in front of the marker for additional seats. |
+| `town_arrival_anchor` | Face the marker along a clear entrance lane. When a district has arrival anchors, new and returning actors wait for a clear, unobserved entrance before appearing. |
 | `town_route_node` | Give street nodes the same `Name` and distinct ascending `Order` values. Enable `Loop` to connect the endpoints. |
 | `town_event_relay` | Set `Name` to the destination tag. A rising redstone signal or `/townnpc pulse <pos>` calls occupants to it for `Duration` ticks, subject to `Cooldown`. |
 
-Server data in `town_npcs/populations`, `roles`, `routines` and `hire_terms` defines the slots, actor layer, time windows and payment. The roster stores each person's token and parks the complete entity when a street empties. Public venues respect structure spaces. Dialogue, combat and external ownership take precedence over town movement. Hiring at an eligible venue checks city standing, payment and follower capacity before charging. The default term costs 8 emeralds for 24,000 ticks.
+Server data in `town_npcs/populations`, `roles`, `routines` and `hire_terms` defines the roster, actor layer, shifts and fees. A recruit quotes a contract at an occupied hiring venue during a recruiting shift. The server rechecks the quote, local standing and squad admission before debiting the trader wallet. `guild_day` sets `price` to 800 copper (8 silver) and `duration_ticks` to 24,000. Existing party-wallet rules apply. The employer can resume the same term after reconnecting.
+
+Each file under `data/<namespace>/town_npcs/adventurer_classes/<class>.json` defines a class ID. A role weights its eligible classes. Each class sets base attributes and a follower formation, then weights complete kits. Within a kit, equipment and trinket lists resolve the first installed item. Use separate weighted kits for alternative fighting styles. Archers draw real backpack arrows. The initial draw is saved with the person, so changing a pack does not reroll a returning recruit.
+
+For example, `isekaiclasses:cleric` can yield a field chaplain carrying a mace-staff, shield and sash, or an order warden with a heavy mace and prayer beads. The kit records its spell IDs. The shared companion casting actions also inspect the current hands and functional trinkets at cast and release. Clones copy the summoner’s gear on creation. A custom NPC can opt in through `CompanionSpellcasting.register` alongside its authored actions.
+
+To tune a ranged weapon for NPCs, put its draw time in ticks and its launch velocity in `data/<item namespace>/town_npcs/archery_profiles/<item path>.json`. The Epic Knights heavy crossbow takes 50 ticks to draw and uses `"draw_ticks": 50` and `"velocity": 4.3`. To grant a spell through gear, bind the spell ID to the item itself. The binding pool lists the spells available for inscription.
 
 Routine windows accept a `stagger_ticks` setting at the routine level to offset each person's shift boundaries. A window can select a `rain_place`, a `rain_activity`, and a venue performance such as `work`, `inspect`, `social` or `welcome`. A role can assign `main_hand` and `off_hand` items through `equipment`. After logout the prepaid term continues on the server clock. The employer can return to the same adventurer and choose Follow in Orders to resume. Stay keeps the term active. Wander ends it.
+
+A guild can staff a desk and still have people moving through the hall. In a routine window, `visit_ticks` is the time a visitor spends at a reached activity marker before choosing another marker with the same destination tag. Give the stops distinct names. The bundled scout visits three hall stations with a dwell of 140 ticks at each. Blades staff the board, a guide offers work at the counter and a regular occupies the lounge during the morning overlap.
+
+To place a wilderness encounter, use `/place structure isekaiexpansion:patrol_road` or `/place structure isekaiexpansion:freight_road` on open ground. Both also generate in eligible biomes. A patrol has a frontline captain, a healer and an escort. A freight crew has a teamster and two guards. Extend their named route by placing ordered town route nodes on walkable ground. Put a stocked barrel or chest directly beneath the first node and a receiving container beneath the last. The teamster moves actual stacks between them. Set the leader’s role field `expedition` to `captain` for a patrol or `teamster` for freight. Assign the walking guards `escort`. A freight crew may assign one `cart_guard` to use a free seat. When NiftyCarts allows horses to pull supply carts, the teamster drives a horse and cart. The crew uses a pack mule when NiftyCarts is absent or the server excludes horses from the cart’s pull-animal list. On a dedicated server, freight transport requires `spawn-animals=true`. The road shift begins at 1000, ends at 11000 and gives way to rest at 14500. Members keep their expedition assignment while off duty.
+
+An NPC with a fitted outfit top or bottom shows the complete outfit, including its head silhouette. Equipped armour remains available to combat and the equipment screen. An undressed NPC can show its worn or cosmetic armour. World rendering and wardrobe previews use the shared armour presentation rules.
 
 Use `/townnpc status` to inspect district and roster counts, loaded bodies, spawn deferrals and remaining budgets. The scheduler shares 32 decisions, 4 town navigation starts and 2 materialization attempts per tick across worlds. The ambient cap is 96. Each district's profile sets its own lower cap. Use `/townnpc profile` to sample scheduler time for 100 server ticks. `SettlementNPCAPI.presence` exposes the individual, district and reached activity. `SettlementNPCAPI.pulse` triggers a loaded relay and honours its cooldown.
 
@@ -172,7 +189,7 @@ Authored NPC deployment uses `SpawnReason.EVENT` so the garden and landmark prot
 - Spawn simple, combat, unique and citizen roles. Confirm civilian flee versus combat behaviour, unique rest scheduling, and that missing content does not accidentally activate item use or emotes.
 - At night, test STAY and both wandering modes with a bed away from the command anchor. Interrupt travel with FOLLOW, dialogue and combat, then check occupied or removed beds and protected-zone or structure-space boundaries across either bed half. Confirm waking restores the existing command behaviour.
 - Save sparse quick-use inventory, all 22 physical slots and both hands. Test legacy missing Slot, out-of-range slots, duplicate slots and overflow in a disposable save.
-- Open customisation on a dedicated server for a citizen, adventurer and unique NPC. Compare the world appearance, switch outfits repeatedly and return to the default. Check both inventory tabs, one player inventory, hand preview updates and cursor continuity. Open as spouse, allegiance owner and other player; test click, number-key swap and shift-click, then close/remove the NPC or leave range. Verify handler indices differ from physical quick-use/special indices.
+- Open customisation on a dedicated server for a citizen, adventurer and unique NPC. Compare the world appearance, switch outfits repeatedly and return to the default. Check all inventory tabs, one player inventory, preview updates after equipping and removing armour, a held item and a trinket and cursor continuity. Open as spouse, allegiance owner and other player; test click, number-key swap and shift-click, then close/remove the NPC or leave range. Verify handler indices differ from physical quick-use/special indices.
 - Start FOLLOW, fill the 4-member squad, unload/reload a follower, disconnect/rejoin and release a stored contract as owner/other player. Check return mode and that stale sessions never silently become new ownership.
 - Die with inventory while a grave can be recorded, then test a duplicate stable identity. Verify inventory is not both dropped and restored; examine the revival system's result before claiming recovery.
 - Reload data packs with an authored NPC and a generated citizen loaded. Confirm the authored character is revalidated against the catalogue, generated identity survives, and outfits remain overlays. Test malformed anchors separately from tolerant city-binding reads.

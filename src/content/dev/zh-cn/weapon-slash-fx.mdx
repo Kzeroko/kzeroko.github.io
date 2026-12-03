@@ -3,7 +3,7 @@ title: "武器斩击特效"
 description: "Better Combat 攻击轨迹、完整资源包配置档、几何、材质与客户端事件。"
 category: client
 order: 155
-updated: 2026-11-15
+updated: 2026-12-03
 ---
 
 武器斩击特效根据实际渲染的武器运动生成双通道轨迹。它观察玩家与生物的 Better Combat 攻击动画，分类后只绘制符合条件的斩击；即使关闭内置轨迹，开始事件仍可供扩展使用。
@@ -50,7 +50,7 @@ updated: 2026-11-15
 
 ### 本地配置
 
-以下 `IsekaiConfig` 字段来自 `IsekaiExpansion.localConfig()`，分类为 `weapon_slash_fx`。它们控制轨迹生成与渲染，不阻止攻击事件。
+以下 `IsekaiConfig` 字段来自 `IsekaiExpansion.config()`，分类为 `weapon_slash_fx`。它们控制轨迹生成与渲染，不阻止攻击事件。
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |

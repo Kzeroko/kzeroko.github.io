@@ -3,7 +3,7 @@ title: "Spell formulas"
 description: "Tune, chain and infuse spells on their manuscripts, within each formula's tier, stability and your school affinities."
 category: combat
 order: 26
-updated: 2026-11-18
+updated: 2026-12-02
 tags: ["Spells", "Formula Weaver", "Manuscripts"]
 ---
 
@@ -192,11 +192,11 @@ Strain is the load one cast puts on the world: projectiles, circles, beams and a
 
 | Cost | How it is computed |
 | --- | --- |
-| Energy | Each spell's authored energy × its Style energy multiplier × its notch weight, summed, × (1 + 0.1 per chained spell after the lead). An infused spell adds its form's share of its matching Style’s energy at the host's notches. Your school and origin cost modifiers then apply. |
+| Energy | Each tier your notches climb adds 20% to a Style’s energy. Easing a Style down refunds 8% per tier, to no less than 60%. You pay the most expensive component in full and every other component at 70% of its own price. An infusion counts at its form’s share. Your caster modifiers apply last. |
 | Incantation | The lead's cast time × its Style cast multiplier × its Incantation notch, plus each follower's cast time × its Style cast multiplier × its notch × 0.35 when cast together or × 0.25 when delayed. Capped at ×2.5 of the lead's tuned cast. Haste and school talent then apply. |
-| Cooldown | Each spell's cooldown × its Style cooldown multiplier × the square root of its notch weight. The formula takes the longest, plus 0.35 of every other spell's; an infused spell's cooldown joins the others at its form's share. |
+| Cooldown | Each tier your notches climb adds 20% to a Style’s cooldown, and never less than 0.6 seconds per tier. Easing refunds 6% per tier, to no less than 70%. Take the longest component, add 45% of the others and 1 second for each joined spell, counting infused partners at their form’s share. Cooldown reductions and haste then apply. |
 
-Held channels keep their authored hold time; their energy is paid per delivery as before.
+For example, Gravity Well at ×2.5 potency, ×2 magnitude and ×2.4 persistence rates tier 12. Before caster modifiers it costs 70 energy and recovers in 34.93 seconds. Held channels pay per delivery.
 
 ## Carrying a formula
 

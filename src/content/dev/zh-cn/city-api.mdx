@@ -3,12 +3,12 @@ title: "聚落 API"
 description: "注册持久化聚落、标记区域、路线和每日元数据，并解析 NPC 的聚落绑定。"
 category: api
 order: 30
-updated: 2026-11-19
+updated: 2026-12-03
 ---
 
 聚落数据归属于服务端世界。`SettlementAPI` 独立保存聚落边界、局部区域和路线，不依赖 NPC 是否加载；NPC 自身只保留聚落、住所及可选路线的引用。
 
-每个聚落都显式声明 `SettlementKind.CITY` 或 `SettlementKind.TOWN`。按类型查询使用 `getSettlementAt(world, pos, kind)`。澄晶镇登记为 `TOWN`，居民街区由建造者放置的开发方块启用。
+每个聚落都显式声明 `SettlementKind.CITY`、`SettlementKind.TOWN` 或 `SettlementKind.CAMP`。按类型查询使用 `getSettlementAt(world, pos, kind)`。澄晶镇登记为 `TOWN`，居民街区由建造者放置的开发方块启用。
 
 ## 入口
 
@@ -143,7 +143,7 @@ static boolean recordVisit(ServerWorld world, SettlementSubstructureKey key) {
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
 | `Settlements` | `list<compound>` | 空 | 根聚落列表；缺失或类型错误时不加载聚落。 |
-| `Settlements[].Kind` | `string` | 必填 | `CITY` 或 `TOWN`。 |
+| `Settlements[].Kind` | `string` | 必填 | `CITY`、`TOWN` 或 `CAMP`。 |
 | `Settlements[].Id` | `string` | 必填 | 有效的命名空间聚落 ID；无效聚落会被跳过。 |
 | `Settlements[].SourceStructure` | `string` | 无 | 可选标识符；格式错误或缺失时为 null。 |
 | `Settlements[].Anchor` | `long` | 必填 | 打包的 BlockPos；读取时接受数值 NBT。 |

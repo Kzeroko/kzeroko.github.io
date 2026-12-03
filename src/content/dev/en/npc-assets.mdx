@@ -3,7 +3,7 @@ title: "NPC models, outfits and citizen assets"
 description: "Wire NPC presentation into shared humanoid parts, wardrobe overlays and animation sets."
 category: assets
 order: 40
-updated: 2026-10-28
+updated: 2026-12-03
 ---
 
 NPC bodies and worn layers use the shared humanoid part system. The NPC-specific asset is its animation set; its character and wardrobe are a preset declared in its own class. Citizens use the same renderer with a generated profile.
@@ -68,9 +68,9 @@ Player-part deltas map to Gecko as position `(x, -y, z)` and rotation `(-pitch, 
 
 ### Citizens and adventurers
 
-A server pack supplies complete fitted outfits under `town_npcs/look_sets`. A set fixes the body, face parts, hair and garments. At reload the compiler expands clothing chains and checks occupied slots, companion requirements, gender and origin. Each set must cover the body, eyes, eyebrows, upper and lower outfit, and shoes.
+A server pack supplies fitted outfits under `town_npcs/look_sets`. List the body, eyes, brows and garments in `parts`. In the required `hairstyles` array, list 1–256 distinct, freely available, standalone hair part IDs that fit this outfit. At reload the compiler expands clothing chains and checks every hairstyle with the assembled outfit for gender, origin and required companions. A missing or incompatible hair part rejects the set. Each fit must cover the body, eyes, eyebrows, upper and lower outfit, and shoes.
 
-A role selects a weighted `town_npcs/look_pools` pool. Commoners and adventurers have separate families. Each pool includes a universally eligible set for each gender. The individual's UUID seeds one draw among eligible sets, followed by age, build, eye spacing and the selected set's palette. The palette supplies named skin swatches with optional origin overrides such as `isekaiorigins:slime`, linked hair, eyebrow and eye shades, and coordinated clothing colours.
+A role selects a weighted `town_npcs/look_pools` pool. Commoners and adventurers have separate families. Each pool includes a universally eligible set for each gender. The individual's UUID seeds one draw among eligible sets, then chooses age, build, eye spacing, a hairstyle from the selected outfit and its palette. Each outfit keeps its weight when you add hairstyles. The palette supplies named skin swatches with optional origin overrides such as `isekaiorigins:slime`, linked hair, eyebrow and eye shades, and coordinated clothing colours.
 
 The server saves the resolved humanoid profile. At load, the part catalogue applies origin traits and the naming service resolves unnamed eligible NPCs from origin, gender and culture. Town membership supplies a durable individual token and the role's culture. [Naming API](/en/dev/naming/)
 

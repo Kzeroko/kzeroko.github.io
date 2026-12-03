@@ -3,7 +3,7 @@ title: "战斗属性与状态运行时"
 description: "属性元数据、伤害阶段、星能与盾势存储，以及状态施加和生命周期约定。"
 category: systems
 order: 35
-updated: 2026-11-17
+updated: 2026-12-03
 ---
 
 本系统连接属性注册、Data Attributes 映射、PlayerEx 伤害函数和状态生命周期钩子。相关辅助类属于内部实现；[玩家属性指南](/zh-cn/wiki/attributes-and-effects/)与[效果目录](/zh-cn/wiki/status-effects/)说明玩法结果。
@@ -24,8 +24,8 @@ updated: 2026-11-17
 | --- | --- | --- |
 | `isekaiexpansion:max_energy` | 30 | 0–100000 |
 | `isekaiexpansion:energy_regen_speed` | 0.5 | 0.2–200 |
-| `isekaiexpansion:max_shield_gauge` | 75 | 0–1000 |
-| `isekaiexpansion:shield_gauge_regen_speed` | 2 | 0.5–10 |
+| `isekaiexpansion:max_shield_gauge` | 10 | 0–1000 |
+| `isekaiexpansion:shield_gauge_regen_speed` | 3 | 0–100 |
 | `isekaiexpansion:melee_crit_chance` | 0 | 0–`Double.MAX_VALUE` |
 | `isekaiexpansion:melee_crit_damage` | 0 | 0–`Double.MAX_VALUE` |
 | `isekaiexpansion:magic_crit_chance` | 0 | 0–`Double.MAX_VALUE` |
@@ -105,7 +105,7 @@ updated: 2026-11-17
 | `translationKey` | string | 明确填写 | 显示键；基础属性和闪避沿用 PlayerEx 键。 |
 | `stackingBehaviour` | string | 明确填写 | 通常为 `FLAT`，闪避为 `DIMINISHING`。 |
 
-`entity_types.json` 提供玩家与简单分身的默认值。两者最大星能为 30、星能回复为 0.5、最大盾势为 75、盾势回复为 2；其中列出的战斗和包装属性增益从 0 开始。玩家条目还列出社交属性。此 JSON 未列生命增幅，但玩家属性构建钩子会添加它，原生默认值为 0。
+`entity_types.json` 提供玩家与简单分身的默认值。两者最大星能为 30、星能回复为 0.5、最大盾势为 10、盾势回复为 3；其中列出的战斗和包装属性增益从 0 开始。玩家条目还列出社交属性。此 JSON 未列生命增幅，但玩家属性构建钩子会添加它，原生默认值为 0。
 
 `functions.json` 以 `ADDITION` 声明以下转交系数：
 
@@ -138,30 +138,28 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 | 组件 / 键 | 类型 | 默认值 | 含义 |
 | --- | --- | --- | --- |
 | 星能 · `energy` | int | 0 | 当前储量；服务端 tick 修复负值及超上限值。 |
-| 星能 · `energyTickTimer` | int | 0 | 恢复脉冲计时器。 |
+| 星能 · `regenProgress` | double | 0 | 距下一点恢复的累计进度；读取时限制在 0–1。 |
 | 星能 · `energyRevealed` | boolean | false | 能量条显示标记。 |
 | 星能 · `lockEnergy` | boolean | false | 暂停恢复。 |
 | 星能 · `lockEnergyTimer` | int | 0 | 已经过的锁定 ticks。 |
-| 盾势 · `shieldGauge` | int | 0 | 当前防御储量。 |
-| 盾势 · `gaugeTickTimer` | int | 0 | 恢复脉冲计时器。 |
-| 盾势 · `coolingDown` | boolean | false | 破防冷却状态。 |
-| 盾势 · `cooldownTimer` | int | 0 | 剩余冷却 ticks。 |
-| 盾势 · `lockGauge` | boolean | false | 消耗后的恢复暂停。 |
-| 盾势 · `lockGaugeTimer` | int | 0 | 已经过的锁定 ticks。 |
+| 盾势 · `Gauge` | float | 0 | 当前防御储量；显示时向上取整。 |
+| 盾势 · `Capacity` | int | 0 | 上次计算的上限；每个服务端 tick 重新计算。 |
+| 盾势 · `RegenDelay` | int | 0 | 吸收攻击后恢复暂停的剩余 ticks。 |
+| 盾势 · `Recovery` | int | 0 | 破防恢复的剩余 ticks；大于 0 表示处于破防状态。 |
 
-玩家属性就绪后，能量每 `max(1, (int)(20 / regen))` ticks 恢复 1 点。`ASEnergyComponent.spendEnergy` 最多扣除当前余量，返回实际支付量，仅在发生消耗时启动 20-tick 恢复锁并同步。它通过共用的[天赋支付路径](/zh-cn/dev/talents/)使储备天赋显现并奖励修习。零消耗、客户端调用及创造或旁观模式调用均不改变余量。`setEnergy` 将余量限制到 0 与当前容量之间；`addEnergy` 使用防溢出的加法，增加量与消耗量均拒绝负数。NBT 读取保留非负的存储余量，等待最终容量就绪后再夹取。重生先恢复持久容量与天赋修饰符，再协调余量。锁计时器只在未满时推进，因此满能量时可能仍保留恢复锁。
+玩家属性就绪后，能量每 tick 累计 `regen / 20`，累满整点即加入储量，因此恢复速度的每一点加成都完整生效；储量已满时进度归零。`ASEnergyComponent.spendEnergy` 最多扣除当前余量，返回实际支付量，仅在发生消耗时启动 20-tick 恢复锁并同步。它通过共用的[天赋支付路径](/zh-cn/dev/talents/)使储备天赋显现并奖励修习。零消耗、客户端调用及创造或旁观模式调用均不改变余量。`setEnergy` 将余量限制到 0 与当前容量之间；`addEnergy` 使用防溢出的加法，增加量与消耗量均拒绝负数。NBT 读取保留非负的存储余量，等待最终容量就绪后再夹取。重生先恢复持久容量与天赋修饰符，再协调余量。锁计时器只在未满时推进，因此满能量时可能仍保留恢复锁。
 
-盾势上限为 `max(0, round(baseGauge × shieldPowerMultiplier))`，每次恢复量为 `max(1, round(5 × shieldPowerMultiplier))`，间隔为 `max(1, round(20 / regen))`，回复非正时为 20。格挡后暂停恢复 40 ticks。恢复可能暂时超出上限，直到下一 tick 修正。冷却分支提前返回，不恢复盾势。
+盾势上限为 `max(0, round(max_shield_gauge + guardCapacity))`。防御容量取正在使用的盾牌在 IsekaiCore 中的盾牌参数，未举盾时依次取副手、主手的盾牌，没有盾牌时为 0。盾势每 tick 恢复 `regen / 20`，至多回到上限；每次吸收攻击后暂停恢复 40 ticks。
 
-格挡伤害超过普通阈值但不超过最大阈值时，按比例额外增加最多一份基础消耗，再除以护盾强效、四舍五入，并保证至少消耗 1。严格超过最大阈值会立即破防，盾势耗尽同样破防。盾牌参数和回退常量由 IsekaiCore 提供，本组件不硬编码通用盾牌方案。
+`ShieldGauge.absorb` 接收正对攻击的盾牌可承担的伤害份额。防御尚存时，该份额消耗 `share / shieldPowerMultiplier` 点盾势，只有其余伤害命中身体。盾势不足以全额承担时会破防：盾势按 `gauge × shieldPowerMultiplier` 承担一部分，剩余伤害穿透。破防不会放下盾牌，仍会挡开份额的 `0.5`，但在格挡盾牌的 `recovery_ticks` 结束前（至少 1 tick）不再吸收伤害。期间盾势持续恢复，恢复后至少回到上限的 `0.25`。盾牌参数由 IsekaiCore 提供，盾势不硬编码通用盾牌方案。
 
-盾势本体是 `ShieldGauge`，所有能举盾的实体共用。`ShieldingComponent` 承载玩家的盾势，负责同步并发送破防与恢复提示；召唤出的分身通过 `ShieldGuards.Holder` 持有一份不发提示的盾势。`ShieldGuards.applyGuard` 在 should-damage 伤害阶段对任何生物生效：正在使用类盾物品且盾势仍可防御的目标，会把这次伤害交给 IsekaiCore 的 `ICShieldUtil.tryBlockDamage`，并按被吸收的伤害扣减盾势。破盾效能使用同一个 `isGuarding` 判断，因此对举盾的分身与举盾的玩家同样生效。破防音效使用举盾实体自身的声音类别。
+盾势本体是 `ShieldGauge`，所有能举盾的实体共用。`ShieldingComponent` 承载玩家的盾势，负责同步并发送破防与恢复提示；召唤出的分身通过 `ShieldGuards.Holder` 持有一份不发提示的盾势。`ShieldGuards.applyGuard` 在 should-damage 伤害阶段对任何生物生效：它先通过 IsekaiCore 的 `ICShieldUtil.findBlock` 判断是否有举起的盾牌正对这次攻击，再由盾势吸收盾牌承担的份额，随后调用 `ICShieldUtil.confirmBlock`，并把被挡下的伤害记入战斗会话的保护量。破盾效能使用 `isGuarding`，它只在正在使用类盾物品且未破防时成立，因此对举盾的分身与举盾的玩家同样生效，破防后即不再生效。破防音效使用举盾实体自身的声音类别。
 
 ## 约定
 
 ### 伤害阶段与百分比
 
-异界扩展按以下顺序注册伤害函数：职业限制减半、职业战斗规则、魔族回路伤害、元素弱点、元素抗性、星脉枯竭、饥饿与溺水替换、环境抗性、法术天赋、近战天赋、远程天赋、攻击方战斗属性。这只说明本模组的注册顺序，不代表相对于所有其他模组的全局顺序。
+异界扩展按以下顺序注册伤害函数：职业限制减半、职业战斗规则、魔族回路伤害、元素弱点、元素抗性、星脉枯竭、饥饿与溺水替换、环境抗性、法术天赋、近战天赋、远程天赋、攻击方战斗属性、新月守护、挑衅减伤。这只说明本模组的注册顺序，不代表相对于所有其他模组的全局顺序。
 
 元素分类优先解析已注册法术学派；其他伤害采用本地伤害键分类。只有拥有非空 Core 元素数据的生物受影响。弱点与抗性分别计数，并同时应用各自倍率；[元素表](/zh-cn/wiki/elements/)列出全部注册内容。重复的水元素/近战注册只是在集合中重复，不构成风元素/近战抗性。
 
@@ -188,7 +186,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 
 闪避状态钩子排除爆炸、火焰、摔落、下落方块/铁砧/钟乳石、虚空及绕过护甲的伤害。魔法免疫接受普通魔法、间接魔法或任何已解析学派。`OtherImmuneEffect` 比较保存的 `DamageSource` 对象身份，而非伤害类型相等。
 
-死亡阻止先尝试罗刹路径，再尝试通用根性/不屈根性路径。通用路径拒绝虚空、疾病和药物疾病。没有不屈根性时，要求有限的正数受击前生命，且高于最大生命 25%；成功后生命设为 1。外围钩子无法取得捕获的受击前上下文时，会回退到当前生命加上传入伤害。
+死亡阻止先尝试罗刹路径，再尝试通用根性/不屈根性路径。两条路径都拒绝 `IsekaiDamageTypes.bypassesDeathDefiance` 判定的伤害：`minecraft:bypasses_invulnerability` 标签内的类型（原版 `out_of_world`、`/kill` 使用的 `generic_kill`，以及本模组的 `isekaiexpansion:doom`）、疾病和药物疾病。将伤害类型加入该标签，即可让它跳过这两条路径；原版不死图腾本就跳过该标签。没有不屈根性时，要求有限的正数受击前生命，且高于最大生命 25%；成功后生命设为 1。外围钩子无法取得捕获的受击前上下文时，会回退到当前生命加上传入伤害。
 
 ### 状态施加与清除
 
