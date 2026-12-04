@@ -151,9 +151,9 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 
 盾势上限为 `max(0, round(max_shield_gauge + guardCapacity))`。防御容量取正在使用的盾牌在 IsekaiCore 中的盾牌参数，未举盾时依次取副手、主手的盾牌，没有盾牌时为 0。盾势每 tick 恢复 `regen / 20`，至多回到上限；每次吸收攻击后暂停恢复 40 ticks。
 
-`ShieldGauge.absorb` 接收正对攻击的盾牌可承担的伤害份额。防御尚存时，该份额消耗 `share / shieldPowerMultiplier` 点盾势，只有其余伤害命中身体。盾势不足以全额承担时会破防：盾势按 `gauge × shieldPowerMultiplier` 承担一部分，剩余伤害穿透。破防不会放下盾牌，仍会挡开份额的 `0.5`，但在格挡盾牌的 `recovery_ticks` 结束前（至少 1 tick）不再吸收伤害。期间盾势持续恢复，恢复后至少回到上限的 `0.25`。盾牌参数由 IsekaiCore 提供，盾势不硬编码通用盾牌方案。
+匹配一次格挡后，`ShieldGauge.absorb` 使用 `resistance × shieldPowerMultiplier` 计算每点盾势承受的伤害。足额支付返回零。耗尽时，仅超出部分按破防减伤率结算。破防期间格挡可抵消对应抗性的 `0.5` 倍，直到 `recovery_ticks` 结束（至少1刻）。恢复后至少保留容量的 `0.25`。
 
-盾势本体是 `ShieldGauge`，所有能举盾的实体共用。`ShieldingComponent` 承载玩家的盾势，负责同步并发送破防与恢复提示；召唤出的分身通过 `ShieldGuards.Holder` 持有一份不发提示的盾势。`ShieldGuards.applyGuard` 在 should-damage 伤害阶段对任何生物生效：它先通过 IsekaiCore 的 `ICShieldUtil.findBlock` 判断是否有举起的盾牌正对这次攻击，再由盾势吸收盾牌承担的份额，随后调用 `ICShieldUtil.confirmBlock`，并把被挡下的伤害记入战斗会话的保护量。破盾效能使用 `isGuarding`，它只在正在使用类盾物品且未破防时成立，因此对举盾的分身与举盾的玩家同样生效，破防后即不再生效。破防音效使用举盾实体自身的声音类别。
+盾势本体是 `ShieldGauge`，所有能举盾的实体共用。`ShieldingComponent` 承载玩家的盾势，负责同步并发送破防与恢复提示；召唤出的分身通过 `ShieldGuards.Holder` 持有一份不发提示的盾势。`ShieldGuards.applyGuard` 在 should-damage 伤害阶段对任何生物生效：它先通过 IsekaiCore 的 `ICShieldUtil.findBlock` 判断是否有举起的盾牌正对这次攻击，再由盾势结算整次格挡，随后调用 `ICShieldUtil.confirmBlock`，并把被挡下的伤害记入战斗会话的保护量。破盾效能使用 `isGuarding`，它只在正在使用类盾物品且未破防时成立，因此对举盾的分身与举盾的玩家同样生效，破防后即不再生效。破防音效使用举盾实体自身的声音类别。
 
 ## 约定
 

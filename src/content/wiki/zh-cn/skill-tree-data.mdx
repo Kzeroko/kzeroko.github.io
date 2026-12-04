@@ -77,7 +77,7 @@ Puffish Skills 管理 `data/<namespace>/puffish_skills/categories/<category>/` �
 | `data` | `object` | 必填 | 本地奖励负载；内部未使用的键会被拒绝。 |
 | `power` | `string` | 必填 | 语法有效的 Origins 能力 ID；应用奖励时才解析能力是否存在。 |
 
-Puffish Skills 统计共用同一定义的已解锁节点，并将数量传给奖励。本地桥接通过 `isekaiexpansion:learnables` 来源授予能力；可升级能力以该数量作为等级，受其声明的最大等级限制。数量为 0 时移除该来源。桥接会忽略不存在的能力类型，因此奖励解析成功仍可能没有授予任何能力。
+Puffish Skills 统计共用同一定义的已解锁节点，并将数量传给奖励。本地桥接通过 `isekaiexpansion:learnables` 来源授予能力；可升级能力以该数量作为等级，受其声明的最大等级限制。数量为 0 时移除该来源。桥接会忽略不存在的能力类型，因此奖励解析成功仍可能没有授予任何能力。职业技能由职业授予，每个已购买的升级节点在初始等阶之上再加一阶。
 
 主树主动能力使用 `meta.max_level`、`meta.cooldown` 与 `meta.energy`，不是旧的同名顶层字段。[技能树运行时](/zh-cn/dev/skill-tree/)介绍当前主动能力的制作路径；其现有效果见[命运轮环](/zh-cn/wiki/skill-tree/)。
 

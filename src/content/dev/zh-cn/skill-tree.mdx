@@ -63,7 +63,7 @@ Puffish 自身的重载会隐藏旧类别、重置奖励、加载配置，再更
 
 `LearnablePowerReward` 通过依赖的 `SkillsAPI` 注册 `isekaiexpansion:learnable_power`。数据解析要求 `power` 标识符，并拒绝未使用的数据键。`update` 转发依赖传入的数量；`dispose` 本身为空，因此实际移除依赖正常的计数重置生命周期。
 
-`SkillPowerUtil.editLearnablePowerFromId` 解析能力类型，不存在时直接返回。奖励数为正时授予 `isekaiexpansion:learnables` 来源，降至 0 时移除该来源。可升级能力按执行 ID 保存等级，施放、装备成长和技能预览都读取同一条记录。退还部分节点只会降阶，技能仍留在栏中。`isekaiorigins:archery_active` 工厂沿用等级表，施放与预览共用当前的弓术星能消耗。
+`SkillPowerUtil.editLearnablePowerFromId` 解析能力类型，不存在时直接返回。奖励数为正时授予 `isekaiexpansion:learnables` 来源，降至 0 时移除该来源。可升级能力按执行 ID 保存等级，施放、装备成长和技能预览都读取同一条记录。退还部分节点只会降阶，技能仍留在栏中。`isekaiorigins:archery_active` 工厂沿用等级表，施放与预览共用当前的弓术星能消耗。对于 CLASS 类别的主动技能，能力由职业持有，保存的数量为一阶之上已购买的升级次数。
 
 不要让无关奖励定义共用一项可习得能力，并假设各自计数会相加：每次奖励更新都把自己的定义计数写向同一个本地能力等级条目与来源。
 

@@ -143,6 +143,8 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `rosters.<name>[].nbt` | `object` | {} | Typed entity NBT, including equipment, applied after initialisation. |
 | `waves[].warmup_ticks` | `int` | 0 | Wait 0–12000 ticks before the first batch delay. |
 | `waves[].max_alive` | `int` | 16 | 1–64 tracked enemies. New spawns wait for a free place. |
+| `waves[].party_size_cap` | `int` | 0 | Maximum participants counted for spawn quantities, 1–64. With 0, count all participants. |
+| `waves[].fixed_stats` | `boolean` | false | With true, enemies keep their authored stats throughout the encounter. |
 | `waves[].entries` | `array<object>` | Required | At least one ordered batch. |
 | `waves[].entries[].roster` | `string` | Required | Name of a roster from this file. |
 | `waves[].entries[].count` | `int` | 1 | Base count, 1–64. |
@@ -173,7 +175,7 @@ The `nbt` value uses the same [typed JSON NBT rules](/en/wiki/quest-objectives/)
 | `tick` | Every `20` server ticks while an online participant is in the dungeon and extraction has not begun. |
 | `boss_signal` | A boss that belongs to one of the session's hazards raises the script's `signal` from one of its attacks, while the run is active, extraction has not begun and a participant is in the dungeon. Every boss_signal script with that signal runs. |
 
-A boss_signal script's triggering frame is the boss's own block, facing where the boss faces. Hazards it spawns belong to that boss: their portals close and their monsters leave when the boss calls them off. The Ossuary Regent raises `regent_exhume` when it calls the dead, and calls them off when it enters its last phase, returns to its post or falls.
+A boss_signal script uses the boss's block and facing. Its summons leave and their portals close when the boss dismisses them. The Ossuary Regent can raise `regent_exhume` once in Open Tomb and once in Last Office. Upon entering Lacrimosa it dismisses surviving troops and raises `regent_exhume_elite` for one wave of armoured wither skeletons. Each signal calls three guards for one player, four for two players, and five for larger parties. The guard leaves when the Regent returns to its post or falls.
 
 Replay memory is per session and script ID. Actions execute before the replay state is recorded, without a transaction or per-action rollback. `repeatable` allows every qualifying dispatch; `cooldown` stores the next eligible game tick.
 

@@ -77,7 +77,7 @@ Place this reward entry inside a Puffish skill definition's rewards list. It is 
 | `data` | `object` | Required | Local reward payload; unused keys inside it are rejected. |
 | `power` | `string` | Required | Syntactically valid Origins power ID; existence is resolved when applying the reward. |
 
-Puffish Skills counts unlocked nodes sharing a definition and supplies that count to the reward. The local bridge grants the power through `isekaiexpansion:learnables`; upgradeable powers use the count as their level, bounded by their declared maximum. At a count of 0 it removes that source. A missing power type is ignored by the bridge, so a successfully parsed reward can still grant nothing.
+Puffish Skills counts unlocked nodes sharing a definition and supplies that count to the reward. The local bridge grants the power through `isekaiexpansion:learnables`; upgradeable powers use the count as their level, bounded by their declared maximum. At a count of 0 it removes that source. A missing power type is ignored by the bridge, so a successfully parsed reward can still grant nothing. Class skills keep their class grant. Each purchased node adds one rank above the starting rank.
 
 The main tree's active powers use `meta.max_level`, `meta.cooldown` and `meta.energy`, not legacy top-level equivalents. [Skill-tree runtime](/en/dev/skill-tree/) covers their current authoring path; the current tree's active effects are described in [Wheel of Fate](/en/wiki/skill-tree/).
 

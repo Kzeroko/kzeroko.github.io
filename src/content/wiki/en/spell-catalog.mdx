@@ -3,12 +3,12 @@ title: "Spell catalog and combat roles"
 description: "Default spell costs, payloads, casting commitments and elemental roles."
 category: combat
 order: 24
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
-The learnable pool contains 79 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
+The learnable pool contains 86 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
 
-Most baseline elemental shots cost 5 energy; Magic Missile costs 4 and Shooting Star costs 6 for its small impact area. Flame Arrow and Thunder Lance share `2 + 1.2P`; Aqua Cutter carries more damage in its initial hit, while Ice Needle trades some damage for frost control. Wind Blade has lower damage per hit and can pierce 3 targets. Shooting Star deals its astral damage once in a 1.75-block impact radius on entity or terrain contact, with no extra direct hit. Its volley and rain variants share that impact rule. Fireball, Fireball: Summon and Crimson Starfall also burst within 1.75 blocks on entity or terrain contact, applying fire damage and Ignite once with no extra direct-hit damage. Summoning is a Style on the same spell: the 7 summonable baseline shots use a ×1.8 cast multiplier, giving Magic Missile a 1.08-second cast and the others 1.26 seconds, followed by circle reveal; Fireball keeps its 1.25-second cast in either Style.
+Most baseline elemental shots cost 5 energy; Magic Missile costs 4 and Shooting Star costs 6 for its small impact area. Flame Arrow and Thunder Lance share `2.5 + 1.2P`; Aqua Cutter carries more damage in its initial hit, while Ice Needle trades some damage for frost control. Wind Blade has lower damage per hit and can pierce 3 targets. Shooting Star deals its astral damage once in a 1.75-block impact radius on entity or terrain contact, with no extra direct hit. Its volley and rain variants share that impact rule. Fireball, Fireball: Summon and Crimson Starfall also burst within 1.75 blocks on entity or terrain contact, applying fire damage and Ignite once with no extra direct-hit damage. Summoning is a Style on the same spell: the 7 summonable baseline shots use a ×1.8 cast multiplier, giving Magic Missile a 1.08-second cast and the others 1.26 seconds, followed by circle reveal; Fireball keeps its 1.25-second cast in either Style.
 
 A bound magic scroll shows its spell tier and scroll grade directly below the item name, before the spell description and binding hint. The same tier and grade appear at the binding desk. Beams pass through grass, flowers and other blocks without collision; solid collision shapes still stop them.
 
@@ -20,13 +20,15 @@ The spell tooltip names the tradition in both views and shows unmet class traini
 
 Scrolls and bound books follow the same class rules. A woven formula checks its lead, every linked spell and every infusion. A Common lead carrying Healing still requires Divine training.
 
+A Totem of Undying takes priority on a lethal hit. If you die while another party member is online, only the Revive spell can bring you back where you fell. An ally must aim at your body from within 20 blocks with a clear line of sight and finish casting within 15 seconds of your death. You return with 50% of your maximum health. If you have no party or you are its only member online, you go straight to the death screen.
+
 ## Geomancy
 
 Aim at exposed ground within 24 blocks. Gaia’s Refuge forms around the caster. Walls and golems copy local ground materials. On other solid ground they use a biome palette, with different stone at higher Potency or Magnitude. Mining a wall opens a breach without yielding items. Formations avoid protected landmarks, structure spaces and protected areas. On layered ground, the spells draw material from the full block below. The dome extends downhill to meet the ground. Quicksand covers masonry with a temporary sand layer. When the trap expires, it restores the original surface.
 
 | Spell and ID | Tier | Cast (s) | Cooldown (s) | Energy | Effect |
 | --- | --- | --- | --- | --- | --- |
-| Earthfang · `isekaiexpansion:earthfang` | 3 | 1 | 5 | 12 | Launches foes pierced by a rising spire, including airborne targets, for `(5 + 0.8P) × Potency`. At 2× Potency, the ground shockwave deals half damage between spires. Each foe is hit once. |
+| Earthfang · `isekaiexpansion:earthfang` | 3 | 1 | 5 | 12 | Launches foes pierced by a rising spire, including airborne targets, for `(6.25 + 0.8P) × Potency`. At 2× Potency, the ground shockwave deals half damage between spires. Each foe is hit once. |
 | Wall of Sighs · `isekaiexpansion:wall_of_sighs` | 4 | 1.25 | 9 | 14 | Raises a mineable wall across your line of sight |
 | Gaia’s Refuge · `isekaiexpansion:gaia_refuge` | 6 | 1.75 | 16 | 22 | Closes a hollow dome around the caster |
 | Quicksand Snare · `isekaiexpansion:quicksand_snare` | 3 | 1.25 | 8 | 12 | Turns one surface layer into sand that catches and slows entities |
@@ -34,7 +36,7 @@ Aim at exposed ground within 24 blocks. Gaia’s Refuge forms around the caster.
 
 ## Elemental storms
 
-The four travelling storms share tier 5, a 2-second cast, 14-second cooldown, 28 energy and a 6-second base lifetime. Core hits occur every 0.5 seconds for `1 + 0.3P` before defences. Their damage radius is 1.8 blocks, pull radius 3.6 blocks and target search 24 blocks.
+The four travelling storms share tier 5, a 2-second cast, 14-second cooldown, 28 energy and a 6-second base lifetime. Core hits occur every 0.5 seconds for `1.25 + 0.3P` before defences. Their damage radius is 1.8 blocks, pull radius 3.6 blocks and target search 24 blocks.
 
 | Spell | ID | Element |
 | --- | --- | --- |
@@ -49,15 +51,15 @@ Infuse one different storm to alternate the two elements within the same hit cad
 
 | Spell and ID | Tier | Scroll grade | Cast / hold (s) | Cooldown (s) | Energy | Per hit / pulse |
 | --- | --- | --- | --- | --- | --- | --- |
-| Flame Arrow · `isekaiexpansion:flame_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.2P` |
-| Ice Needle · `isekaiexpansion:ice_needle` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.1P` |
-| Wind Blade · `isekaiexpansion:wind_blade` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 0.9P` |
-| Magic Missile · `isekaiexpansion:magic_missile` | 1 | 1 | 0.6 | 1.5 | 4 | `8 + 1.25P` |
-| Shooting Star · `isekaiexpansion:shooting_star` | 1 | 1 | 0.7 | 1.5 | 6 | `2 + 1.4P` |
-| Spirit Arrow · `isekaiexpansion:spirit_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.3P` |
-| Thunder Lance · `isekaiexpansion:thunder_lance` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.2P` |
-| Aqua Cutter · `isekaiexpansion:aqua_cutter` | 1 | 1 | 0.7 | 1.5 | 5 | `5 + 1.35P` |
-| Holy Ray · `isekaiexpansion:holy_ray` | 1 | 1 | 0.85 | 2 | 5 | `2 + 1.2P` |
+| Flame Arrow · `isekaiexpansion:flame_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 1.2P` |
+| Ice Needle · `isekaiexpansion:ice_needle` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 1.1P` |
+| Wind Blade · `isekaiexpansion:wind_blade` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 0.9P` |
+| Magic Missile · `isekaiexpansion:magic_missile` | 1 | 1 | 0.6 | 1.5 | 4 | `10 + 1.25P` |
+| Shooting Star · `isekaiexpansion:shooting_star` | 1 | 1 | 0.7 | 1.5 | 6 | `2.5 + 1.4P` |
+| Spirit Arrow · `isekaiexpansion:spirit_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 1.3P` |
+| Thunder Lance · `isekaiexpansion:thunder_lance` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 1.2P` |
+| Aqua Cutter · `isekaiexpansion:aqua_cutter` | 1 | 1 | 0.7 | 1.5 | 5 | `6.25 + 1.35P` |
+| Holy Ray · `isekaiexpansion:holy_ray` | 1 | 1 | 0.85 | 2 | 5 | `2.5 + 1.2P` |
 
 ## Starter caster loadout
 
@@ -75,71 +77,71 @@ The Calibration Standard Wand grants `isekaiexpansion:aether_power`, so it also 
 
 | Spell and ID | Tier | Scroll grade | Cast / hold (s) | Cooldown (s) | Energy | Per hit / pulse |
 | --- | --- | --- | --- | --- | --- | --- |
-| Flame Arrow: Summon · `isekaiexpansion:flame_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.2P` |
-| Ice Needle: Summon · `isekaiexpansion:ice_needle` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.1P` |
-| Wind Blade: Summon · `isekaiexpansion:wind_blade` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 0.9P` |
-| Magic Missile: Summon · `isekaiexpansion:magic_missile` | 1 | 1 | 1.08 | 1.5 | 4 | `8 + 1.25P` |
-| Spirit Arrow: Summon · `isekaiexpansion:spirit_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.3P` |
-| Thunder Lance: Summon · `isekaiexpansion:thunder_lance` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.2P` |
-| Aqua Cutter: Summon · `isekaiexpansion:aqua_cutter` | 1 | 1 | 1.26 | 1.5 | 5 | `5 + 1.35P` |
+| Flame Arrow: Summon · `isekaiexpansion:flame_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 1.2P` |
+| Ice Needle: Summon · `isekaiexpansion:ice_needle` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 1.1P` |
+| Wind Blade: Summon · `isekaiexpansion:wind_blade` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 0.9P` |
+| Magic Missile: Summon · `isekaiexpansion:magic_missile` | 1 | 1 | 1.08 | 1.5 | 4 | `10 + 1.25P` |
+| Spirit Arrow: Summon · `isekaiexpansion:spirit_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 1.3P` |
+| Thunder Lance: Summon · `isekaiexpansion:thunder_lance` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 1.2P` |
+| Aqua Cutter: Summon · `isekaiexpansion:aqua_cutter` | 1 | 1 | 1.26 | 1.5 | 5 | `6.25 + 1.35P` |
 
 ## Prepared ammunition
 
 | Spell and ID | Tier | Scroll grade | Cast / hold (s) | Cooldown (s) | Energy | Per hit / pulse |
 | --- | --- | --- | --- | --- | --- | --- |
-| Thunder Sigil · `isekaiexpansion:thunder_lance_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1 + 0.96P` |
-| Thunder Trinity · `isekaiexpansion:thunder_lance_attach` | 5 | 1 | 1.2 | 4 | 12 | `1 + 0.96P` |
-| Frost Sigil · `isekaiexpansion:ice_needle_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1 + 0.88P` |
-| Frost Trinity · `isekaiexpansion:ice_needle_attach` | 5 | 1 | 1.2 | 4 | 12 | `1 + 0.88P` |
-| Ember Sigil · `isekaiexpansion:flame_arrow_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1 + 0.96P` |
-| Ember Trinity · `isekaiexpansion:flame_arrow_attach` | 5 | 1 | 1.2 | 4 | 12 | `1 + 0.96P` |
+| Thunder Sigil · `isekaiexpansion:thunder_lance_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1.25 + 0.96P` |
+| Thunder Trinity · `isekaiexpansion:thunder_lance_attach` | 5 | 1 | 1.2 | 4 | 12 | `1.25 + 0.96P` |
+| Frost Sigil · `isekaiexpansion:ice_needle_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1.25 + 0.88P` |
+| Frost Trinity · `isekaiexpansion:ice_needle_attach` | 5 | 1 | 1.2 | 4 | 12 | `1.25 + 0.88P` |
+| Ember Sigil · `isekaiexpansion:flame_arrow_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1.25 + 0.96P` |
+| Ember Trinity · `isekaiexpansion:flame_arrow_attach` | 5 | 1 | 1.2 | 4 | 12 | `1.25 + 0.96P` |
 
 ## Volleys, rain and sweep
 
 | Spell and ID | Tier | Scroll grade | Cast / hold (s) | Cooldown (s) | Energy | Per hit / pulse |
 | --- | --- | --- | --- | --- | --- | --- |
-| Arcane Volley · `isekaiexpansion:arcane_volley` | 5 | 2 | 1.2 | 8 | 2 | `0.7 + 0.38P` |
-| Starlight Salvo · `isekaiexpansion:shooting_star_volley` | 5 | 2 | 1.2 | 8 | 2 | `0.7 + 0.38P` |
-| Meteor Rain · `isekaiexpansion:meteor_rain` | 7 | 2 | 1.5 | 14 | 30 | `1 + 0.7P` |
-| Crimson Starfall · `isekaiexpansion:fireball_rain` | 7 | 2 | 1.5 | 14 | 30 | `1 + 0.6P` |
-| Astral Requiem · `isekaiexpansion:astral_sweep` | 9 | 3 | 1.5 | 18 | 48 | `4 + 0.7P` |
+| Arcane Volley · `isekaiexpansion:arcane_volley` | 5 | 2 | 1.2 | 8 | 2 | `0.875 + 0.38P` |
+| Starlight Salvo · `isekaiexpansion:shooting_star_volley` | 5 | 2 | 1.2 | 8 | 2 | `0.875 + 0.38P` |
+| Meteor Rain · `isekaiexpansion:meteor_rain` | 7 | 2 | 1.5 | 14 | 30 | `1.25 + 0.7P` |
+| Crimson Starfall · `isekaiexpansion:fireball_rain` | 7 | 2 | 1.5 | 14 | 30 | `1.25 + 0.6P` |
+| Astral Requiem · `isekaiexpansion:astral_sweep` | 9 | 3 | 1.5 | 18 | 48 | `5 + 0.7P` |
 
 ## Held channels
 
 | Spell and ID | Tier | Scroll grade | Cast / hold (s) | Cooldown (s) | Energy | Per hit / pulse |
 | --- | --- | --- | --- | --- | --- | --- |
-| Astral Comet · `isekaiexpansion:astral_comet` | 11 | 3 | 12 | 12 | 4 | `1.5 + 0.65P` |
-| Ignis Aeterna · `isekaiexpansion:ignis_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| Glacies Aeterna · `isekaiexpansion:glacies_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| Fulgur Aeterna · `isekaiexpansion:fulgur_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| Maris Aeterna · `isekaiexpansion:maris_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| Ventus Aeterna · `isekaiexpansion:ventus_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
-| Terra Aeterna · `isekaiexpansion:terra_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
-| Arcanum Aeterna · `isekaiexpansion:arcanum_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
-| Umbra Aeterna · `isekaiexpansion:umbra_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| Anima Aeterna · `isekaiexpansion:anima_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
-| Lux Aeterna · `isekaiexpansion:lux_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
+| Astral Comet · `isekaiexpansion:astral_comet` | 11 | 3 | 12 | 12 | 4 | `1.875 + 0.65P` |
+| Ignis Aeterna · `isekaiexpansion:ignis_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| Glacies Aeterna · `isekaiexpansion:glacies_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| Fulgur Aeterna · `isekaiexpansion:fulgur_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| Maris Aeterna · `isekaiexpansion:maris_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| Ventus Aeterna · `isekaiexpansion:ventus_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
+| Terra Aeterna · `isekaiexpansion:terra_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
+| Arcanum Aeterna · `isekaiexpansion:arcanum_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
+| Umbra Aeterna · `isekaiexpansion:umbra_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| Anima Aeterna · `isekaiexpansion:anima_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
+| Lux Aeterna · `isekaiexpansion:lux_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
 | Vita Aeterna · `isekaiexpansion:vita_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.28P` |
-| Astral Art: Sylvaris Aeterna · `isekaiexpansion:sylvaris_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
+| Astral Art: Sylvaris Aeterna · `isekaiexpansion:sylvaris_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
 
 ## Other combat and utility spells
 
 | Spell and ID | Tier | Scroll grade | Cast / hold (s) | Cooldown (s) | Energy | Per hit / pulse |
 | --- | --- | --- | --- | --- | --- | --- |
-| Shadow Bind · `isekaiexpansion:shadow_bind` | 1 | 1 | 1 | 5 | 8 | `2 + 0.8P` |
-| Chain Lightning · `isekaiexpansion:chain_lightning` | 5 | 2 | 1.25 | 6 | 12 | `2 + 1.2P` |
-| Fireball · `isekaiexpansion:fireball` | 3 | 1 | 1.25 | 4 | 10 | `4 + 1.6P` |
-| Fireball: Summon · `isekaiexpansion:fireball` | 3 | 1 | 1.25 | 4 | 10 | `4 + 1.6P` |
-| Flame Eruption · `isekaiexpansion:flame_eruption` | 5 | 2 | 1.5 | 7 | 18 | `3 + 0.55P` |
-| Ice Burst · `isekaiexpansion:ice_burst` | 5 | 2 | 1.75 | 8 | 20 | `8 + P` |
-| Icicle Lance · `isekaiexpansion:icicle_lance` | 3 | 1 | 1.25 | 5 | 12 | `6 + 1.25P` |
-| Lightning Strike · `isekaiexpansion:lightning_strike` | 1 | 1 | 2.75 | 2 | 7 | `4 + P` |
-| Summon Lightning · `isekaiexpansion:summon_lightning` | 5 | 2 | 1.75 | 6 | 16 | `6 + 1.15P` |
-| Summon Soulfire · `isekaiexpansion:summon_soul_fire` | 3 | 1 | 1.5 | 6 | 16 | `2 + 0.75P` |
-| Summon Spectral Swords · `isekaiexpansion:summon_spectral_sword` | 5 | 2 | 2 | 8 | 20 | `2 + 0.6P` |
-| Gravity Well · `isekaiexpansion:gravity_well` | 5 | 2 | 2 | 14 | 28 | `1 + 0.35P` |
-| Spectral Judgment · `isekaiexpansion:spectral_judgement` | 7 | 2 | 2.5 | 18 | 40 | `2 + 0.45P` |
-| Fallen Down · `isekaiexpansion:fallen_down` | 11 | 3 | 8 | 45 | 72 | `65 + P` |
+| Shadow Bind · `isekaiexpansion:shadow_bind` | 1 | 1 | 1 | 5 | 8 | `2.5 + 0.8P` |
+| Chain Lightning · `isekaiexpansion:chain_lightning` | 5 | 2 | 1.25 | 6 | 12 | `2.5 + 1.2P` |
+| Fireball · `isekaiexpansion:fireball` | 3 | 1 | 1.25 | 4 | 10 | `5 + 1.6P` |
+| Fireball: Summon · `isekaiexpansion:fireball` | 3 | 1 | 1.25 | 4 | 10 | `5 + 1.6P` |
+| Flame Eruption · `isekaiexpansion:flame_eruption` | 5 | 2 | 1.5 | 7 | 18 | `3.75 + 0.55P` |
+| Ice Burst · `isekaiexpansion:ice_burst` | 5 | 2 | 1.75 | 8 | 20 | `10 + P` |
+| Icicle Lance · `isekaiexpansion:icicle_lance` | 3 | 1 | 1.25 | 5 | 12 | `7.5 + 1.25P` |
+| Lightning Strike · `isekaiexpansion:lightning_strike` | 1 | 1 | 2.75 | 2 | 7 | `5 + P` |
+| Summon Lightning · `isekaiexpansion:summon_lightning` | 5 | 2 | 1.75 | 6 | 16 | `7.5 + 1.15P` |
+| Summon Soulfire · `isekaiexpansion:summon_soul_fire` | 3 | 1 | 1.5 | 6 | 16 | `2.5 + 0.75P` |
+| Summon Spectral Swords · `isekaiexpansion:summon_spectral_sword` | 5 | 2 | 2 | 8 | 20 | `2.5 + 0.6P` |
+| Gravity Well · `isekaiexpansion:gravity_well` | 5 | 2 | 2 | 14 | 28 | `1.25 + 0.35P` |
+| Spectral Judgment · `isekaiexpansion:spectral_judgement` | 7 | 2 | 2.5 | 18 | 40 | `2.5 + 0.45P` |
+| Fallen Down · `isekaiexpansion:fallen_down` | 11 | 3 | 8 | 45 | 72 | `81.25 + P` |
 | Clarity · `isekaiexpansion:clarity` | 1 | 1 | 0.75 | 4 | 6 | `—` |
 | Healing · `isekaiexpansion:healing` | 1 | 1 | 1.25 | 4 | 8 | `—` |
 | Search Magic · `isekaiexpansion:search_magic` | 1 | 1 | 1 | 8 | 6 | `—` |
@@ -157,7 +159,7 @@ Prepared spells add 1 shot in their Sigil Style or 3 in their Trinity Style to t
 
 Astral Requiem pays 48 energy for a circle with a 20-tick (1-second) reveal and 97-tick (4.85-second) active window. The beam charges for 12 ticks (0.6 seconds), extends for 4 ticks (0.2 seconds), then accepts damage pulses every 5 ticks (0.25 seconds). It tracks during charge, commits its aim, and sweeps across 48 degrees at 0.6 degrees per tick for 80 ticks (4 seconds), keeping the same pitch before ending. Aiming at the ground keeps the pass at that ground distance. The beam pierces eligible entities and stops at terrain. Moving more than 64 blocks from the circle ends it.
 
-Held channels have a 12-second maximum and 48 paid deliveries, costing 2 energy per delivery, or 4 for Astral Comet, including charge deliveries. The table’s cast column is the maximum hold. Damage starts after charge and extension, so 48 deliveries do not mean 48 damaging hits. Astral Comet charges for 30 ticks (1.5 seconds); other channels charge for 20 ticks (1 second); extension is 4 ticks (0.2 seconds). All beams pierce entities up to terrain; each eligible target receives one hit per paid damage pulse. Astral Comet has a 1.4-block collision radius and Astral Requiem 2.1 blocks; ordinary channels use 0.7 blocks. Vita Aeterna’s formula is healing per pulse. Status-bearing beams use `0.5 + 0.3P`, ordinary direct-damage beams use `0.5 + 0.38P`, Astral Comet uses `1.5 + 0.65P`, and the healing beam uses `0.5 + 0.28P`.
+Held channels have a 12-second maximum and 48 paid deliveries, costing 2 energy per delivery, or 4 for Astral Comet, including charge deliveries. The table’s cast column is the maximum hold. Damage starts after charge and extension, so 48 deliveries do not mean 48 damaging hits. Astral Comet charges for 30 ticks (1.5 seconds); other channels charge for 20 ticks (1 second); extension is 4 ticks (0.2 seconds). All beams pierce entities up to terrain; each eligible target receives one hit per paid damage pulse. Astral Comet has a 1.4-block collision radius and Astral Requiem 2.1 blocks; ordinary channels use 0.7 blocks. Vita Aeterna’s formula is healing per pulse. Status-bearing beams use `0.625 + 0.3P`, ordinary direct-damage beams use `0.625 + 0.38P`, Astral Comet uses `1.875 + 0.65P`, and the healing beam uses `0.5 + 0.28P`.
 
 ## Repeated hits and support
 
@@ -167,9 +169,19 @@ Healing restores 20% of maximum health plus `0.35P`, capped at 45% of maximum he
 
 Elemental effects retain both their major and minor reactions, each capped at 3 contributing stacks. A major reaction reaches +30% power and a minor reaction +15%; see [status effects](/en/wiki/status-effects/) for schools and critical bonuses. These bonuses affect the power contribution, not the fixed base damage.
 
+## Party liturgies
+
+Seraph’s Benediction, Aria of Lifebloom and Purifying Litany can centre on a visible ally up to 40 blocks away. They reach allies within 24 blocks of that centre. Aegis of the Goddess and the three hymns cover the same radius around the caster. Magnitude changes the radius. Two Chorus spells can share one woven cast.
+
+| Blessing | Base effect |
+| --- | --- |
+| Hymn of Wellsprings · `isekaiexpansion:hymn_of_wellsprings` | Restores 3% of maximum astral energy every 2 seconds for 16 seconds. |
+| Hymn of Daybreak · `isekaiexpansion:hymn_of_daybreak` | Raises armor penetration and magic penetration by 18 each for 12 seconds. |
+| Pilgrim’s Grace · `isekaiexpansion:pilgrims_grace` | A single ally gains 64% movement speed for 12 seconds. Choose Procession in the Weaver for 24% movement speed for 8 seconds in a 24-block radius. |
+
 ## Learning and manuscripts
 
-The 79 pooled spells are learnable on the 1–13 tier scale. School affinity advances one rank per two tiers, with S+ required for tier 13.
+The 86 pooled spells are learnable on the 1–13 tier scale. School affinity advances one rank per two tiers, with S+ required for tier 13.
 
 | Spell tiers | Required affinity |
 | --- | --- |

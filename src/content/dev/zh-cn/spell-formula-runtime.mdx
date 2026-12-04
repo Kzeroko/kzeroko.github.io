@@ -3,7 +3,7 @@ title: "术式运行机制"
 description: "术式结构、形态与融合、阵列站位、评级、稳定防护、物品存储，以及编织后的施法如何经由 Spell Engine 运行。"
 category: systems
 order: 32
-updated: 2026-12-02
+updated: 2026-12-04
 tags: ["法术", "术式", "Spell Engine"]
 ---
 
@@ -50,6 +50,7 @@ tags: ["法术", "术式", "Spell Engine"]
 | `VOLLEY` | 是 | 0.4 | `NONE` | `IVolleySpell.volleyShot()` |
 | `RAIN` | 是 | 0.4 | `TARGET` | `IRainSpell.rain()` |
 | `SWEEP` | 否 | 0 | `BACK` | — |
+| `CHORUS` | 是 | 0.8 | `NONE` | `IChorusSpell.sing()` |
 | `CHANNEL` | 是 | 0.45 | `NONE` | `IChannelBeamSpell.beamProfile()` |
 | `RAY`、`PREPARED`、`AREA` | 否 | 0 | `NONE` | — |
 
@@ -68,7 +69,7 @@ tags: ["法术", "术式", "Spell Engine"]
 
 ### 评级与防护
 
-`FormulaRater.rate`仅用`FormulaCatalog.Entry`内的数值计算：阶位、施法、冷却、投递次数与原始星能来自世界法术注册表，并结合缓存的结构。融合法术借出首个兼容式样，采用宿主档位，并按形态的融合比例计入。`FormulaResources` 以各自式样的原始消耗和冷却为基准。设档位权重为 `w`，该项调整的阶数为 `t = 2 log₂ w`（`SpellTiers.steps`）。调高时星能与冷却的倍率均为 `1 + 0.20 × t`，且调高后的冷却每阶至少增加 0.6 秒。调低时倍率为 `max(floor, 1 + r × t)`：星能 `r = 0.08`，下限 0.6；冷却 `0.06`，下限 0.7。总星能取最高单项，再加上其余各项的 70%。冷却取最长一项，加上其余各项的 45%，并按联结比例每份加 1 秒。`FormulaGuard.validate`依次检查结构、内容与评级，并返回全部问题和评级。
+`FormulaRater.rate`仅用`FormulaCatalog.Entry`内的数值计算：阶位、施法、冷却、投递次数与原始星能来自世界法术注册表，并结合缓存的结构。融合法术借出首个兼容式样，采用宿主档位，并按形态的融合比例计入。`FormulaResources` 以各自式样的原始消耗和冷却为基准。设档位权重为 `w`，该项调整的阶数为 `t = 2 log₂ w`（`SpellTiers.steps`）。调高时星能与冷却的倍率均为 `1 + 0.20 × t`，且调高后的冷却每阶至少增加 0.6 秒。调低时倍率为 `max(floor, 1 + r × t)`：星能 `r = 0.08`，下限 0.6；冷却 `0.06`，下限 0.7。总星能取最高单项，加上次高项的 25%。冷却取最长一项，加上次长项的 10%。`FormulaGuard.validate`依次检查结构、内容与评级，并返回全部问题和评级。
 
 `SpellTiers`定义1–13阶，权重为`2^((tier - 1) / 2)`，反算为`1 + floor(2 × log₂(weight))`；`FormulaRules`委托它完成阶位计算。超过13阶的结果保留越界值，由守卫拒绝过载。每个后续法术独立允许0–60刻延迟，没有额外的总延迟上限。
 
@@ -86,10 +87,10 @@ tags: ["法术", "术式", "Spell Engine"]
 | `WEAVE_STRAIN` | 1.1 |
 | `HARMONY` | 0.9 |
 | `MAJOR_REACTION` / `MINOR_REACTION` / `RESONANCE_LIMIT` | 1.12 / 1.06 / 1.3 |
-| `ENERGY_PER_TIER` / `ENERGY_REFUND_PER_TIER` / `ENERGY_FLOOR` / `EXTRA_ENERGY_SHARE` | 0.20 / 0.08 / 0.60 / 0.70 |
+| `ENERGY_PER_TIER` / `ENERGY_REFUND_PER_TIER` / `ENERGY_FLOOR` / `EXTRA_ENERGY_SHARE` | 0.20 / 0.08 / 0.60 / 0.25 |
 | `CAST_TOGETHER` / `CAST_DELAYED` / `CAST_LIMIT` | 0.35 / 0.25 / 2.5 |
-| `COOLDOWN_PER_TIER` / `COOLDOWN_REFUND_PER_TIER` / `COOLDOWN_FLOOR` / `EXTRA_COOLDOWN_SHARE` | 0.20 / 0.06 / 0.70 / 0.45 |
-| `RECOVERY_SECONDS_PER_TIER` / `JOIN_RECOVERY_SECONDS` | 0.6 / 1 |
+| `COOLDOWN_PER_TIER` / `COOLDOWN_REFUND_PER_TIER` / `COOLDOWN_FLOOR` / `EXTRA_COOLDOWN_SHARE` | 0.20 / 0.06 / 0.70 / 0.10 |
+| `RECOVERY_SECONDS_PER_TIER` | 0.6 |
 
 | 问题代码 | 触发条件 |
 | --- | --- |

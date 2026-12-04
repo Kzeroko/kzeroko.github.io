@@ -3,7 +3,7 @@ title: "Spell formulas"
 description: "Tune, chain and infuse spells on their manuscripts, within each formula's tier, stability and your school affinities."
 category: combat
 order: 26
-updated: 2026-12-02
+updated: 2026-12-04
 tags: ["Spells", "Formula Weaver", "Manuscripts"]
 ---
 
@@ -121,13 +121,14 @@ When the lead releases, its followers cast in order, each after its own delay fr
 
 ## Infusing spells of one form
 
-Infusion fuses two spells of the same form into one. The fused spell runs its own sequence once, and the two take turns inside it: you get one volley, one rain, one circle or one beam carrying both, never two casts stacked on each other.
+Infusion fuses two spells of the same form into one. The fused spell runs its own sequence once, and the host determines how the two effects land.
 
 | Form | How the two take turns |
 | --- | --- |
 | Volley | Shots alternate between the two projectiles through the same formation, timing and damage falloff. |
 | Rain | One disk, wearing both circle designs, drops the two projectiles in turn. |
 | Summoning | Each circle charges and launches its own projectile, then the partner's; with several circles, every second circle runs the pair in reverse. |
+| Chorus | Both party blessings sound on the same release. |
 | Channel | The partner's beam runs as a narrower core inside the host's beam, and damaging pulses alternate between their payloads. |
 
 The infused spell takes the host's arguments. Its circle shows both designs at once, the host's outer ring around the partner's inner glyph, and its icon is the two spell icons cut along the diagonal: on the spell wheel, the cast bar, the binding desk and in the Weaver.
@@ -138,8 +139,9 @@ The infused spell takes the host's arguments. Its circle shows both designs at o
 | Volley | 0.4 |
 | Rain | 0.4 |
 | Channel | 0.45 |
+| Chorus | 0.8 |
 
-The share applies to the partner's weight at the host's notches, to its energy and strain, and to the cooldown it adds. A summoning counts the most because each circle really launches both projectiles; a volley or rain keeps its shot count, so its partner adds element, not volume.
+The share applies to the partner's weight at the host's notches, to its energy and strain, and to the cooldown it adds. A chorus applies both blessings. Each summoning circle launches both projectiles. A volley or rain keeps its shot count, so its partner adds element, not volume.
 
 ## Casting together in formation
 
@@ -192,9 +194,9 @@ Strain is the load one cast puts on the world: projectiles, circles, beams and a
 
 | Cost | How it is computed |
 | --- | --- |
-| Energy | Each tier your notches climb adds 20% to a Style’s energy. Easing a Style down refunds 8% per tier, to no less than 60%. You pay the most expensive component in full and every other component at 70% of its own price. An infusion counts at its form’s share. Your caster modifiers apply last. |
+| Energy | Each tier your notches climb adds 20% to a Style’s energy. Easing a Style down refunds 8% per tier, to no less than 60%. Pay the highest component cost plus 25% of the second highest. An infusion counts at its form’s share. Your caster modifiers apply last. |
 | Incantation | The lead's cast time × its Style cast multiplier × its Incantation notch, plus each follower's cast time × its Style cast multiplier × its notch × 0.35 when cast together or × 0.25 when delayed. Capped at ×2.5 of the lead's tuned cast. Haste and school talent then apply. |
-| Cooldown | Each tier your notches climb adds 20% to a Style’s cooldown, and never less than 0.6 seconds per tier. Easing refunds 6% per tier, to no less than 70%. Take the longest component, add 45% of the others and 1 second for each joined spell, counting infused partners at their form’s share. Cooldown reductions and haste then apply. |
+| Cooldown | Each tier your notches climb adds 20% to a Style’s cooldown, and never less than 0.6 seconds per tier. Easing refunds 6% per tier, to no less than 70%. Use the longest cooldown plus 10% of the second longest, counting infused partners at their form’s share. Cooldown reductions and haste then apply. |
 
 For example, Gravity Well at ×2.5 potency, ×2 magnitude and ×2.4 persistence rates tier 12. Before caster modifiers it costs 70 energy and recovers in 34.93 seconds. Held channels pay per delivery.
 

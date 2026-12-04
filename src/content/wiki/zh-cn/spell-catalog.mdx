@@ -3,12 +3,12 @@ title: "法术目录与战斗定位"
 description: "法术的默认消耗、伤害、施法投入与元素定位。"
 category: combat
 order: 24
-updated: 2026-11-30
+updated: 2026-12-04
 ---
 
-可学习池包含异界扩展的79个法术ID。下表介绍法术的默认战斗数值与部分具名式样。时间单位为秒，尚未计入施法速度与冷却修正；星能为玩家修正前的基础消耗。伤害表达式按单次命中或脉冲计，尚未计入防御、暴击与元素反应。`P` 表示对应学派的法强，并不等于目标最终损失的生命。
+可学习池包含异界扩展的86个法术ID。下表介绍法术的默认战斗数值与部分具名式样。时间单位为秒，尚未计入施法速度与冷却修正；星能为玩家修正前的基础消耗。伤害表达式按单次命中或脉冲计，尚未计入防御、暴击与元素反应。`P` 表示对应学派的法强，并不等于目标最终损失的生命。
 
-多数基础元素弹消耗5星能；魔法飞弹消耗4星能，流星带有小范围爆发，消耗6星能。炎矢与雷枪均为`2 + 1.2P`；水刃的首次命中伤害更高，冰针则以略低伤害换取冰属性控制。风刃单次伤害较低，但可以穿透 3 个目标。流星接触实体或地形时，在1.75格半径内结算一次星界伤害，不额外叠加直接命中；连射与弹雨共用此命中规则。火球术、火球术·召唤与绯焰星陨接触实体或地形时，也在1.75格半径内结算一次火焰伤害与引燃，不追加直接命中伤害。召唤通过同一法术的式样选择：7种可召唤基础弹体的施法时间乘以×1.8，魔法飞弹为1.08秒，其余为1.26秒，随后展开法阵；火球术两种式样的施法时间均为1.25秒。
+多数基础元素弹消耗5星能；魔法飞弹消耗4星能，流星带有小范围爆发，消耗6星能。炎矢与雷枪均为`2.5 + 1.2P`；水刃的首次命中伤害更高，冰针则以略低伤害换取冰属性控制。风刃单次伤害较低，但可以穿透 3 个目标。流星接触实体或地形时，在1.75格半径内结算一次星界伤害，不额外叠加直接命中；连射与弹雨共用此命中规则。火球术、火球术·召唤与绯焰星陨接触实体或地形时，也在1.75格半径内结算一次火焰伤害与引燃，不追加直接命中伤害。召唤通过同一法术的式样选择：7种可召唤基础弹体的施法时间乘以×1.8，魔法飞弹为1.08秒，其余为1.26秒，随后展开法阵；火球术两种式样的施法时间均为1.25秒。
 
 已绑定法术的魔法卷轴会在物品名称下方、法术说明与绑定提示之前显示法术阶位和卷轴品阶，与绑定台一致。光束可穿过草、花以及其他没有碰撞的方块；实体碰撞形状仍会阻挡光束。
 
@@ -20,13 +20,15 @@ updated: 2026-11-30
 
 卷轴和已经绑定法术的书也遵守职业要求。编织术式会检查起手法术、后续连结及每一个注入法术。即使起手用的是通用术，只要接上治疗术，施放者仍需具备神术资格。
 
+受到致命一击时，不死图腾优先生效。若你死亡时还有其他队员在线，只有复生术能让你在倒下的位置复活。同伴须在 20 格内瞄准你的遗体，视线无遮挡，并在你死亡后的 15 秒内完成施法。复活时，你的生命值为上限的 50%。未组队或只有你一人在线时，死亡后直接进入死亡界面。
+
 ## 地脉法术
 
 瞄准地面施法，最远 24 格。盖娅的庇护以施法者为中心。岩墙与魔像会从当地地层取材。若脚下的完整方块无法取材，便依生物群系选用岩石，提高威能或规模会改变备用石材。凿穿岩墙没有掉落物。地脉法术避开受保护的地标、结构空间及保护区。地表覆盖薄层时，法术从下方的完整方块取材。岩穹边缘沿坡向下延伸至地面。若地面由砌块铺成，流沙会覆盖在上方，消退后地表恢复原貌。
 
 | 法术与 ID | 阶位 | 施法（秒） | 冷却（秒） | 星能 | 效果 |
 | --- | --- | --- | --- | --- | --- |
-| 大地尖牙 · `isekaiexpansion:earthfang` | 3 | 1 | 5 | 12 | 岩牙刺穿并挑飞敌人，造成 `(5 + 0.8P) × 威能` 伤害，亦可命中空中的敌人。威能达到 2 倍时，牙阵间的地震波造成一半伤害。每个敌人只会受到一次伤害。 |
+| 大地尖牙 · `isekaiexpansion:earthfang` | 3 | 1 | 5 | 12 | 岩牙刺穿并挑飞敌人，造成 `(6.25 + 0.8P) × 威能` 伤害，亦可命中空中的敌人。威能达到 2 倍时，牙阵间的地震波造成一半伤害。每个敌人只会受到一次伤害。 |
 | 叹息之墙 · `isekaiexpansion:wall_of_sighs` | 4 | 1.25 | 9 | 14 | 横向升起可凿穿的岩墙 |
 | 盖娅的庇护 · `isekaiexpansion:gaia_refuge` | 6 | 1.75 | 16 | 22 | 在施法者周围升起中空岩穹 |
 | 流沙陷阱 · `isekaiexpansion:quicksand_snare` | 3 | 1.25 | 8 | 12 | 使一层地表化作流沙，陷入者移动缓慢 |
@@ -34,7 +36,7 @@ updated: 2026-11-30
 
 ## 元素风暴
 
-四种移动风暴共用阶级 5、2 秒施法、14 秒冷却、28 能量及 6 秒基础持续时间。核心每 0.5 秒命中一次，防御前伤害为 `1 + 0.3P`。伤害半径 1.8 格，牵引半径 3.6 格，目标搜索范围 24 格。
+四种移动风暴共用阶级 5、2 秒施法、14 秒冷却、28 能量及 6 秒基础持续时间。核心每 0.5 秒命中一次，防御前伤害为 `1.25 + 0.3P`。伤害半径 1.8 格，牵引半径 3.6 格，目标搜索范围 24 格。
 
 | 法术 | ID | 元素 |
 | --- | --- | --- |
@@ -49,15 +51,15 @@ updated: 2026-11-30
 
 | 法术与 ID | 阶级 | 书卷品级 | 施法 / 维持（秒） | 冷却（秒） | 星能 | 单次命中 / 脉冲 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 炎矢 · `isekaiexpansion:flame_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.2P` |
-| 冰针 · `isekaiexpansion:ice_needle` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.1P` |
-| 风刃 · `isekaiexpansion:wind_blade` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 0.9P` |
-| 魔法飞弹 · `isekaiexpansion:magic_missile` | 1 | 1 | 0.6 | 1.5 | 4 | `8 + 1.25P` |
-| 流星 · `isekaiexpansion:shooting_star` | 1 | 1 | 0.7 | 1.5 | 6 | `2 + 1.4P` |
-| 灵矢 · `isekaiexpansion:spirit_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.3P` |
-| 雷枪 · `isekaiexpansion:thunder_lance` | 1 | 1 | 0.7 | 1.5 | 5 | `2 + 1.2P` |
-| 水刃 · `isekaiexpansion:aqua_cutter` | 1 | 1 | 0.7 | 1.5 | 5 | `5 + 1.35P` |
-| 圣光射线 · `isekaiexpansion:holy_ray` | 1 | 1 | 0.85 | 2 | 5 | `2 + 1.2P` |
+| 炎矢 · `isekaiexpansion:flame_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 1.2P` |
+| 冰针 · `isekaiexpansion:ice_needle` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 1.1P` |
+| 风刃 · `isekaiexpansion:wind_blade` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 0.9P` |
+| 魔法飞弹 · `isekaiexpansion:magic_missile` | 1 | 1 | 0.6 | 1.5 | 4 | `10 + 1.25P` |
+| 流星 · `isekaiexpansion:shooting_star` | 1 | 1 | 0.7 | 1.5 | 6 | `2.5 + 1.4P` |
+| 灵矢 · `isekaiexpansion:spirit_arrow` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 1.3P` |
+| 雷枪 · `isekaiexpansion:thunder_lance` | 1 | 1 | 0.7 | 1.5 | 5 | `2.5 + 1.2P` |
+| 水刃 · `isekaiexpansion:aqua_cutter` | 1 | 1 | 0.7 | 1.5 | 5 | `6.25 + 1.35P` |
+| 圣光射线 · `isekaiexpansion:holy_ray` | 1 | 1 | 0.85 | 2 | 5 | `2.5 + 1.2P` |
 
 ## 魔法吟唱者起始装备
 
@@ -75,71 +77,71 @@ updated: 2026-11-30
 
 | 法术与 ID | 阶级 | 书卷品级 | 施法 / 维持（秒） | 冷却（秒） | 星能 | 单次命中 / 脉冲 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 炎矢·召唤 · `isekaiexpansion:flame_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.2P` |
-| 冰针·召唤 · `isekaiexpansion:ice_needle` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.1P` |
-| 风刃·召唤 · `isekaiexpansion:wind_blade` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 0.9P` |
-| 魔法飞弹·召唤 · `isekaiexpansion:magic_missile` | 1 | 1 | 1.08 | 1.5 | 4 | `8 + 1.25P` |
-| 灵矢·召唤 · `isekaiexpansion:spirit_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.3P` |
-| 雷枪·召唤 · `isekaiexpansion:thunder_lance` | 1 | 1 | 1.26 | 1.5 | 5 | `2 + 1.2P` |
-| 水刃·召唤 · `isekaiexpansion:aqua_cutter` | 1 | 1 | 1.26 | 1.5 | 5 | `5 + 1.35P` |
+| 炎矢·召唤 · `isekaiexpansion:flame_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 1.2P` |
+| 冰针·召唤 · `isekaiexpansion:ice_needle` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 1.1P` |
+| 风刃·召唤 · `isekaiexpansion:wind_blade` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 0.9P` |
+| 魔法飞弹·召唤 · `isekaiexpansion:magic_missile` | 1 | 1 | 1.08 | 1.5 | 4 | `10 + 1.25P` |
+| 灵矢·召唤 · `isekaiexpansion:spirit_arrow` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 1.3P` |
+| 雷枪·召唤 · `isekaiexpansion:thunder_lance` | 1 | 1 | 1.26 | 1.5 | 5 | `2.5 + 1.2P` |
+| 水刃·召唤 · `isekaiexpansion:aqua_cutter` | 1 | 1 | 1.26 | 1.5 | 5 | `6.25 + 1.35P` |
 
 ## 元素备弹
 
 | 法术与 ID | 阶级 | 书卷品级 | 施法 / 维持（秒） | 冷却（秒） | 星能 | 单次命中 / 脉冲 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 雷枪刻印 · `isekaiexpansion:thunder_lance_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1 + 0.96P` |
-| 三重雷枪 · `isekaiexpansion:thunder_lance_attach` | 5 | 1 | 1.2 | 4 | 12 | `1 + 0.96P` |
-| 霜针刻印 · `isekaiexpansion:ice_needle_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1 + 0.88P` |
-| 三重霜针 · `isekaiexpansion:ice_needle_attach` | 5 | 1 | 1.2 | 4 | 12 | `1 + 0.88P` |
-| 炎矢刻印 · `isekaiexpansion:flame_arrow_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1 + 0.96P` |
-| 三重炎矢 · `isekaiexpansion:flame_arrow_attach` | 5 | 1 | 1.2 | 4 | 12 | `1 + 0.96P` |
+| 雷枪刻印 · `isekaiexpansion:thunder_lance_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1.25 + 0.96P` |
+| 三重雷枪 · `isekaiexpansion:thunder_lance_attach` | 5 | 1 | 1.2 | 4 | 12 | `1.25 + 0.96P` |
+| 霜针刻印 · `isekaiexpansion:ice_needle_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1.25 + 0.88P` |
+| 三重霜针 · `isekaiexpansion:ice_needle_attach` | 5 | 1 | 1.2 | 4 | 12 | `1.25 + 0.88P` |
+| 炎矢刻印 · `isekaiexpansion:flame_arrow_attach` | 3 | 1 | 0.5 | 0.6 | 4 | `1.25 + 0.96P` |
+| 三重炎矢 · `isekaiexpansion:flame_arrow_attach` | 5 | 1 | 1.2 | 4 | 12 | `1.25 + 0.96P` |
 
 ## 连射、降雨与横扫
 
 | 法术与 ID | 阶级 | 书卷品级 | 施法 / 维持（秒） | 冷却（秒） | 星能 | 单次命中 / 脉冲 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 奥术连射 · `isekaiexpansion:arcane_volley` | 5 | 2 | 1.2 | 8 | 2 | `0.7 + 0.38P` |
-| 星辉连奏 · `isekaiexpansion:shooting_star_volley` | 5 | 2 | 1.2 | 8 | 2 | `0.7 + 0.38P` |
-| 陨星雨 · `isekaiexpansion:meteor_rain` | 7 | 2 | 1.5 | 14 | 30 | `1 + 0.7P` |
-| 绯焰星陨 · `isekaiexpansion:fireball_rain` | 7 | 2 | 1.5 | 14 | 30 | `1 + 0.6P` |
-| 星界终曲 · `isekaiexpansion:astral_sweep` | 9 | 3 | 1.5 | 18 | 48 | `4 + 0.7P` |
+| 奥术连射 · `isekaiexpansion:arcane_volley` | 5 | 2 | 1.2 | 8 | 2 | `0.875 + 0.38P` |
+| 星辉连奏 · `isekaiexpansion:shooting_star_volley` | 5 | 2 | 1.2 | 8 | 2 | `0.875 + 0.38P` |
+| 陨星雨 · `isekaiexpansion:meteor_rain` | 7 | 2 | 1.5 | 14 | 30 | `1.25 + 0.7P` |
+| 绯焰星陨 · `isekaiexpansion:fireball_rain` | 7 | 2 | 1.5 | 14 | 30 | `1.25 + 0.6P` |
+| 星界终曲 · `isekaiexpansion:astral_sweep` | 9 | 3 | 1.5 | 18 | 48 | `5 + 0.7P` |
 
 ## 持续引导
 
 | 法术与 ID | 阶级 | 书卷品级 | 施法 / 维持（秒） | 冷却（秒） | 星能 | 单次命中 / 脉冲 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 星界彗流 · `isekaiexpansion:astral_comet` | 11 | 3 | 12 | 12 | 4 | `1.5 + 0.65P` |
-| 永恒炎流 · `isekaiexpansion:ignis_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| 永恒霜流 · `isekaiexpansion:glacies_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| 永恒雷流 · `isekaiexpansion:fulgur_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| 永恒潮流 · `isekaiexpansion:maris_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| 永恒风流 · `isekaiexpansion:ventus_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
-| 永恒地脉 · `isekaiexpansion:terra_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
-| 永恒秘流 · `isekaiexpansion:arcanum_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
-| 永恒暗流 · `isekaiexpansion:umbra_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
-| 永恒魂流 · `isekaiexpansion:anima_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
-| 永恒圣流 · `isekaiexpansion:lux_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.3P` |
+| 星界彗流 · `isekaiexpansion:astral_comet` | 11 | 3 | 12 | 12 | 4 | `1.875 + 0.65P` |
+| 永恒炎流 · `isekaiexpansion:ignis_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| 永恒霜流 · `isekaiexpansion:glacies_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| 永恒雷流 · `isekaiexpansion:fulgur_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| 永恒潮流 · `isekaiexpansion:maris_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| 永恒风流 · `isekaiexpansion:ventus_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
+| 永恒地脉 · `isekaiexpansion:terra_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
+| 永恒秘流 · `isekaiexpansion:arcanum_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
+| 永恒暗流 · `isekaiexpansion:umbra_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
+| 永恒魂流 · `isekaiexpansion:anima_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
+| 永恒圣流 · `isekaiexpansion:lux_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.3P` |
 | 永恒生息 · `isekaiexpansion:vita_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.28P` |
-| 星界术式·翠星永辉 · `isekaiexpansion:sylvaris_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.5 + 0.38P` |
+| 星界术式·翠星永辉 · `isekaiexpansion:sylvaris_aeterna` | 9 | 3 | 12 | 12 | 2 | `0.625 + 0.38P` |
 
 ## 其他战斗与辅助法术
 
 | 法术与 ID | 阶级 | 书卷品级 | 施法 / 维持（秒） | 冷却（秒） | 星能 | 单次命中 / 脉冲 |
 | --- | --- | --- | --- | --- | --- | --- |
-| 影缚 · `isekaiexpansion:shadow_bind` | 1 | 1 | 1 | 5 | 8 | `2 + 0.8P` |
-| 连锁闪电 · `isekaiexpansion:chain_lightning` | 5 | 2 | 1.25 | 6 | 12 | `2 + 1.2P` |
-| 火球术 · `isekaiexpansion:fireball` | 3 | 1 | 1.25 | 4 | 10 | `4 + 1.6P` |
-| 火球术·召唤 · `isekaiexpansion:fireball` | 3 | 1 | 1.25 | 4 | 10 | `4 + 1.6P` |
-| 烈焰喷发 · `isekaiexpansion:flame_eruption` | 5 | 2 | 1.5 | 7 | 18 | `3 + 0.55P` |
-| 冰爆 · `isekaiexpansion:ice_burst` | 5 | 2 | 1.75 | 8 | 20 | `8 + P` |
-| 冰锥 · `isekaiexpansion:icicle_lance` | 3 | 1 | 1.25 | 5 | 12 | `6 + 1.25P` |
-| 雷击 · `isekaiexpansion:lightning_strike` | 1 | 1 | 2.75 | 2 | 7 | `4 + P` |
-| 圣雷召唤 · `isekaiexpansion:summon_lightning` | 5 | 2 | 1.75 | 6 | 16 | `6 + 1.15P` |
-| 魂火召唤 · `isekaiexpansion:summon_soul_fire` | 3 | 1 | 1.5 | 6 | 16 | `2 + 0.75P` |
-| 幽魂剑召唤 · `isekaiexpansion:summon_spectral_sword` | 5 | 2 | 2 | 8 | 20 | `2 + 0.6P` |
-| 重力井 · `isekaiexpansion:gravity_well` | 5 | 2 | 2 | 14 | 28 | `1 + 0.35P` |
-| 幽魂裁决 · `isekaiexpansion:spectral_judgement` | 7 | 2 | 2.5 | 18 | 40 | `2 + 0.45P` |
-| 天坠 · `isekaiexpansion:fallen_down` | 11 | 3 | 8 | 45 | 72 | `65 + P` |
+| 影缚 · `isekaiexpansion:shadow_bind` | 1 | 1 | 1 | 5 | 8 | `2.5 + 0.8P` |
+| 连锁闪电 · `isekaiexpansion:chain_lightning` | 5 | 2 | 1.25 | 6 | 12 | `2.5 + 1.2P` |
+| 火球术 · `isekaiexpansion:fireball` | 3 | 1 | 1.25 | 4 | 10 | `5 + 1.6P` |
+| 火球术·召唤 · `isekaiexpansion:fireball` | 3 | 1 | 1.25 | 4 | 10 | `5 + 1.6P` |
+| 烈焰喷发 · `isekaiexpansion:flame_eruption` | 5 | 2 | 1.5 | 7 | 18 | `3.75 + 0.55P` |
+| 冰爆 · `isekaiexpansion:ice_burst` | 5 | 2 | 1.75 | 8 | 20 | `10 + P` |
+| 冰锥 · `isekaiexpansion:icicle_lance` | 3 | 1 | 1.25 | 5 | 12 | `7.5 + 1.25P` |
+| 雷击 · `isekaiexpansion:lightning_strike` | 1 | 1 | 2.75 | 2 | 7 | `5 + P` |
+| 圣雷召唤 · `isekaiexpansion:summon_lightning` | 5 | 2 | 1.75 | 6 | 16 | `7.5 + 1.15P` |
+| 魂火召唤 · `isekaiexpansion:summon_soul_fire` | 3 | 1 | 1.5 | 6 | 16 | `2.5 + 0.75P` |
+| 幽魂剑召唤 · `isekaiexpansion:summon_spectral_sword` | 5 | 2 | 2 | 8 | 20 | `2.5 + 0.6P` |
+| 重力井 · `isekaiexpansion:gravity_well` | 5 | 2 | 2 | 14 | 28 | `1.25 + 0.35P` |
+| 幽魂裁决 · `isekaiexpansion:spectral_judgement` | 7 | 2 | 2.5 | 18 | 40 | `2.5 + 0.45P` |
+| 天坠 · `isekaiexpansion:fallen_down` | 11 | 3 | 8 | 45 | 72 | `81.25 + P` |
 | 净化 · `isekaiexpansion:clarity` | 1 | 1 | 0.75 | 4 | 6 | `—` |
 | 治疗术 · `isekaiexpansion:healing` | 1 | 1 | 1.25 | 4 | 8 | `—` |
 | 探知魔法 · `isekaiexpansion:search_magic` | 1 | 1 | 1 | 8 | 6 | `—` |
@@ -157,7 +159,7 @@ updated: 2026-11-30
 
 星界终曲消耗48星能，法阵展开20刻（1秒），活动97刻（4.85秒）。光束蓄力12刻（0.6秒）、延伸4刻（0.2秒），随后每5刻（0.25秒）接收伤害脉冲。蓄力时追踪目标，随后锁定瞄准点，以每刻0.6度横扫48度，持续80刻（4秒），保持同一俯仰角直至结束。向地面瞄准时，横扫保持该落点距离。光束穿透有效实体，在地形处停止，施法者离开法阵超过64格时结束。
 
-持续引导最长为 12 秒，共有 48 次付费投送，普通光束每次消耗2星能，星界彗流每次消耗4星能，包括蓄力期间的投送。表中施法列表示最长维持时间。伤害要到蓄力和延伸结束后才开始，因此 48 次投送不代表 48 次伤害。星界彗流蓄力 30 ticks（1.5 秒）；其他持续光束蓄力 20 ticks（1 秒）；延伸均为 4 ticks（0.2 秒）。所有光束穿透实体，直到地形处停止；每次付费伤害脉冲对每个有效目标结算一次。星界彗流碰撞半径为1.4格，星界终曲为2.1格；普通光束为0.7格。永恒生息的表达式表示每次脉冲的治疗量。附带状态的光束为 `0.5 + 0.3P`，普通直接伤害光束为 `0.5 + 0.38P`，星界彗流为 `1.5 + 0.65P`，治疗光束为 `0.5 + 0.28P`。
+持续引导最长为 12 秒，共有 48 次付费投送，普通光束每次消耗2星能，星界彗流每次消耗4星能，包括蓄力期间的投送。表中施法列表示最长维持时间。伤害要到蓄力和延伸结束后才开始，因此 48 次投送不代表 48 次伤害。星界彗流蓄力 30 ticks（1.5 秒）；其他持续光束蓄力 20 ticks（1 秒）；延伸均为 4 ticks（0.2 秒）。所有光束穿透实体，直到地形处停止；每次付费伤害脉冲对每个有效目标结算一次。星界彗流碰撞半径为1.4格，星界终曲为2.1格；普通光束为0.7格。永恒生息的表达式表示每次脉冲的治疗量。附带状态的光束为 `0.625 + 0.3P`，普通直接伤害光束为 `0.625 + 0.38P`，星界彗流为 `1.875 + 0.65P`，治疗光束为 `0.5 + 0.28P`。
 
 ## 重复命中与辅助
 
@@ -167,9 +169,19 @@ updated: 2026-11-30
 
 元素效果同时保留主要和次要反应，每个效果最多按 3 层贡献易伤。主要反应最高为 +30% 法强，次要反应最高为 +15%；学派与暴击增益见[状态效果](/zh-cn/wiki/status-effects/)。这些增益影响法强贡献，不放大固定基础伤害。
 
+## 团队祷歌
+
+炽天使的祝祷、生华咏叹和净化祷文可指定40格内视野中的一名友军，并影响其周围24格内的友军。女神之庇护和三首圣歌以施法者为中心，半径同为24格。规模档位可调整半径。在术式编织台上，可将两种合唱法术融入同一次施法。
+
+| 祝福 | 基础效果 |
+| --- | --- |
+| 灵泉圣歌 · `isekaiexpansion:hymn_of_wellsprings` | 每2秒恢复星能上限的3%，持续16秒。 |
+| 破晓圣歌 · `isekaiexpansion:hymn_of_daybreak` | 护甲穿透和魔法穿透各提高 18 点，持续 12 秒。 |
+| 朝圣者之恩 · `isekaiexpansion:pilgrims_grace` | 单名友军的移动速度提高64%，持续12秒。在编织台选择同行，可使24格内的友军移速提高24%，持续8秒。 |
+
 ## 学习与书卷
 
-全部79个法术均可学习，阶位范围为1–13。每两阶提高一级学派亲和要求，第13阶需要S+。
+全部86个法术均可学习，阶位范围为1–13。每两阶提高一级学派亲和要求，第13阶需要S+。
 
 | 法术阶位 | 所需亲和 |
 | --- | --- |

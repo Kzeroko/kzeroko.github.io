@@ -3,7 +3,7 @@ title: "Spell formula runtime"
 description: "Formula schemas, forms and fusion, formation staging, rating, the stability guard, item storage and how a woven cast runs through Spell Engine."
 category: systems
 order: 32
-updated: 2026-12-02
+updated: 2026-12-04
 tags: ["Spells", "Formulas", "Spell Engine"]
 ---
 
@@ -50,6 +50,7 @@ This is save data written by the Weaver, the binding desk and `SpellFormulaAPI.m
 | `VOLLEY` | yes | 0.4 | `NONE` | `IVolleySpell.volleyShot()` |
 | `RAIN` | yes | 0.4 | `TARGET` | `IRainSpell.rain()` |
 | `SWEEP` | no | 0 | `BACK` | — |
+| `CHORUS` | yes | 0.8 | `NONE` | `IChorusSpell.sing()` |
 | `CHANNEL` | yes | 0.45 | `NONE` | `IChannelBeamSpell.beamProfile()` |
 | `RAY`, `PREPARED`, `AREA` | no | 0 | `NONE` | — |
 
@@ -68,7 +69,7 @@ A fused cast resolves its contents with `SpellFusion.contents(this, tuning, Inte
 
 ### Rating and the guard
 
-`FormulaRater.rate` is pure arithmetic over `FormulaCatalog.Entry` records: tier, cast, cooldown, deliveries and authored energy from the world's spell registry, plus the cached schema. An infusion lends its first compatible shape at the host’s notches and the form’s fusion share. `FormulaResources` prices each component against its authored Style. For notch weight `w`, a component climbs `t = 2 log₂ w` tiers (`SpellTiers.steps`). Above neutral the price multiplier is `1 + 0.20 × t` for energy and cooldown, and an overcharged cooldown also grows by at least 0.6 seconds per tier. Below neutral it is `max(floor, 1 + r × t)`: energy uses `r = 0.08` with a 0.6 floor, cooldown `0.06` with a 0.7 floor. Energy is the highest priced component plus 70% of the others. Cooldown is the longest priced component plus 45% of the others, plus one second per joined share. `FormulaGuard.validate` checks structure first, then content, then the rated weave, and returns every issue it finds with the rating.
+`FormulaRater.rate` is pure arithmetic over `FormulaCatalog.Entry` records: tier, cast, cooldown, deliveries and authored energy from the world's spell registry, plus the cached schema. An infusion lends its first compatible shape at the host’s notches and the form’s fusion share. `FormulaResources` prices each component against its authored Style. For notch weight `w`, a component climbs `t = 2 log₂ w` tiers (`SpellTiers.steps`). Above neutral the price multiplier is `1 + 0.20 × t` for energy and cooldown, and an overcharged cooldown also grows by at least 0.6 seconds per tier. Below neutral it is `max(floor, 1 + r × t)`: energy uses `r = 0.08` with a 0.6 floor, cooldown `0.06` with a 0.7 floor. Energy is the highest priced component plus 25% of the second highest. Recovery is the longest component cooldown plus 10% of the second longest. `FormulaGuard.validate` checks structure first, then content, then the rated weave, and returns every issue it finds with the rating.
 
 `SpellTiers` defines tiers 1–13, weight `2^((tier - 1) / 2)` and the inverse `1 + floor(2 × log₂(weight))`. `FormulaRules` delegates tier arithmetic to it. Values above tier 13 remain above the limit so the guard can reject overload. Each follower independently allows 0–60 ticks; there is no separate total-delay cap.
 
@@ -86,10 +87,10 @@ A fused cast resolves its contents with `SpellFusion.contents(this, tuning, Inte
 | `WEAVE_STRAIN` | 1.1 |
 | `HARMONY` | 0.9 |
 | `MAJOR_REACTION` / `MINOR_REACTION` / `RESONANCE_LIMIT` | 1.12 / 1.06 / 1.3 |
-| `ENERGY_PER_TIER` / `ENERGY_REFUND_PER_TIER` / `ENERGY_FLOOR` / `EXTRA_ENERGY_SHARE` | 0.20 / 0.08 / 0.60 / 0.70 |
+| `ENERGY_PER_TIER` / `ENERGY_REFUND_PER_TIER` / `ENERGY_FLOOR` / `EXTRA_ENERGY_SHARE` | 0.20 / 0.08 / 0.60 / 0.25 |
 | `CAST_TOGETHER` / `CAST_DELAYED` / `CAST_LIMIT` | 0.35 / 0.25 / 2.5 |
-| `COOLDOWN_PER_TIER` / `COOLDOWN_REFUND_PER_TIER` / `COOLDOWN_FLOOR` / `EXTRA_COOLDOWN_SHARE` | 0.20 / 0.06 / 0.70 / 0.45 |
-| `RECOVERY_SECONDS_PER_TIER` / `JOIN_RECOVERY_SECONDS` | 0.6 / 1 |
+| `COOLDOWN_PER_TIER` / `COOLDOWN_REFUND_PER_TIER` / `COOLDOWN_FLOOR` / `EXTRA_COOLDOWN_SHARE` | 0.20 / 0.06 / 0.70 / 0.10 |
+| `RECOVERY_SECONDS_PER_TIER` | 0.6 |
 
 | Issue code | Raised when |
 | --- | --- |

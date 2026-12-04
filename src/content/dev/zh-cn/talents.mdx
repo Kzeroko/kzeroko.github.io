@@ -81,7 +81,7 @@ stepCost = max(10, round(round(base * toll) / 10) * 10)
 
 从储备等级 n 升到下一级需要 `60 + 15 × n` 修习点。`AstralReservoir.bonus` 为能量上限增加 `base × (innate multiplier − 1) + per-level reserve × level`，两项都取决于抽取所得的等级：从 E 到 S 的倍率为 0.6、0.8、1、1.3、1.6、2，每级储量为2、2.25、2.5、3、3.5、4。`practiceMultiplier` 返回 `1 + 0.05 × i`，`regenerationMultiplier` 返回 `1 + 0.04 × i`，i 为限制在0–5的先天品阶索引。E–S 的修习倍率为 ×1.00–1.25，恢复倍率为 ×1.00–1.20。
 
-持有 e 点、容量为 m 时支付 c 点，获得 `round((2 + 60 × L × (1 + 2L) × (1 + 3D³)) × T)` 修习点，其中 `L = min(1, c / m)`，`D = 1 − min(1, max(0, e − c) / m)`，T 为先天修习倍率；消耗或容量非正时不获得修习。`TalentProficiencyService.awardReservoir` 在服务端读取保存的先天品阶，传入 `AstralReservoir.practice`。先乘倍率，最后才进行一次舍入。消耗比例相同时，先天品阶越高，修习奖励越多；同样的固定消耗在更大的储量中占比则更小。
+持有 e 点、容量为 m 时支付 c 点，获得 `round((4 + 90 × L × (1 + 2L) × (1 + 3D³)) × T)` 修习点，其中 `L = min(1, c / m)`，`D = 1 − min(1, max(0, e − c) / m)`，T 为先天修习倍率；消耗或容量非正时不获得修习。`TalentProficiencyService.awardReservoir` 在服务端读取保存的先天品阶，传入 `AstralReservoir.practice`。先乘倍率，最后才进行一次舍入。消耗比例相同时，先天品阶越高，修习奖励越多；同样的固定消耗在更大的储量中占比则更小。
 
 `AstralReservoir.effectiveRank`将容量等级加到先天起点，按`0, 10, 25, 45, 70, 100, 150`分别判定E至S+。潜力不会限制这条曲线。`nextRankLevel`返回下一品阶所需的容量等级，达到S+后返回0。容量增长、修习和恢复仍读取先天品阶，跨阶时不会重复增加倍率收益。`TalentSnapshot`与天赋揭示将储备S+显示为红色；法术学派S+保留现有表现。快照中的先天修习与恢复加成行也读取同一组辅助方法。
 

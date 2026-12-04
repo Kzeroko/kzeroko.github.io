@@ -13,7 +13,7 @@ Archery techniques extend bow and crossbow shots through the same left-hand whee
 | Technique | Kind | Energy | Base cooldown | Effect |
 | --- | --- | --- | --- | --- |
 | Normal Arrow | Mode | 0 | 0 ticks (0 seconds) | Ordinary shooting; racial arrow passives remain active. |
-| Starfall Volley | Trigger | 18 | 240 ticks (12 seconds) | Eight arrows, each ×0.4/0.5/0.6 weapon damage; 18-tick wind-up, then every 2 ticks. |
+| Starfall Volley | Trigger | 18 | 240 ticks (12 seconds) | 32 arrows, each ×0.4/0.5/0.6 weapon damage; 18-tick wind-up, then every 3 ticks. |
 | Falcon Salvo | Trigger | 12 | 120 ticks (6 seconds) | Four arrows, each ×0.6/0.72/0.84 weapon damage; 8-tick wind-up, then every 6 ticks. |
 | Trident Volley | Mode | 8 | 50 ticks (2.5 seconds) | Three arrows in a fan; each ×0.65/0.75/0.85 weapon damage. |
 | Veilpiercer | Mode | 7 | 60 ticks (3 seconds) | 115%/130%/145% weapon damage at ×1.5 launch speed. Pierces at least 3/4/5 extra targets. Each enemy wounded takes Armor Break I/II/III for 4/5/6 seconds. |
@@ -29,21 +29,21 @@ Hold the spell-selection key to open the spell wheel on the left edge. Point at 
 
 Holding a selected archery or spell entry for 350 ms opens a caption with its name, current energy cost, cooldown and description. It stays at the bottom of the caption stack; other messages appear above it. Long descriptions wrap within the screen.
 
-Select a trigger and press use or the primary spell key. Holding use cannot repeat it. The trigger consumes 1 ordinary arrow and 1 weapon durability at acceptance; Creative mode and an Infinity bow waive the arrow requirement. An equipped Supplementaries quiver supplies ordinary arrows first, followed by your inventory. You can keep a special arrow selected for native shots. Falcon Salvo follows current aim between shots. Starfall Volley sends a harmless signal arrow 60° upward on tick 12, as its fixed circle opens above its chosen point: radius 1.35 blocks (2.7-block diameter), with half the arrows concentrated near the centre. Every arrow launches vertically downward. The circle searches from 8 to 2 blocks overhead in 0.5-block steps, checking clearance and cover before payment; no valid space means no cost. It fades over 8 ticks (0.4 seconds) after completion or cancellation. Its aperture, cadence and fixed aim are independent of spell-rain patterns. At the start of the cast, an Elf’s strongest element sets the colour of the circle and arrows, with Wind winning ties. Other archers see a silver-white circle, a narrow glint along each arrow and a brief flash on impact.
+Select a trigger and press use or the primary spell key. Holding use cannot repeat it. The trigger consumes 1 ordinary arrow and 1 weapon durability at acceptance; Creative mode and an Infinity bow waive the arrow requirement. An equipped Supplementaries quiver supplies ordinary arrows first, followed by your inventory. You can keep a special arrow selected for native shots. Falcon Salvo follows current aim between shots. Starfall Volley sends a harmless signal arrow 60° upward on tick 12, as its fixed circle opens above its chosen point: radius 5.5 blocks. Coverage shots alternate with arrows aimed at enemies inside the circle. Each arrow finds space beneath the ceiling up to 8 blocks overhead. A pillar blocks only the lanes it occupies. It fades over 8 ticks (0.4 seconds) after completion or cancellation. Its aperture, cadence and fixed aim are independent of spell-rain patterns. At the start of the cast, an Elf’s strongest element sets the colour of the circle and arrows, with Wind winning ties. Other archers see a silver-white circle, a narrow glint along each arrow and a brief flash on impact.
 
 Falcon Salvo reserves attacks and item use for 27 ticks; Starfall Volley reserves them for 16 ticks, covering its signal release while the rain continues independently. Movement remains available. Changing the held weapon, losing the grant, changing race/class/profession, becoming unable to act or dying cancels the remaining arrows. Spent energy, ammunition and cooldown are not refunded.
 
 ## Heavenbow Art · Sevenfold Starfall
 
-Ready this learned active on the right skill wheel. With a bow or crossbow in hand, sight an enemy or a patch of ground within 48 blocks. A signal arrow opens an Astral seal above the point. Seven arrows sweep a crescent across it. At ranks II and III, another seven arrows fall in each new ring before five shots fold inward and the falling stars strike the centre. All shots fall straight down. The seal needs clear space overhead; its maximum height is 11/13/15 blocks.
+Ready this learned active on the right skill wheel. With a bow or crossbow in hand, sight an enemy or a patch of ground within 48 blocks. A signal arrow opens an Astral seal above the point. Each rank adds fourteen sweeping arrows. Ten arrows then fold inward before the falling stars pursue the marked enemy. Every shot finds its own overhead lane up to 11/13/15 blocks above the target.
 
 | Rank | Gale level | Astral Energy | Base cooldown | Seal radius | Arrows (finishers) | Last release |
 | --- | --- | --- | --- | --- | --- | --- |
-| I | 30 | 28 | 900 ticks (45 seconds) | 3.25 blocks | 13 (1) | 2.2 s |
-| II | 50 | 32 | 840 ticks (42 seconds) | 4.375 blocks | 21 (2) | 3 s |
-| III | 70 | 36 | 780 ticks (39 seconds) | 5.5 blocks | 29 (3) | 3.8 s |
+| I | 30 | 28 | 900 ticks (45 seconds) | 6 blocks | 25 (1) | 4.6 s |
+| II | 50 | 32 | 840 ticks (42 seconds) | 7.125 blocks | 40 (2) | 6.85 s |
+| III | 70 | 36 | 780 ticks (39 seconds) | 8.25 blocks | 55 (3) | 9.1 s |
 
-The last release is timed from the start of the cast. With a standard bow or crossbow, each hit converts the weapon damage to Astral and adds Astral power at 0.35 times the phase multiplier. There is no second physical hit. The crescent and ring arrows deal ×0.65 weapon damage each, the inner arrows ×0.8, and each falling star ×1.8. From rank II, designate the target from at least 16 blocks away to tighten the inner volley and raise the falling stars to ×2.25. At rank III, those stars track the original enemy inside the seal. If it leaves or takes cover, the stars return to the centre. Wind Guidance waives the energy cost. The shot still uses ammunition and starts its cooldown.
+The last release is timed from the start of the cast. With a standard bow or crossbow, each hit converts the weapon damage to Astral and adds Astral power at 0.35 times the phase multiplier. There is no second physical hit. The crescent and ring arrows deal ×0.65 weapon damage each, the inner arrows ×0.8, and each falling star ×1.8. From rank II, designate the target from at least 16 blocks away to tighten the inner volley and raise the falling stars to ×2.25. Those stars track the original enemy inside the seal. If it leaves or takes cover, the stars return to the centre. Wind Guidance waives the energy cost. The shot still uses ammunition and starts its cooldown.
 
 ## Learn or equip a technique
 

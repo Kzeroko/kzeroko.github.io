@@ -22,7 +22,7 @@ The storm family uses one server entity and one material-driven native effect. T
 
 ## Runtime model
 
-Each storm is tier 5, with a 2-second cast, 14-second cooldown and 24-block target search. Base lifetime is 120 ticks (6 seconds), damage radius 1.8 blocks and pull radius 3.6 blocks. The server applies one payload every 10 ticks (0.5 seconds), `1 + 0.3P` before defences and tuning. The authored energy entry is 28 for each spell.
+Each storm is tier 5, with a 2-second cast, 14-second cooldown and 24-block target search. Base lifetime is 120 ticks (6 seconds), damage radius 1.8 blocks and pull radius 3.6 blocks. The server applies one payload every 10 ticks (0.5 seconds), `1.25 + 0.3P` before defences and tuning. The authored energy entry is 28 for each spell.
 
 The `STORM` form allows one distinct storm partner: two total elements. Existing formula validation limits contents and requires the same form; its partner weight/energy/strain share is `0.45`. Infusion alternates payload schools within the original pulse cadence. It does not create a second entity or double hit frequency. Main/sub element indices are tracked and saved by the entity.
 
