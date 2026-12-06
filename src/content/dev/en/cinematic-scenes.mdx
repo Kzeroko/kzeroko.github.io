@@ -3,7 +3,7 @@ title: "Cinematic scene runtime"
 description: "Scene ownership, trigger history, actor authority, late viewers and client cleanup."
 category: systems
 order: 71
-updated: 2026-11-22
+updated: 2026-12-06
 ---
 
 A cinematic scene has one server timeline and a local playback for each viewer. The server owns actor bindings, world events and audience-owned sessions; clients own camera sampling, player steering and presentation, so a correct integration must release both sides.
@@ -20,7 +20,7 @@ Trigger blocks add automatic admission, milestone-based scene selection and pers
 | --- | --- |
 | `SceneDefinitionLoader` | Current definition map and revision, replaced on server data reload; active sessions retain their captured definition |
 | `ServerSceneManager` | Static map keyed by audience ownership; ticks at `END_SERVER_TICK`, removes disconnected viewers and clears sessions when the server stops |
-| `ServerScenePlayback` | World, pivot, actors, viewer UUIDs, skip votes, fired event indices and age |
+| `ServerScenePlayback` | World, pivot, actors, viewer UUIDs, skip votes, the next event index and age |
 | `ScenePuppetController` | Actor AI/sprint snapshots, cue-start markers and server path followers |
 | `ClientSceneManager` | One active or pending scene, exit transition, saved HUD/perspective and input ownership |
 | `ClientScenePlayback` | Actor entity IDs, local movement followers, presentation event markers and local age |
@@ -110,7 +110,7 @@ Movement followers measure progress from actual positions. A blocked actor does 
 
 `SceneNpcRecovery` runs only for an actor with a scene lease. It prefers the exact destination, otherwise accepts a collision-height landing within 1 block and a vertical difference of at most 0.5 blocks. It checks loaded chunks, world bounds, body collision, fluids, ground support and a walkable node. A successful recovery clears velocity and fall distance, logs the actor, reason and positions, and is followed by physical arrival verification. Ordinary follower orders retain their own non-teleporting failure policy; cancelling a scene only releases movement and never invokes recovery.
 
-World sound and particle events use world broadcasts, and time/weather change the world. The event's `visible_to_all` switch belongs to the Effek route; it is not a universal viewer filter. Stopping a scene prevents later events but does not roll back earlier ones.
+World sound and particle events use world broadcasts, and time/weather change the world. The event's `visible_to_all` switch belongs to the Effek route; it is not a universal viewer filter. Cancelling a scene discards its remaining events and preserves world changes already made.
 
 ### Locks, skip votes and cleanup
 
@@ -118,7 +118,9 @@ If either `lock_input` or `lock_movement` is enabled, the server disables item u
 
 The client forces rear third-person perspective, optionally hides the HUD, closes screens while input is locked and applies its cinematic movement override when requested. It saves and restores the prior perspective and HUD setting. Incoming Blabber dialogue screens wait unopened until the scene releases control; the [dialogue handoff](/en/dev/dialogue-camera/) validates their world, player and handler before showing them. While a scene is active it hides player entities not in the cast; this is not a rule that hides every non-cast entity.
 
-A skip request succeeds only for a current viewer when `allow_esc_skip` is true. Votes are unique per viewer and require every current viewer. Leaving viewers lose their votes and can reduce the quorum; viewers admitted during preparation increase it. Repeated voting returns the current vote state. The client displays votes through a keyed popup lasting 2400 ms, with 80 ms entry and 160 ms exit fades.
+Once playback starts, Escape opens a confirmation panel for scenes with `allow_esc_skip`. The timeline keeps running while the panel is open. Confirming casts one vote for the current playback. A solo vote resolves immediately. In shared scenes the corner strip tracks the vote until all current viewers agree or the scene ends. The opening chapter retries an interrupted group performance with the chapter roster.
+
+On an accepted skip the server settles outstanding authored movement and runs remaining signals, time and weather changes in timeline order. Both portal scenes still validate the usable gate before chapter progress advances. Failed checkpoints release the playback as a failure.
 
 Committed playback reveals the scene over `fade_in_ticks` × 50 ms, with a minimum of 200 ms, while both clocks start at zero. Preparation does not fire time-zero effects or subtitles. Cancelling preparation restores gameplay and releases the curtain without running the scene exit fade.
 

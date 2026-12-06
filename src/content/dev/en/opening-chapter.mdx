@@ -3,7 +3,7 @@ title: "Opening chapter runtime"
 description: "Personal facts coordinate Selene, cinematics, body creation, starter supplies and departure."
 category: systems
 order: 97
-updated: 2026-11-27
+updated: 2026-12-06
 ---
 
 The controller under `internal.story.opening` connects persistent personal facts to effects that actually completed. IsekaiCore owns those facts and starter grants. The resource contract is in [opening chapter data](/en/wiki/opening-chapter-data/).
@@ -59,7 +59,7 @@ The NPC brain uses the same 12-block limit while the exact chapter conversation 
 
 Opening captions and dialogue continuations wait for the connection presentation gate. Enrollment, soul form and fall protection can already be active during warmup; the arrival caption timer starts only after readiness. Scene admission uses the same gate, including after reconnect.
 
-Chapter scenes lock input and movement, disallow Escape skipping and use a trigger pivot in `local_yaw`. The player selector is `triggering_player`; Selene uses `nearest_type`. Every scene contains one `isekaiexpansion:chapter_01/complete` signal before its end. Both portal scenes emit `isekaiexpansion:chapter_01/open_portal` at tick 92 (4.6 seconds).
+Chapter scenes lock input and movement, allow viewers to confirm a skip with Escape and use a trigger pivot in `local_yaw`. The player selector is `triggering_player`; Selene uses `nearest_type`. Every scene contains one `isekaiexpansion:chapter_01/complete` signal before its end. Both portal scenes emit `isekaiexpansion:chapter_01/open_portal` at tick 92 (4.6 seconds).
 
 The four scenes containing Selene give the player a full-length `face` cue targeting her with local offset `[0, 1.2, 0]`. Movement retains facing priority during travel. `GoddessSelene.bindOpeningActor` keeps AI enabled in `STAY`, with a stay anchor at her spawn and an idle yaw range of ±40°. Scene leases pause autonomous decisions while preserving emote timers; outside authored actions she can idle, blink and look around. Selene remains a session-owned ephemeral actor without a deployment token. Her Atelier marker is an authoring guide; these changes require no garden structure export.
 

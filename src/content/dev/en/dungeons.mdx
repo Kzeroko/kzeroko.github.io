@@ -3,7 +3,7 @@ title: "Dungeon runtime"
 description: "Native session lifecycle, placement, restart recovery, aggregate NBT and internal extension contracts."
 category: systems
 order: 174
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 The native dungeon runtime owns session membership, instance placement, encounter progress and temporary upgrades on the server. When placing a dungeon over a used slot, native pool elements install the fluid states stored in the templates. A dry stair replaces an old waterlogged stair, while authored cistern sources remain filled. The layout baseline also retains the chosen template IDs, rotations and bounds used by the Studio atlas export.
@@ -52,11 +52,11 @@ The spawn path records the dungeon session, roster and zero-based wave before th
 
 ### Death and void recovery
 
-`PlayerManagerDungeonRespawnMixin` wraps vanilla player recreation. `DungeonRespawnController.prepare` captures the original spawn settings before the dead entity is removed. For `MUST_COMPLETE`, it validates/restores the layout and supplies the participant’s reserved landing and facing through a temporary vanilla spawn point. The wrapper restores the old player's original spawn in `finally`; finishing also restores the replacement player's settings. Home respawn access is validated before dungeon preparation. After finishing, `StructureSpaceAPI.onRespawnPointChanged` refreshes the replacement player's home expiry and access subscriptions; temporary dungeon points do not overwrite the saved fallback history.
+`PlayerManagerDungeonRespawnMixin` wraps vanilla player recreation. `DungeonRespawnController.prepare` captures the original spawn settings before the dead entity is removed. A participant’s bound altar takes priority when a safe landing exists beside it. A `MUST_COMPLETE` run falls back to the reserved arrival. The controller supplies the chosen landing and facing through a temporary vanilla spawn point. The wrapper restores the old player's original spawn in `finally`; finishing also restores the replacement player's settings. Home respawn access is validated before dungeon preparation. After finishing, `StructureSpaceAPI.onRespawnPointChanged` refreshes the replacement player's home expiry and access subscriptions; temporary dungeon points do not overwrite the saved fallback history.
 
 After vanilla registers the replacement, the controller enforces the exact target. Same-world drift above squared distance `1.0E-6` uses a network teleport correction; a wrong dimension uses Fabric teleportation. It clears motion/fall distance and restores the session component, HUD and pending offer. Failure to prepare/enforce the target fails the session while leaving the just-respawned player at their vanilla result.
 
-Without `MUST_COMPLETE`, ordinary death follows vanilla respawn and removes that participant without teleporting them back to the gateway; other participants can continue. Out-of-world damage in a valid must-complete session is handled separately: damage is cancelled and an end-tick forced exit is queued. This bypasses the voluntary return-portal restriction.
+Without `MUST_COMPLETE` or a usable bound altar, ordinary death follows vanilla respawn and removes that participant without teleporting them back to the gateway; other participants can continue. Out-of-world damage in a valid must-complete session is handled separately: damage is cancelled and an end-tick forced exit is queued. This bypasses the voluntary return-portal restriction.
 
 Each live sealed encounter checks the positions of its session members on respawn, departure and disconnect, with a 20-tick fallback for movement and teleports. An empty arena cancels its waves and pending closure, removes trapped enemies, releases this encounter’s gate holds and rearms its ward. Each cell retains its progression latch and any holds from other encounters. An abandoned final boss also releases its contribution record. A new attempt must earn its own clear and completion XP.
 
@@ -72,13 +72,13 @@ The HUD packet sends title, difficulty, session identity and session/extraction 
 
 ### Aggregate NBT
 
-The overworld aggregate is `data/isekaiexpansion/dungeon/runtime_v11.dat`. Each instance dimension stores its placement baseline separately under `ise_dungeon_layout_<slot>`. Reset compares against the captured tiles, restores container NBT and removes pending block/fluid ticks and transient drops or projectiles inside their bounds.
+The overworld aggregate is `data/isekaiexpansion/dungeon/runtime_v12.dat`. Each instance dimension stores its placement baseline separately under `ise_dungeon_layout_<slot>`. Reset compares against the captured tiles, restores container NBT and removes pending block/fluid ticks and transient drops or projectiles inside their bounds.
 
 ### Aggregate and allocations
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `Version` | `int` | 11 | The aggregate requires version 11. |
+| `Version` | `int` | 12 | The aggregate requires version 12. |
 | `Clearances` | `list<compound>` | [] | Each entry stores participant UUID `Player`, dungeon ID `Dungeon`, and expiry in overworld game ticks `Until`. Successful clearance starts the per-dungeon wait at every entrance. |
 | `Allocations` | `list<compound>` | [] | Physical entrance to stable slot mapping; invalid entries are logged and skipped. |
 | `Allocations[].Dimension` | `string` | Required | Entrance world identifier; invalid ID skips the allocation. |
@@ -129,6 +129,7 @@ A participant with two fractures who earns one base XP banks half a point. These
 | `Participants[].Player` | `UUID int array` | Required | Participant UUID. |
 | `Participants[].SanityFractures` | `int` | Required | Personal stacks, 0–4. A successful death respawn in `must_complete` adds 1 stack. The stored count applies to deferred completion XP. |
 | `Participants[].XpQuarterRemainder` | `int` | Required | Earned fractions carried into the next grant in quarters of 1 XP, 0–3. The remainder is 0 at either stack limit. |
+| `Participants[].RespawnAltar` | `long` | Unbound | Packed block position of this participant’s bound altar in the instance dimension. Leaving or finishing the run clears it. |
 | `Participants[].ArrivalParty` | `string` | Required | Party identity used for landing preference. |
 | `Participants[].Arrival.Feet` | `long` | Required | Packed world block position of the reserved landing. |
 | `Participants[].Arrival.Facing` | `byte` | Required | Horizontal facing, 0–3. |

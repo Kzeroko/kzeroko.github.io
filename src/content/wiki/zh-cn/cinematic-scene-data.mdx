@@ -3,7 +3,7 @@ title: "过场场景数据"
 description: "使用完整的过场场景 JSON 格式定义镜头轨道、角色指令、世界事件与字幕。"
 category: data
 order: 86
-updated: 2026-10-26
+updated: 2026-12-06
 ---
 
 过场场景是由服务器加载的时间轴，组合镜头运动、角色指令、世界事件与字幕。位置相对于传入的枢轴，因此同一场景可以在不同地点播放，无须重写坐标。
@@ -70,6 +70,8 @@ updated: 2026-10-26
 | `pivot.space` | `string` | local_yaw | 空白恢复为 local_yaw；不会开启其他世界坐标模式。 |
 
 所有场景时间均以刻为单位。总时长会钳制，但不会检查指令时间是否超过总时长；结束后的条目不会执行。播放淡入淡出与混合数值没有解析范围检查，客户端传输会将负值规范化为 0。**省略 `playback` 时混合值为 8；提供空对象时为 10**，因为缺失的混合字段会继承淡入淡出值。
+
+可跳过的场景可以在客户端语言文件中填写标题和一句剧情摘要。以 `isekaiexpansion:chapter_01/contact` 为例，两项分别写在 `cinematic.isekaiexpansion.scene.chapter_01.contact.title` 和 `cinematic.isekaiexpansion.scene.chapter_01.contact.summary`。将场景路径中的斜杠逐个换成点。缺少翻译时，确认框显示通用译文。
 
 ### 枢轴坐标与角色
 

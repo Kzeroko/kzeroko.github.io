@@ -3,7 +3,7 @@ title: "Opening chapter data"
 description: "Bind the garden's personal introduction to its reviewed structure, scenes, dialogue routes and quests."
 category: data
 order: 94
-updated: 2026-11-22
+updated: 2026-12-06
 ---
 
 The opening descriptor binds one complete chapter. It does not execute arbitrary actions or create another chapter system. Coordinates refer to the garden's shared local frame.
@@ -176,7 +176,7 @@ Every guidance field is required, including for a disabled role. Missing or unkn
 
 ### Scene and dialogue contracts
 
-Scenes must use the trigger pivot in `local_yaw`, lock input and movement, and disable Escape skipping. The player is `triggering_player`; all scenes except reveal require Selene selected by `nearest_type` with entity type `isekaiexpansion:goddess_selene`. Each scene has one `isekaiexpansion:chapter_01/complete` signal before its end. The portal and portal_return scenes each have one `isekaiexpansion:chapter_01/open_portal` signal, at tick 92 (4.6 seconds).
+Scenes must use the trigger pivot in `local_yaw`, lock input and movement and enable Escape skip voting. The player is `triggering_player`; all scenes except reveal require Selene selected by `nearest_type` with entity type `isekaiexpansion:goddess_selene`. Each scene has one `isekaiexpansion:chapter_01/complete` signal before its end. The portal and portal_return scenes each have one `isekaiexpansion:chapter_01/open_portal` signal, at tick 92 (4.6 seconds).
 
 The portal role handles first departure; portal_return handles later reopening from Selene's idle position. Both use the portal anchor and require a forced `npc_body_emote` cue for `isekaiexpansion:story_portal` at tick 0. The first portal_return camera node must be at tick 0 with its look-at actor set to selene. The bundled return scene lasts 192 ticks (9.6 seconds), cuts to the entrance at tick 96 (4.8 seconds) and keeps Selene in place while casting.
 

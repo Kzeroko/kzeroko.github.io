@@ -3,7 +3,7 @@ title: "Spell catalog and combat roles"
 description: "Default spell costs, payloads, casting commitments and elemental roles."
 category: combat
 order: 24
-updated: 2026-12-04
+updated: 2026-12-05
 ---
 
 The learnable pool contains 86 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
@@ -20,7 +20,9 @@ The spell tooltip names the tradition in both views and shows unmet class traini
 
 Scrolls and bound books follow the same class rules. A woven formula checks its lead, every linked spell and every infusion. A Common lead carrying Healing still requires Divine training.
 
-A Totem of Undying takes priority on a lethal hit. If you die while another party member is online, only the Revive spell can bring you back where you fell. An ally must aim at your body from within 20 blocks with a clear line of sight and finish casting within 15 seconds of your death. You return with 50% of your maximum health. If you have no party or you are its only member online, you go straight to the death screen.
+A Totem of Undying takes priority on a lethal hit. If you fall while a living party member is online, an ally within 20 blocks can aim at your body or select you in the party frames to cast Revive, even through a wall. They normally have 15 seconds to finish casting. In a dungeon boss room you can wait as long as a teammate is still standing. You can release your spirit at any point in the wait. Once the wait ends or the whole party has fallen, your body dissolves and you return to your respawn point.
+
+Revive restores 50% of your maximum health. Inside a dungeon room you stand up at a safe spot in that room. Each successful revival gives you one stack of Revival Fatigue and refreshes its 3-minute timer. Your damage dealt falls by 30%, 60% or 90% at one, two or three stacks. Another revival at three stacks refreshes the timer.
 
 ## Geomancy
 
@@ -165,7 +167,7 @@ Held channels have a 12-second maximum and 48 paid deliveries, costing 2 energy 
 
 Flame Eruption requests 5 pulses, Spectral Judgment 15 strikes, Soul Fire 3 projectiles and Spectral Sword 5 projectiles. Their table values are per pulse or projectile. Chain Lightning visits up to 3 different targets. Gravity Well pulls within 5 blocks for 120 ticks (6 seconds), dealing damage every 20 ticks (1 second); its damage column is per pulse. Ice Burst’s column is its detonation; trail hits use 0.25 of the detonation’s base and power contribution.
 
-Healing restores 20% of maximum health plus `0.35P`, capped at 45% of maximum health per application. Clarity removes one eligible harmful effect. Search Magic reveals enemies; Portal and Global Portal provide travel; Summon Clone creates a temporary ally. These spells are not comparable by a direct damage column.
+Healing can reach a living ally within 24 blocks through walls. Select them in the party frames to heal them while facing another direction. Healing restores 20% of maximum health plus `0.35P`, capped at 45% of maximum health per application. Clarity removes one eligible harmful effect. Search Magic reveals enemies; Portal and Global Portal provide travel; Summon Clone creates a temporary ally. These spells are not comparable by a direct damage column.
 
 Elemental effects retain both their major and minor reactions, each capped at 3 contributing stacks. A major reaction reaches +30% power and a minor reaction +15%; see [status effects](/en/wiki/status-effects/) for schools and critical bonuses. These bonuses affect the power contribution, not the fixed base damage.
 

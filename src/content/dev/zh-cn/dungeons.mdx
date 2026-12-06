@@ -3,7 +3,7 @@ title: "地下城运行时"
 description: "原生会话生命周期、结构放置、重启恢复、聚合 NBT 与内部扩展约定。"
 category: systems
 order: 174
-updated: 2026-12-03
+updated: 2026-12-05
 ---
 
 原生地下城运行时在服务端管理会话成员、实例放置、遭遇进度与临时强化。主世界聚合存档管理会话进度，每个副本分别保存原始布局。
@@ -50,11 +50,11 @@ updated: 2026-12-03
 
 ### 死亡与虚空恢复
 
-`PlayerManagerDungeonRespawnMixin` 包装原版玩家重建过程。`DungeonRespawnController.prepare` 在死亡实体移除前保存原出生设置。对于 `MUST_COMPLETE`，它验证或恢复布局，并通过临时原版出生点使用该参与者预留的落点和朝向。包装器在 `finally` 中恢复旧玩家的原出生点；完成阶段也会恢复新玩家的设置。副本准备之前先验证家园重生权限。完成之后，`StructureSpaceAPI.onRespawnPointChanged`刷新新玩家的家园到期与访问订阅；临时副本位置不会覆盖保存的重生历史。
+`PlayerManagerDungeonRespawnMixin` 包装原版玩家重建过程。`DungeonRespawnController.prepare` 在死亡实体移除前保存原出生设置。若已绑定的祭坛旁有安全落点，则优先在祭坛旁重生。`MUST_COMPLETE` 会话找不到可用祭坛时改用个人预留落点。控制器通过临时原版出生点传入落点及朝向。包装器在 `finally` 中恢复旧玩家的原出生点；完成阶段也会恢复新玩家的设置。副本准备之前先验证家园重生权限。完成之后，`StructureSpaceAPI.onRespawnPointChanged`刷新新玩家的家园到期与访问订阅；临时副本位置不会覆盖保存的重生历史。
 
 原版注册新玩家后，控制器强制校正到精确目标。同世界偏差的平方距离大于 `1.0E-6` 时，通过网络传送校正；维度错误时使用 Fabric 传送。随后清空速度与下落距离，并恢复会话组件、HUD 与待选强化。准备或执行目标失败时，会话失败，刚重生的玩家保留在原版重生结果处。
 
-没有 `MUST_COMPLETE` 时，普通死亡沿用原版重生，并解除该参与者绑定，不额外传回入口；其他参与者可以继续。有效必通关会话中的虚空伤害另行处理：取消伤害，并安排在刻结束时强制离开。这条路径绕过自愿使用返回传送门的限制。
+没有 `MUST_COMPLETE` 且没有可用的绑定祭坛时，普通死亡沿用原版重生，并解除该参与者绑定，不额外传回入口；其他参与者可以继续。有效必通关会话中的虚空伤害另行处理：取消伤害，并安排在刻结束时强制离开。这条路径绕过自愿使用返回传送门的限制。
 
 活动反锁遭遇在成员重生、离队或断线时核对房内队员，另每20刻检查一次走出房间或传送离场的情况。房内无人时，系统取消剩余波次与待执行的反锁，清除滞留的敌人，释放本场遭遇持有的门锁并重置机关。其他遭遇仍持有的门锁和推进机关决定的锁定继续生效。若本场生成过最终首领，其贡献记录一并清空。重战后须重新击败首领并完成副本，才能获得通关经验。
 
@@ -72,13 +72,13 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 
 在使用过的槽位上重新放置副本时，原生拼图部件按模板写入流体状态。干燥楼梯会替换原来含水的楼梯，蓄水池中设计的水源仍然保留。布局快照还保存实际采用的模板 ID、旋转和边界，供 Studio 导出本次拼图地图。
 
-主世界聚合存档为 `data/isekaiexpansion/dungeon/runtime_v11.dat`。副本维度以 `ise_dungeon_layout_<slot>` 独立保存每个实例的布局快照。重置时逐块比对、恢复容器 NBT，并清除边界内排队的方块或流体刻以及掉落物和投射物。
+主世界聚合存档为 `data/isekaiexpansion/dungeon/runtime_v12.dat`。副本维度以 `ise_dungeon_layout_<slot>` 独立保存每个实例的布局快照。重置时逐块比对、恢复容器 NBT，并清除边界内排队的方块或流体刻以及掉落物和投射物。
 
 ### 聚合状态与分配
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `Version` | `int` | 11 | 聚合状态要求版本 11。 |
+| `Version` | `int` | 12 | 聚合状态要求版本 12。 |
 | `Clearances` | `list<compound>` | [] | 每项保存参与者 UUID（`Player`）、地下城 ID（`Dungeon`）和到期的主世界游戏刻（`Until`）。通关后，同一地下城的所有入口共享该等待时间。 |
 | `Allocations` | `list<compound>` | [] | 实体入口到固定槽位的映射；无效条目记录错误后跳过。 |
 | `Allocations[].Dimension` | `string` | 必填 | 入口世界标识符；无效时跳过该分配。 |
@@ -129,6 +129,7 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 | `Participants[].Player` | `UUID int array` | 必填 | 参与者 UUID。 |
 | `Participants[].SanityFractures` | `int` | 必填 | 个人裂痕层数，范围0–4。在 `must_complete` 模式中死亡并成功复活时增加1层，离线待领的通关经验同样按此结算。 |
 | `Participants[].XpQuarterRemainder` | `int` | 必填 | 不足1点经验的余数，以四分之一点为单位累计至下次结算，范围0–3。零层和四层时该值为0。 |
+| `Participants[].RespawnAltar` | `long` | 未绑定 | 玩家绑定的祭坛在实例维度中的打包方块坐标。离开或结束本次副本时清除。 |
 | `Participants[].ArrivalParty` | `string` | 必填 | 分配落点时记录的队伍标识。 |
 | `Participants[].Arrival.Feet` | `long` | 必填 | 预留落点的打包世界方块坐标。 |
 | `Participants[].Arrival.Facing` | `byte` | 必填 | 水平朝向，范围 0–3。 |

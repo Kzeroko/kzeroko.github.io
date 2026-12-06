@@ -3,7 +3,7 @@ title: "Cinematic Scene Data"
 description: "Define camera tracks, actor cues, world events and subtitles with the complete cinematic-scene JSON format."
 category: data
 order: 86
-updated: 2026-10-26
+updated: 2026-12-06
 ---
 
 A cinematic scene is a server-loaded timeline that combines camera motion, actor cues, world events and subtitles. Positions are relative to a supplied pivot, so the same scene can play at different locations without rewriting its coordinates.
@@ -70,6 +70,8 @@ After an already-started scene fails or is interrupted, leave the trigger volume
 | `pivot.space` | `string` | local_yaw | Blank resets to local_yaw; does not enable an alternate world-space mode. |
 
 All scene times are ticks. Length is clamped, but cue times are not checked against it: entries after the end never run. Playback fade/blend values have no parser range check; client transport normalises negative values to 0. **Omitting `playback` gives blend values of 8; supplying an empty object gives 10**, because absent blend fields inherit the fade values.
+
+For a skippable scene, put its title and one-sentence recap in the client language files. For `isekaiexpansion:chapter_01/contact`, use `cinematic.isekaiexpansion.scene.chapter_01.contact.title` and `cinematic.isekaiexpansion.scene.chapter_01.contact.summary`. Replace each slash in the scene path with a dot. The confirmation panel uses generic localised text when a translation is missing.
 
 ### Pivot coordinates and actors
 

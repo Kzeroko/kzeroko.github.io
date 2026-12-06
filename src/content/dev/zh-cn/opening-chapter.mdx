@@ -3,7 +3,7 @@ title: "开场章节运行时"
 description: "用个人事实协调瑟怜、过场、肉体构筑、初始物资和离庭。"
 category: systems
 order: 97
-updated: 2026-11-27
+updated: 2026-12-06
 ---
 
 `internal.story.opening` 下的控制器只在真实效果完成后推进个人剧情。IsekaiCore 保存事实并负责初始授予。资源约定见[开场章节数据](/zh-cn/wiki/opening-chapter-data/)。
@@ -59,7 +59,7 @@ NPC大脑在准确匹配的章节对话进行期间使用相同的12格距离限
 
 开场自白与对话续接等待当前连接呈现就绪。预热期间可以先完成入章、灵魂形态和坠落保护；抵达自白的计时只在就绪后开始。过场准入使用同一条件，重新连接后同样需要等待。
 
-章节镜头锁定输入和移动，禁用 Escape 跳过，使用 `local_yaw` 触发器枢轴。玩家选择器为 `triggering_player`，瑟怜为 `nearest_type`。每段结束前恰有一个 `isekaiexpansion:chapter_01/complete` 信号；两种开门镜头都在第 92 刻（4.6 秒）发出 `isekaiexpansion:chapter_01/open_portal`。
+章节镜头锁定输入和移动，允许观众按 Escape 打开跳过确认框，使用 `local_yaw` 触发器枢轴。玩家选择器为 `triggering_player`，瑟怜为 `nearest_type`。每段结束前恰有一个 `isekaiexpansion:chapter_01/complete` 信号；两种开门镜头都在第 92 刻（4.6 秒）发出 `isekaiexpansion:chapter_01/open_portal`。
 
 包含瑟怜的四段场景均为玩家配置覆盖整段的`face`指令，目标为她，局部偏移为`[0, 1.2, 0]`；行走期间由移动逻辑优先控制朝向。`GoddessSelene.bindOpeningActor`保持AI启用，使用`STAY`及生成位置的驻留锚点，闲置偏航范围为±40°。场景占用暂停自主决策，但保留表情动作计时，使她在制作动作之外恢复待机、眨眼和转头。瑟怜仍是剧情会话拥有的临时演员，不使用部署令牌。Atelier中的标记用于制作预览，本次修改无需重新导出庭院结构。
 

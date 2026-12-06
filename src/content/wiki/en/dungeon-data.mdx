@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-12-03
+updated: 2026-12-06
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -12,7 +12,7 @@ A native dungeon combines a server definition, Jigsaw templates and a configured
 
 Definitions live at `data/<namespace>/dungeons/**/*.json`. A file normally uses its resource ID, unless `id` overrides it. Jigsaw pools and templates remain ordinary world-generation resources; titles and messages use client language files.
 
-You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the visitors’ grille just outside the upper gaol gate. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. The muster gives the party seven seconds to rally. The west and north shutters descend once everyone is in the yard and clear of the gates. Both galleries stay open to the yard. Defeating the turnkeys raises both shutters and opens the southern postern into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Use your main hand to claim your share from the funerary chests. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. Clearing the vault starts a six-minute cooldown for each participant.
+You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the visitors’ grille just outside the upper gaol gate. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. The muster gives the party seven seconds to rally. The west and north shutters descend once everyone is in the yard and clear of the gates. Both galleries stay open to the yard. Defeating the turnkeys raises both shutters and opens the southern postern into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Use your main hand to claim your share from the funerary chests. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. After a clear, each participant can enter the vault again in 120 seconds.
 
 ## Minimal example
 
@@ -98,6 +98,8 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `scripts` | `array<object>` | [] | Ordered scripts; missing/empty adds no automatic completion. |
 | `rosters` | `object` | {} | Named encounter loadouts shared by the waves. |
 | `powerup_pool` | `array<object>` | [] | Weighted references to registered temporary upgrades for rogue_like offers. |
+
+The boss result opens on the same top contributor for everyone in the run. Effective heals, buffs and cleanses on another player or their companion earn full support credit. Using them on yourself or your own companion earns 25% of the usual points, up to 25% of the corresponding scoring cap. Overhealing and refreshing a buff for time it already covers earn no extra points.
 
 ### Structure
 
@@ -193,6 +195,8 @@ A ward resolves `unlock_gate` from its linked frame. A script trigger block uses
 
 The `timed` mode sets the run deadline. With `must_complete`, voluntary return opens during extraction and ordinary death uses dungeon respawn. The `rogue_like` mode enables temporary upgrade offers. Scripts define the encounters and victory condition.
 
+Use a Respawn Altar inside the dungeon to return beside it after death. It remembers your checkpoint for this run, including across reconnects. Sneak and use an altar to clear it. Your usual respawn point stays available after you leave.
+
 Each time you die and respawn inside a `must_complete` dungeon, you gain one stack of **Sanity Fracture**. You earn 75%, 50%, 25% and finally 0% of character XP at one through four stacks, including your share of completion XP. Your stacks persist when you reconnect and clear when you leave the run.
 
 The gateway closes to new arrivals when the party starts extraction. A physical gateway reuses an active session matching its entrance and dungeon definition. The current entry path does not compare the entrant's party with that session's recorded party key. Thus `solo`, `party` and `open` must not be used as an access-control or private-party isolation guarantee. A player already bound to an active session cannot start another.
@@ -232,9 +236,9 @@ The following fields are placed-block or controller-item NBT, separate from the 
 | `DungeonUnlockControllerDimension` | `string` | Absent | Controller item's selected world ID; linking requires the current dimension to match. |
 | `DungeonUnlockControllerPos` | `long` | Absent | Packed absolute selected-controller block position on the item. |
 
-Gateway and trigger/controller geometry is invisible to ordinary players. Unlockable cells retain their facade while locked, then become non-colliding when unlocked. Trigger/controller editor updates require the player within `8` blocks; gateway configuration checks creative/operator permission and the block type without that distance check.
+Gateway and trigger/controller geometry is invisible to ordinary players. Unlockable cells retain their facade while locked. Players can pass through unlocked cells. Encounter-wave mobs treat the cells as solid in either state, and the cells block their line of sight. Trigger/controller editor updates require the player within `8` blocks; gateway configuration checks creative/operator permission and the block type without that distance check.
 
-Dungeon loot chests use model level 1. Their `dungeonloot/` reward tables still determine supplies and rare drops. One-way encounters can use iron-bar unlockable cells with an initially unlocked controller. List the controller under `encounter_gates`. Its bars descend after the rally and become solid when seated. Clearance or a full retreat reopens the entrance and cancels any pending closure.
+Dungeon loot chests use model level 1. Their `dungeonloot/` reward tables still determine supplies and rare drops. One-way encounters can use iron-bar unlockable cells with an initially unlocked controller. List the controller under `encounter_gates`. Its bars descend after the rally and block players once seated. Clearance or a full retreat reopens the entrance and cancels any pending closure.
 
 A sealed fight continues while a living party member is inside. If the last participant respawns or leaves the arena, its entrance reopens and the ward can start the first wave again. The Regent’s summoning portal starts closing when he arrives. If his room resets, his active spell circles disappear with him. Both treasure chests beyond his hall remain behind the onward gate until the party defeats him.
 
@@ -255,7 +259,9 @@ Set your respawn point at the altar under the centre lantern of the Abbey’s ea
 
 Mourning Vault caches draw basic supplies 2–3 times. Arrows come in bundles of 1–6, steel ingots come singly, and iron ingots, leather, amethyst shards and spectral arrows come in bundles of 1–2. Treasury chests draw 4–6 times and can give up to 20 arrows in one draw.
 
-Defeat the Ossuary Regent and continue through the gate into the exit room. Each of the two treasury chests serves up to two different players. Each claimant receives one wearable relic. Every player can claim each ordinary cache once, with a separate 3% relic chance on each roll. Wait until the last stack has been thrown before opening the chest for the next player. Only the claimant can pick up their drops. Both chest types use `isekaiexpansion:dungeon_rewards/relics`. It picks a common, uncommon or rare tier with relative weights of 30, 14 and 5, then draws equally among that tier’s rings, pendants, belts and other wearable relics.
+Defeat the Ossuary Regent and pass through the gate to the two treasury chests. Every player can claim each chest once and receives one wearable relic per chest. Every player can also claim each ordinary cache once, with a separate 3% relic chance on each roll. Both chest types use `isekaiexpansion:dungeon_rewards/relics`. It picks a common, uncommon or rare tier with relative weights of 30, 14 and 5, then draws equally among that tier’s rings, pendants, belts and other wearable relics.
+
+The next player can open a chest as soon as it throws the last stack of the previous roll. Each stack is reserved for its opener for 10 seconds (200 ticks) from the moment it drops. After that, anyone can collect it. To limit the number of players who can claim a custom chest, set `MaxClaims` to a positive number in its editor. A value of 0 lets everyone claim once.
 
 Ordinary caches use `isekaiexpansion:dungeon_rewards/cache` and the two exit chests use `isekaiexpansion:dungeon_rewards/treasury`. A full sweep opens 16 ordinary caches and 2 exit chests. The last column shows the average for one player claiming all 18 chests.
 

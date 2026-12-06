@@ -3,7 +3,7 @@ title: "Levels and experience"
 description: "Player levels, equipment growth, adventurer promotion and NPC favour, with verified experience thresholds."
 category: core
 order: 30
-updated: 2026-11-27
+updated: 2026-12-06
 ---
 
 Player level, equipment level, adventurer rank and NPC favour are separate progression tracks. IsekaiCore owns their storage and curves; IsekaiExpansion connects them to the skill tree, equipment bonuses, quests and NPC interactions.
@@ -33,7 +33,7 @@ Active class level-bonus powers scale their configured attributes by levels abov
 
 | Experience source | Behaviour |
 | --- | --- |
-| IsekaiCore hostile-mob kills | Requires a player killer outside creative and spectator modes; daily combat limit and repeated-kill reduction apply. |
+| IsekaiCore hostile-mob kills | When a party member kills a hostile mob, every online member earns the combat XP they would earn for that kill solo. Each player’s level, daily limit and repeated-kill reduction apply individually. Creative and spectator players cannot trigger or receive this reward. |
 | IsekaiCore generated loot | A server-side inventory loot-fill event with a player opener; has a separate daily loot limit. |
 | `isekaiexpansion:xp` quest reward | Grants the authored base XP, subject to your Sanity Fracture stacks in a dungeon. |
 | Level Potion·Beta, `isekaiexpansion:typeb_potion_level` | Grants 300 base character XP, subject to the same penalty. |

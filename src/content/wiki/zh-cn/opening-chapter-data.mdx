@@ -3,7 +3,7 @@ title: "开场章节数据"
 description: "把庭院个人序章绑定到已审核的结构、镜头、对话路线和任务。"
 category: data
 order: 94
-updated: 2026-11-22
+updated: 2026-12-06
 ---
 
 开场描述文件绑定完整章节，不执行任意动作，也不创建另一套章节系统。坐标使用庭院统一的局部坐标系。
@@ -176,7 +176,7 @@ updated: 2026-11-22
 
 ### 镜头与对话约定
 
-场景使用 `local_yaw` 触发器枢轴，锁定输入和移动，禁用 Escape 跳过。玩家为 `triggering_player`；除 reveal 外，瑟怜须用 `nearest_type` 选择，实体类型为 `isekaiexpansion:goddess_selene`。每段结束前恰有一个 `isekaiexpansion:chapter_01/complete` 信号；portal和portal_return场景各含一个 `isekaiexpansion:chapter_01/open_portal`，时间为第 92 刻（4.6 秒）。
+场景使用 `local_yaw` 触发器枢轴，锁定输入和移动，启用 Escape 跳过投票。玩家为 `triggering_player`；除 reveal 外，瑟怜须用 `nearest_type` 选择，实体类型为 `isekaiexpansion:goddess_selene`。每段结束前恰有一个 `isekaiexpansion:chapter_01/complete` 信号；portal和portal_return场景各含一个 `isekaiexpansion:chapter_01/open_portal`，时间为第 92 刻（4.6 秒）。
 
 portal用于首次离庭，portal_return用于瑟怜回到待机位置后的再次开门。两者均以portal位置为枢轴，并要求第0刻强制触发`isekaiexpansion:story_portal`的`npc_body_emote`动作。portal_return的首个摄影机节点必须位于第0刻，注视演员设为selene。内置重开版持续192刻（9.6秒），第96刻（4.8秒）切到入口，施法期间瑟怜留在原位。
 

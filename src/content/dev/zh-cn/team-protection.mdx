@@ -10,7 +10,7 @@ updated: 2026-12-03
 
 ## 它做什么
 
-内部类 `TeamAllegiance`、`TeamDamageGuard`、`TeamStatusEffectGuard` 位于 `internal.team`，不是公共 API 门面。同队关系委托给 IsekaiCore 的 `TeamLogic.server().areOnSameSide`；当前仓库使用 `isekaicore_version=0.4.0-build79`。
+内部类 `TeamAllegiance`、`TeamDamageGuard`、`TeamStatusEffectGuard` 位于 `internal.team`，不是公共 API 门面。同队关系委托给 IsekaiCore 的 `TeamLogic.server().areOnSameSide`；当前仓库使用 `isekaicore_version=0.4.0-build82`。
 
 同一次副本遭遇中生成的怪物之间具有友军保护。投射物沿来源解析归属，使用发射者的敌我关系。
 
@@ -30,9 +30,9 @@ updated: 2026-12-03
 | 投射物或 `Ownable` | 继续解析所有者。 |
 | 其他实体或 null | 无。 |
 
-输入为空或为同一实体引用时，`areAllied` 返回 false。归属 UUID 相同则立即为 true；不同归属需要可用服务器并委托队伍比较。双方均无玩家归属时，解析来源后的 `IsekaiCombatMob` 可在同一世界通过 `socialAlly` 共享族群或生成群组保护。只有一方缺少归属时不视为同盟，因此玩家所有权优先于野生群组。默认重载传入 `includeAllies=false`。
+输入为空或为同一实体引用时，`areAllied` 返回 false。归属 UUID 相同时返回 true。归属不同时，服务器通过队伍接口判断双方关系。双方均无玩家归属时，解析来源后的 `IsekaiCombatMob` 可在同一世界通过 `socialAlly` 共享族群或生成群组保护。只有一方缺少归属时不视为同盟，因此玩家所有权优先于野生群组。默认重载传入 `includeAllies=false`。
 
-因此，客户端表现可以通过追踪状态识别同一主人，但不能在没有服务器时推断权威跨队关系。`arePlayersOnSameSide` 同样拒绝空值或相同玩家引用，并始终以 `includeAllies=false` 委托。
+队伍面板与辅助法术选目标时，客户端通过已同步的本地队伍名单识别队友。法术生效时，服务器会再次判定队伍关系。`arePlayersOnSameSide` 同样拒绝空值或相同玩家引用，并始终以 `includeAllies=false` 委托。
 
 ### 伤害与效果
 

@@ -12,7 +12,7 @@ Dialogue objects let a server interaction temporarily replace ordinary choices w
 
 The server API belongs to Blabber: `io.github.ladysnake.blabber.api.DialogueAPI`, `DialogueScreenObject`, `DialoguePanel` and `DialogueObjectResult`. Client contracts live under `io.github.ladysnake.blabber.api.client`: the facade `DialogueClientAPI`, the extendable `DialogueScreenFragment` and `DialogueObjectPanel`, their factories, the immutable `DialogueFrame` and `DialogueObjectView`, the shared `DialogueHistory`, `DialogueTheme` and `DialogueCurrency`. Default widgets live under `api.client.widget`.
 
-This checkout consumes Blabber `0.5.1-build44` and Isekai Core `0.4.0-build79`. The dependency contracts below were checked against the local Blabber source checkout, not established by comparing a compiled jar. Keep the consumed build aligned on client and server; these packets include interaction revisions, object tokens and quantities.
+This checkout consumes Blabber `0.5.1-build44` and Isekai Core `0.4.0-build82`. The dependency contracts below were checked against the local Blabber source checkout, not established by comparing a compiled jar. Keep the consumed build aligned on client and server; these packets include interaction revisions, object tokens and quantities.
 
 IsekaiExpansion installs its screen in `client.dialogue.IsekaiDialogueClient.init()`: `IsekaiDialogueScreen` as the fragment, coin denominations as the currency, `MerchantTradePanel` for the `isekaiexpansion:catalogue` object type, a text filter for diagnostic details and a speaker-name resolver. These are internal client classes; other mods use the Blabber facade.
 

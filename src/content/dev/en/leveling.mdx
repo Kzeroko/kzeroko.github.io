@@ -3,7 +3,7 @@ title: "Progression runtime"
 description: "Level storage, reward routing, player callbacks and exact equipment growth formulas."
 category: systems
 order: 34
-updated: 2026-11-27
+updated: 2026-12-06
 ---
 
 IsekaiCore owns level curves and storage; Expansion's internal item-level helpers and event handlers connect those values to gameplay. This page describes those internal contracts and their dependency boundary, rather than introducing a new public facade.
@@ -74,7 +74,7 @@ Budget ratios interpolate with `clamp((L - 1) / 60, 0, 1)`: combat 0.95 to 0.80 
 
 Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent.
 
-Adventurer’s Ascent raises combat XP earned per battle and both daily allowances by 20% on days 6 and 7 of each in-game week. An allowance of 101 becomes 121. Active dungeon participants earn combat and loot XP without using their daily allowances and keep their adventurer XP on death. `MODIFY_GRANT` chains earned-XP modifiers. `SHOULD_PLAYER_XP_CAP` and `SHOULD_PENALTY_DEATH_XP` accept vetoes. `MODIFY_DAILY_XP_CAP` adjusts the stored allowance before calendar bonuses. `AFTER_COMBAT_KILL_XP` fires once per original kill. Completion grants use `DUNGEON_COMPLETION`. [Game events](/en/dev/game-events/).
+Adventurer’s Ascent raises combat XP earned per battle and both daily allowances by 20% on days 6 and 7 of each in-game week. An allowance of 101 becomes 121. Active dungeon participants earn combat and loot XP without using their daily allowances and keep their adventurer XP on death. `MODIFY_GRANT` chains earned-XP modifiers. `SHOULD_PLAYER_XP_CAP` and `SHOULD_PENALTY_DEATH_XP` accept vetoes. `MODIFY_DAILY_XP_CAP` adjusts the stored allowance before calendar bonuses. `AFTER_COMBAT_KILL_XP` fires once per eligible kill, including when the killer earns zero XP. The party bridge calls `PlayerExpFormula.combat` and `PlayerExpGrant.combat` for each other online member in survival or adventure mode. Each recipient gets their own modifiers and cap. Completion grants use `DUNGEON_COMPLETION`. [Game events](/en/dev/game-events/).
 
 The combat streak belongs to a horizontal 64 × 64 cell at the player's position. The first 18 kills are unpenalised; subsequent rewards multiply by `0.84 ^ (kills - 18)`, with an explicit zero from kill 78. A gap greater than 240 ticks (12 seconds) subtracts 2 from the old streak before incrementing; a changed cell or gap greater than 900 ticks (45 seconds) resets it. This streak is transient rather than part of the NBT above.
 

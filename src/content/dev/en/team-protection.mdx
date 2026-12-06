@@ -10,7 +10,7 @@ Team protection compares the player behind each combatant, or an explicit social
 
 ## What it does
 
-The internal `TeamAllegiance`, `TeamDamageGuard` and `TeamStatusEffectGuard` classes live under `internal.team`. They are not public API facades. Same-team membership delegates to IsekaiCore's `TeamLogic.server().areOnSameSide`; this checkout consumes `isekaicore_version=0.4.0-build79`.
+The internal `TeamAllegiance`, `TeamDamageGuard` and `TeamStatusEffectGuard` classes live under `internal.team`. They are not public API facades. Same-team membership delegates to IsekaiCore's `TeamLogic.server().areOnSameSide`; this checkout consumes `isekaicore_version=0.4.0-build82`.
 
 Encounter monsters spawned by the same dungeon run also protect each other from friendly fire. Owned attacks resolve through their source, so a projectile inherits its shooter’s allegiance.
 
@@ -30,9 +30,9 @@ The integration does not define a second party roster or persist alliance state.
 | Projectile or `Ownable` | Continue through its owner. |
 | Other entity or null | None. |
 
-`areAllied` rejects null inputs and the same entity reference. Equal player anchors return true; distinct anchors require an available server and the delegated team comparison. When both anchors are absent, attributed `IsekaiCombatMob` sources in the same world can share `socialAlly` protection through a family or cohort. A single missing anchor rejects the pairing, so player ownership takes precedence over wild-pack membership. The default overload passes `includeAllies=false`.
+`areAllied` rejects null inputs and the same entity reference. Equal player anchors return true. The server compares distinct anchors through its team provider. When both anchors are absent, attributed `IsekaiCombatMob` sources in the same world can share `socialAlly` protection through a family or cohort. A single missing anchor rejects the pairing, so player ownership takes precedence over wild-pack membership. The default overload passes `includeAllies=false`.
 
-Client presentation can therefore recognise the same owner from tracked state, but should not infer authoritative cross-team membership without a server. `arePlayersOnSameSide` also rejects null or identical player references and always delegates with `includeAllies=false`.
+Party frames and support targeting recognise teammates on the client from the local player’s synced party roster. The server checks the team again when a spell lands. `arePlayersOnSameSide` also rejects null or identical player references and always delegates with `includeAllies=false`.
 
 ### Damage and effects
 

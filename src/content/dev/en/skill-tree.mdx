@@ -3,7 +3,7 @@ title: "Skill-tree Runtime"
 description: "The Puffish graph bridge, authoritative gates, learnable-power rewards and snapshot-based client screen."
 category: systems
 order: 70
-updated: 2026-11-26
+updated: 2026-12-06
 ---
 
 The skill-tree integration adds local unlock conditions and learnable-power rewards to Puffish Skills, then presents its state through a Modern UI screen. These are internal integration points under `internal.skills`, `util.skills`, `util.origins` and `client.screen.skilltree`; this subsystem does not expose an IsekaiExpansion public API facade.
@@ -73,9 +73,10 @@ Do not reuse a shared learnable power across unrelated reward definitions and as
 
 The server HEAD injection checks, in order:
 
-1. A category listed as a power gate requires an **active** Apoli power whose ID equals the category ID.
-2. A mapped race, class or profession category must match the player's current non-empty identity. A null identity or `Origin.EMPTY` does not reject at this step.
-3. A matching node requirement must pass its current-value comparison.
+1. The main tree requires a selection in each enabled race or class layer that offers the player a choice.
+2. A category listed as a power gate requires an **active** Apoli power whose ID equals the category ID.
+3. A mapped race, class or profession category must match the player's current non-empty identity. A null identity or `Origin.EMPTY` does not reject at this step.
+4. A matching node requirement must pass its current-value comparison.
 
 The `force` argument does not bypass these local checks. After they pass, Puffish decides whether the node exists, is already unlocked, excluded, connected and affordable. Its normal default is `required_skills = 1`, so the bundled multi-input junctions are alternatives. Normal affordability requires enough remaining points for both the node cost and any required-points floor, plus the required-spent-points floor. Dependency force can bypass those normal graph and budget restrictions.
 

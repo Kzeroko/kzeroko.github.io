@@ -3,7 +3,7 @@ title: "成长系统运行时"
 description: "等级存储、经验授予路径、玩家回调与装备成长的完整公式。"
 category: systems
 order: 34
-updated: 2026-11-27
+updated: 2026-12-06
 ---
 
 IsekaiCore 负责等级曲线和存储，异界扩展通过内部装备等级工具与事件处理器将其接入玩法。本页说明这些内部约定及依赖边界，并不新增公共门面。
@@ -74,7 +74,7 @@ Core 的战斗和战利品授予路径先运行奖励修正，再限制到类别
 
 家园休息效果提高每日战斗经验额度。命运天平可修饰战利品额度与战利品、任务途径发放的经验。读取额度时按当前效果计算，已经消耗的额度会保留。
 
-每个游戏周的第 6、7 天，冒险者的进境使每场战斗获得的经验及两种每日经验额度均提高 20%。基础额度为 101 时，活动额度为 121。参与进行中的副本时，战斗与战利品经验不消耗每日额度，死亡也保留冒险者经验。 `MODIFY_GRANT` 顺序处理经验倍率，`SHOULD_PLAYER_XP_CAP` 与 `SHOULD_PENALTY_DEATH_XP` 接受否决。`MODIFY_DAILY_XP_CAP` 在日历活动加成前调整个人额度。`AFTER_COMBAT_KILL_XP` 每次原始击杀触发一次。副本通关使用 `DUNGEON_COMPLETION`。[游戏活动](/zh-cn/dev/game-events/)。
+每个游戏周的第 6、7 天，冒险者的进境使每场战斗获得的经验及两种每日经验额度均提高 20%。基础额度为 101 时，活动额度为 121。参与进行中的副本时，战斗与战利品经验不消耗每日额度，死亡也保留冒险者经验。 `MODIFY_GRANT` 顺序处理经验倍率，`SHOULD_PLAYER_XP_CAP` 与 `SHOULD_PENALTY_DEATH_XP` 接受否决。`MODIFY_DAILY_XP_CAP` 在日历活动加成前调整个人额度。每次符合条件的击杀都会触发一次 `AFTER_COMBAT_KILL_XP`，即使击杀者获得的经验为零。队伍桥接会对其余处于生存或冒险模式的在线队员逐一调用 `PlayerExpFormula.combat` 和 `PlayerExpGrant.combat`，按各自的倍率与额度发放经验。副本通关使用 `DUNGEON_COMPLETION`。[游戏活动](/zh-cn/dev/game-events/)。
 
 连续击杀计数绑定玩家所在的水平 64 × 64 区域。前 18 次不减收益；之后乘以 `0.84 ^ (kills - 18)`，从第 78 次起明确为零。间隔超过 240 ticks（12 秒）时，先从旧计数减去 2 再递增；切换区域或间隔超过 900 ticks（45 秒）时重置计数。该计数属于临时状态，不在上述 NBT 中。
 
