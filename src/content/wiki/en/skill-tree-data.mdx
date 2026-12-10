@@ -3,7 +3,7 @@ title: "Skill-tree Data"
 description: "Add unlock conditions to Puffish skill nodes and grant local learnable powers as rewards."
 category: data
 order: 84
-updated: 2026-10-15
+updated: 2026-12-08
 ---
 
 Skill requirements add a condition to an existing skill-tree node. A separate reward bridge grants an Origins power when Puffish Skills updates that definition's unlock count; neither format creates the graph itself.
@@ -23,9 +23,9 @@ This is the first condition from the bundled main requirement file:
 ```json
 {
   "isekaiskills:main": {
-    "aegis_t1_gate": {
+    "aegis_hub_3": {
       "condition_type": "level",
-      "condition_value": 10
+      "condition_value": 20
     }
   }
 }
@@ -38,7 +38,7 @@ As an override of `data/isekaiexpansion/skill_requirement/main.json`, this repla
 | Field | Type | Default | Meaning and limits |
 | --- | --- | --- | --- |
 | `<category-id>` | `object` | Entries optional; empty root accepted | Resource identifier of the Puffish category. The example uses `isekaiskills:main`. Invalid syntax stops that file. |
-| `<node-id>` | `object` | Entries optional | Exact node key in that category's skills data. The example uses `aegis_t1_gate`. No existence check is performed here. |
+| `<node-id>` | `object` | Entries optional | Exact node key in that category's skills data. The example uses `aegis_hub_3`. No existence check is performed here. |
 | `condition_type` | `string` | Required | Exact lowercase name from the table below; unknown names fail. |
 | `condition_value` | `integer / number / string` | Required | Type depends on the condition. Numeric conversion does not impose gameplay ranges or a non-negative clamp. |
 | `identifier` | `string` | Required for `attribute` and `talent`; otherwise absent | Attribute or talent resource ID. If supplied for another condition it must still parse, but does not affect that condition. |
@@ -77,9 +77,9 @@ Place this reward entry inside a Puffish skill definition's rewards list. It is 
 | `data` | `object` | Required | Local reward payload; unused keys inside it are rejected. |
 | `power` | `string` | Required | Syntactically valid Origins power ID; existence is resolved when applying the reward. |
 
-Puffish Skills counts unlocked nodes sharing a definition and supplies that count to the reward. The local bridge grants the power through `isekaiexpansion:learnables`; upgradeable powers use the count as their level, bounded by their declared maximum. At a count of 0 it removes that source. A missing power type is ignored by the bridge, so a successfully parsed reward can still grant nothing. Class skills keep their class grant. Each purchased node adds one rank above the starting rank.
+Puffish Skills counts unlocked nodes sharing a definition and supplies that count to the reward. The local bridge grants the power through `isekaiexpansion:learnables`; upgradeable powers use the count as their level, bounded by their declared maximum. At a count of 0 it removes that source. A missing power type is ignored by the bridge, so a successfully parsed reward can still grant nothing. Class mastery upgrades grant separate rank-marker powers. Innate Provoke retains its class grant.
 
-The main tree's active powers use `meta.max_level`, `meta.cooldown` and `meta.energy`, not legacy top-level equivalents. [Skill-tree runtime](/en/dev/skill-tree/) covers their current authoring path; the current tree's active effects are described in [Wheel of Fate](/en/wiki/skill-tree/).
+Active powers in the mastery categories use `meta.max_level`, `meta.cooldown` and `meta.energy`, not legacy top-level equivalents. [Skill-tree runtime](/en/dev/skill-tree/) covers their current authoring path; the current tree's active effects are described in [Wheel of Fate](/en/wiki/skill-tree/).
 
 ## Validation
 

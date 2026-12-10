@@ -3,10 +3,10 @@ title: "Quest Rewards"
 description: "Reward payloads, recipient fallbacks, runtime validation and partial-failure behaviour."
 category: data
 order: 92
-updated: 2026-10-25
+updated: 2026-12-07
 ---
 
-Quest rewards run in array order after the quest is recorded as complete. For [bounties](/en/wiki/bounty-quests/), this occurs when the original signer settles the writ with a receptionist serving its issuing pool. Each entry has its own result: a failed reward does not restore the quest or undo earlier grants, and later entries still run.
+Quest rewards run in array order after the quest is recorded as complete. For [bounties](/en/wiki/bounty-quests/), this occurs when a current member of the original party settles the writ with a receptionist serving its issuing pool. Each entry has its own result: a failed reward does not restore the quest or undo earlier grants, and later entries still run.
 
 ## Where the files live
 
@@ -70,11 +70,11 @@ For `scope: personal`, all recipient distributions select only the online owner.
 
 | Distribution constant | JSON value | Resolution order |
 | --- | --- | --- |
-| `PICKER` | picker | Online player matching the saved picker UUID; otherwise the finisher; otherwise all online players currently in the completed quest's profile |
+| `PICKER` | picker | Online member of the original party matching the saved picker UUID; otherwise the finisher; otherwise all online players currently in the completed quest's profile |
 | `FINISHER` | finisher | Finisher if present; otherwise all online players in that profile |
 | `TEAM_ONLINE` | team_online | All online players whose current quest-profile key matches the completed quest |
 
-Each recipient receives the **full authored amount**, not a share divided among members. Team recipients may be in different dimensions. Offline players are not queued for later delivery. An online picker is resolved by UUID without checking that they still belong to the completed profile; the fallback finisher is likewise used directly.
+Each recipient receives the **full authored amount**, not a share divided among members. Team recipients may be in different dimensions. Offline players are not queued for later delivery. A picker who has left the original party uses the same fallback as an offline picker.
 
 Recipient-based entries fail when resolution returns nobody. `world_flag` has no recipient requirement. Each reward resolves recipients at its own execution time, so the list is not snapshotted once for the entire reward array.
 

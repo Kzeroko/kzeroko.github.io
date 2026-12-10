@@ -3,7 +3,7 @@ title: "Structure-space Runtime"
 description: "Property identity, acquisition, access checks, furniture surveys, persistence and client snapshots."
 category: systems
 order: 82
-updated: 2026-11-22
+updated: 2026-12-10
 ---
 
 `net.kzeroko.isekaiexpansion.api.structurespace.StructureSpaceAPI` is the public facade for server-owned homes. It delegates to `internal.structurespace.StructureSpaceService`; storage is package-private, while `SpaceShape`, `SpaceEntry` and `HomePermission` are internal types exposed by the facade's current signatures.
@@ -84,6 +84,26 @@ The block-change hook runs after `WorldChunk.setBlockState` on the server thread
 Before `ServerWorld.wakeSleepingPlayers`, eligible sleeping residents are checked against the actual bed. Rested lasts 12000 ticks for renters or 24000 for owners. Owners additionally receive 24000 ticks of Hearthbound only from a ready positive tier. No new award means no explicit removal of an old Hearthbound effect.
 
 `HomeRestEffects` holds every duration and bonus as a constant, and the home screen reads its figures from there. `isekaiexpansion:home_rested` adds a MULTIPLY_TOTAL maximum-health modifier of 0.05. `isekaiexpansion:hearthbound` uses 0.02 maximum health and 0.01 movement speed per effect level. The housing combat-cap multiplier is `1 + 0.1 × restedPresent + 0.02 × min(5, hearthLevel)`; Fate Balance tracks loot-cap modifiers separately from this home combat multiplier. Awarding effects does not directly heal. Effect removal clamps excess current health.
+
+### Title deeds
+
+`internal.structurespace.DeedService` owns claiming. Using a `TitleDeedItem` opens the survey; `DeedSurvey.survey` judges a plot against its `DeedTier` and the world, and `DeedService.claim` runs it again before `StructureSpaceStorage.claimDeed` commits. A claimed plot is an ordinary owned property: structure `isekaiexpansion:title_deed`, group `isekaiexpansion:deed/<tier>`, room `plot`, the anchor at the centre of its floor, capacity 1, renting and buying disabled, and the tier on its definition. Relinquishing removes the property and returns the deed through `offerOrDrop`. Both paths notify `HomeRespawnController`; claiming also fires `ON_SPACE_BOUGHT`. Removing the final owner through `removeMember` lets a plot lapse without returning the deed. `bind` refuses an anchor a deed plot occupies, and storage never lets a deed plot and an authored home replace each other.
+
+| Survey check | Rule |
+| --- | --- |
+| Tier limits | `DeedTier.fault`: sides, footprint and height. |
+| Oversized plot | More than 64 blocks on any axis returns the tier fault alone, before any world query. |
+| Dimension and limit | `deedDimensions`; `deedsPerPlayer` clamped to 1–8 and counted across worlds from `DeedTerritory`. |
+| Reach | Horizontal distance from the surveyor to the plot at most `DeedSurvey.REACH`, 48 blocks. |
+| World | Build height and world border. |
+| Loaded | Every chunk under the plot loaded; otherwise the verdict stops at `UNLOADED`. |
+| Zones | `ProtectionZones.collectExcept` over the plot's full column, leaving out deed territory itself. |
+| Plots and homes | Other plots, and regions of homes without a deed, that intersect the column. |
+| Structures | Pieces from the loaded chunks' structure references that intersect the plot itself, minus the `isekaiexpansion:deed_claimable` structure tag. |
+
+A verdict carries at most 24 conflicts. Live survey requests are coalesced per player: one answer every 3 server ticks, the latest plot winning. Claims share the 5-tick acquisition throttle.
+
+`DeedTerritory` is the immutable per-world index of claimed plots; storage republishes it whenever a plot is claimed or removed. It is a `ProtectionZoneSource` covering each plot with no margin, registered in `DeedService.init`, and `PeacefulStructures` consults it: natural spawning is refused within `deedPeacefulRange` (0–64) of a plot's footprint at any height and blends back over `SpawnBoundary.WIDTH`, 32 blocks. `DeedAtlasSync` keeps each player's map copy. Every 40 ticks, staggered by entity ID, and on join and dimension change, it sends the 256 plots nearest the player, each with a standing of OWN, ALLY (through IsekaiCore teams) or NEIGHBOR, but only when a stamp of the plots and standings changed. The client copy, `internal.atlas.client.deed.DeedPlots`, feeds the Xaero minimap and world-map layers and the Diorama addon.
 
 ## Contracts
 
@@ -172,6 +192,7 @@ Storage uses `IsekaiPersistData.key("structure", "spaces", 2)`: `data/isekaiexpa
 | `Spaces[].Access.Guests` | `list<compound>` | Empty | Reads at most 128 entries. |
 | `Spaces[].Access.Guests[].Player` | `UUID int[4]` | Invalid if absent | Guest UUID. |
 | `Spaces[].Access.Guests[].Permissions` | `int` | 0 | Restricted mask; negative removes the entry. |
+| `Spaces[].Deed` | `string` | Absent | Deed tier of a title deed plot: `cottage`, `garden_house`, `manor`, `homestead` or `farmstead`. An unknown tier fails the load. |
 
 Load does not rerun cross-home overlap checks or reconcile owner/renter duplication and capacity against members. Duplicate property keys overwrite in the map; every loaded definition is also indexed. Malformed entries can fail the load rather than being skipped. Treat this as a runtime save format, not an alternate permissive authoring format. Coziness, queue state, offers and preview subscriptions are not persisted.
 
@@ -201,7 +222,10 @@ Acquisition, ledger requests and permission edits share a 5-server-tick throttle
 | --- | --- |
 | `request_rent_space` | SpaceKey plus VarLong duration; valid offer and paid rent. Every outcome goes to chat and returns as the notice of a REFRESH registry reading. |
 | `request_buy_space` | SpaceKey; valid offer and paid purchase. Answered like a rental. |
-| `home_action` | Action enum as a VarInt: REFRESH, TEAM, GUEST or PREVIEW. TEAM and GUEST carry dimension, key, the guest UUID for GUEST and a VarInt mask; PREVIEW carries a boolean. REFRESH answers with an OPEN ledger; a permission edit answers with a REFRESH ledger, with a notice when it is refused. |
+| `home_action` | Action enum as a VarInt: REFRESH, TEAM, GUEST, PREVIEW or RELINQUISH. TEAM and GUEST carry dimension, key, the guest UUID for GUEST and a VarInt mask; RELINQUISH carries dimension and key; PREVIEW carries a boolean. REFRESH answers with an OPEN ledger; a permission edit or relinquishment answers with a REFRESH ledger, with a notice when it is refused and, for a relinquishment, when it succeeds. |
+| `deed_survey_request` | Claim flag, VarInt request number, hand, deed tier and plot box. A survey is coalesced as above; a claim passes the acquisition throttle and needs the matching deed in that hand. |
+| `deed_survey` | Server to client. Either the survey opening (hand, tier, suggested plot, verdict and plots left to claim) or an answer (request number, verdict and a sealed flag). |
+| `deed_atlas` | Server to client. Dimension and up to 256 plots, each with box, tier, standing and holder name of at most 16 characters. |
 | `open_spaces_screen` | Kind (REGISTRY or HOMES), delivery (OPEN, REFRESH or PREVIEW), balance, up to 256 entries, up to 512 names of at most 64 characters, the furniture digest of up to 16 categories and 256 pieces, then an optional notice key with a positive flag. |
 | `apply_space_editor` | Anchor, room/group strings (64 characters), capacity, rent/buy flags, fixed-long prices, ShowBox, Regions NBT and bind flag. Creative operator level 2, squared distance at most 4096, coordinate and contract validation. Binding happens before authoring fields are written. |
 | `unbind_space` | Anchor position; same operator/distance check plus loaded chunk and anchor block entity. |
@@ -215,13 +239,15 @@ Ledger snapshots traverse server worlds and take at most 256 homes before sortin
 
 On the client, `EstateScreens.deliver` runs on the Minecraft thread. A HOMES reading always updates the world preview, and PREVIEW stops there. A reading whose kind matches the open estate screen is folded into it on the UI thread, keeping the selection and map view; otherwise only OPEN opens a screen, so a REFRESH answer never reopens one the player closed. The screen does not pause the game and remembers the selected property per kind between instances; its data remains a snapshot.
 
+The estate screens film a property live with `client.screen.structurespace.orbit.PropertyOrbit` while `PropertyOrbit.filmable` holds: same dimension, centre within (clamped view distance − 1) × 16 blocks horizontally, and every chunk of the box loaded on the client. Otherwise they show the map below. The screens reach the game only through the package-private `EstateGame` seam, which `ClientEstateGame` implements in the game; offline checks install a scripted one.
+
 The screen's map is a client-only preview built on the reusable `client.render.preview` package; no server code is involved. `EstateScenes` reads a property on the Minecraft thread through `PreviewCapture`, which copies block states, block-entity data and biomes from loaded chunks only into an immutable `PreviewScene` covering the declared regions grown by one block. Each reading is laid over the last, so cells it could not see keep what was seen before. Records and their 96-pixel thumbnails last for the connection, at most 288, and a property is not read again within 4000 ms unless the player refreshes; the scenes themselves share a budget of 16,777,216 cells, the least recently read giving theirs up first. `PreviewModel` builds static vertex buffers on the render thread in 4 ms slices per frame through the game's own block, fluid and block-entity renderers, so resource packs and Fabric Rendering API models draw unchanged. A block whose renderer throws restarts the build without it and is drawn as a plain cube in its map colour; after 32 restarts every remaining model block stands in, and a block entity that throws while drawing is retired the same way. `PreviewRenderer` draws through vanilla programs into an offscreen target, holding Accelerated Rendering on its vanilla pipeline while block entities draw, and `PreviewSurfaceView` composites the result into the ModernUI layout with its perspective orbit camera, block picking and build-up. `PreviewFilter.cutaway` hides everything above the focused floor's ceiling layer and, in each column, the run of collision blocks at the top; a column solid from top to bottom stays as wall. Thumbnails render the ground floor under the same cut through `PreviewThumbnails`, which builds 3 ms per client tick. The guide action lights the single `RoomMarkRenderer` lamp for 600 ticks and is offered only within its 128-block drawing range; lodging brokers light it for 1800 ticks through `LodgingRoomMarkPacket` when they show or settle a room. The lamp's time only runs while no screen is open. Facing the room for 0.9 seconds, walls included, marks it noticed and fades it over 2.4 seconds; entering it settles it within 1.2 seconds; a realm change, or 15 seconds beyond 128 blocks, puts it out. While it is unnoticed and the room is outside the view cone, a HUD pointer circles the crosshair.
 
 ### Threading and protection scope
 
 Call world-state methods on the server thread after the world exists. Maps and storage are unsynchronised; the facade does not check or schedule thread affinity. Do not use it from generation workers: the processor explicitly queues registration. It strips anchors even when world/context/NBT is absent, and only catches errors around the later registration call.
 
-Home grants are enforced by the shared [protection layer](/en/dev/protected-zones/): block use and breaking, placement, restricted tools, bucket placement and pickup, sign edits, trampling and direct entity interaction or attack. Sleeping is guarded by the same layer through `ProtectedAction.SLEEP`. Creative operators level 2 bypass these guards. Dungeon restrictions, mining fatigue and the unbreakable tag can still reject an otherwise permitted action. Environmental damage from mobs, explosions, fire, fluids, pistons and dispensers is refused only inside protected zones, so a home outside every zone has player rules only. Integrations should call `allows` with the action-specific permission; do not substitute `hasSpaceAccess`.
+Home grants are enforced by the shared [protection layer](/en/dev/protected-zones/): block use and breaking, placement, restricted tools, bucket placement and pickup, sign edits, trampling and direct entity interaction or attack. Sleeping is guarded by the same layer through `ProtectedAction.SLEEP`. Creative operators level 2 bypass these guards. Dungeon restrictions, mining fatigue and the unbreakable tag can still reject an otherwise permitted action. Environmental damage from mobs, explosions, fire, fluids, pistons and dispensers is refused only inside protected zones, so a home outside every zone has player rules only. A title deed plot is a zone of its own. Integrations should call `allows` with the action-specific permission; do not substitute `hasSpaceAccess`.
 
 ## Extending it
 
@@ -259,7 +285,9 @@ Author furniture through the [data format](/en/wiki/structure-space-data/) rathe
 - Furnish overlapping regions, unload a required chunk and reload rules during a survey. Pending or stale results must not award Hearthbound.
 - Test an expired/wrong-dimension offer, changed server price, unknown guest and oversized packet lists. Check cross-dimension ledger permissions remain owner-only.
 - Save/reload a valid v2 world, then exercise all template rotations/mirrors and repeated generation without replacing a bound property.
-- Toggle two household seals quickly and confirm the second waits for the first; rent with insufficient funds and confirm the registry shows the refusal in place without reopening.
+- Toggle two household seals quickly and confirm the second waits for the first. Confirm rent and purchase stay disabled while funds fall short; spend the coins between proposal and confirmation and confirm the registry shows the refusal in place without reopening.
+- Survey a plot over a protected structure, another plot, an inn room and a mineshaft; only the mineshaft may pass. Seal, relinquish and confirm the deed returns, the buildings stay and spawning resumes.
+- Run `./gradlew.bat -I tools/estate/verify.gradle checkEstateScreen checkDeedSurvey --offline`, adding `-PestateArgs=zh_cn` for Chinese. These offline click tests drive the ledger, registry and survey screens through `ScriptedEstateGame`; reports and renders land under `build/estate-verification/`.
 - Look at a home while standing in it, travel beyond its chunks and reopen the ledger; the seen blocks must remain and never-loaded floor must stay blueprint.
 - Put a block whose renderer throws inside a home; the map must show a plain cube for it and draw everything else.
 

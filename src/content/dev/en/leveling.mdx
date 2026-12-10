@@ -3,7 +3,7 @@ title: "Progression runtime"
 description: "Level storage, reward routing, player callbacks and exact equipment growth formulas."
 category: systems
 order: 34
-updated: 2026-12-06
+updated: 2026-12-10
 ---
 
 IsekaiCore owns level curves and storage; Expansion's internal item-level helpers and event handlers connect those values to gameplay. This page describes those internal contracts and their dependency boundary, rather than introducing a new public facade.
@@ -50,7 +50,7 @@ NPC favour uses `NpcFavorTarget` and an NPC identity rather than the item's NBT.
 
 Core's combat and loot grant routes run reward modifiers, clamp against the remaining category budget, mutate levels and publish the granted amount. Its quest route has no daily category budget. Expansion’s scripted quest XP and Level Potion·Beta use `PlayerExperienceAPI.grantFixed`. The potion has a base value of 300 XP. Both apply the recipient’s Sanity Fracture before crediting the level handler directly.
 
-Expansion's server callbacks delegate to the internal `PlayerLevelRewards`. A rise adds the level delta as automatic main-tree points, a revert resets unlocked skills and sets the automatic points to the new level minus 1, and a reset erases the category. The category is `isekaiskills:main`, with automatic points under `isekaiexpansion:auto`. Positive granted-experience notifications and level-change notifications are separate paths.
+The server delegates level changes to `PlayerLevelRewards`. Every gained level adds one point to `isekaiskills:main` under `isekaiexpansion:auto`. `ClassMastery` sets the selected class's `isekaiexpansion:class_mastery` source to half the current level rounded down, up to 50. Puffish supplies the 2 starting points. Reversion refunds the Wheel and refunds the selected mastery build if its cost exceeds the new budget or a purchased node exceeds the new level. A full level reset erases the Wheel and every class category. XP notifications travel separately.
 
 `PlayerLevelGrowth` applies one persistent additive modifier per standard attribute. Each level above 1 contributes 0.2 to `minecraft:generic.max_health`, 0.003 to `playerex:health_regeneration` and 0.05 to `isekaiexpansion:heal_amplification`. Level transitions, login and respawn reconcile those modifiers against the resulting level. The stable IDs let a reset remove only the level contribution.
 
@@ -66,7 +66,7 @@ After the tree is updated, `PlayerLevelRewards.report` builds an internal `Playe
 
 The client presents the report as the level banner in `client.render.hudoverlay.level`. `LevelBannerClient` folds a `RISE` that starts at the open ceremony's level into that ceremony instead of opening another. It samples the status screen's combat power rating when a report arrives and again 4, 20 and 40 ticks later; the combat power line appears only when the report carries stat changes. A ceremony opens after 4 ticks once the player is in the world with no screen, the HUD shown, the debug screen closed and no cinematic scene or input lock. It plays `isekaiexpansion:ui.player_level_up` for a rise or `isekaiexpansion:ui.quest_fail_1` for a revert or reset when it appears and when a folded level re-lights it. Losing that view while the banner shows closes it within 220 ms. Quest resolutions and level banners take turns through `CeremonyStage`, so they never share the screen. The light is the `isekaiexpansion:level_banner` core shader, drawn at the end of the HUD beneath the ModernUI text.
 
-`LevelUpBonusPower` recomputes active modifiers using `max(0, playerLevel - 1)`. Its stable modifier identity includes the power, attribute and operation; losing or disabling the power removes its contribution. This is a recalculated temporary attribute contribution, not a permanent grant per callback.
+Level notifications immediately apply active class modifiers for `max(0, playerLevel - 1)` bonus levels. A power also checks its condition each tick. It updates its temporary modifiers only when its effective level changes and clears them on removal. The modifier identity includes the power, attribute and operation.
 
 ### Daily budgets and repeated kills
 
@@ -74,7 +74,7 @@ Budget ratios interpolate with `clamp((L - 1) / 60, 0, 1)`: combat 0.95 to 0.80 
 
 Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent.
 
-Adventurer’s Ascent raises combat XP earned per battle and both daily allowances by 20% on days 6 and 7 of each in-game week. An allowance of 101 becomes 121. Active dungeon participants earn combat and loot XP without using their daily allowances and keep their adventurer XP on death. `MODIFY_GRANT` chains earned-XP modifiers. `SHOULD_PLAYER_XP_CAP` and `SHOULD_PENALTY_DEATH_XP` accept vetoes. `MODIFY_DAILY_XP_CAP` adjusts the stored allowance before calendar bonuses. `AFTER_COMBAT_KILL_XP` fires once per eligible kill, including when the killer earns zero XP. The party bridge calls `PlayerExpFormula.combat` and `PlayerExpGrant.combat` for each other online member in survival or adventure mode. Each recipient gets their own modifiers and cap. Completion grants use `DUNGEON_COMPLETION`. [Game events](/en/dev/game-events/).
+Adventurer’s Ascent raises combat XP earned per battle and both daily allowances by 20% on days 6 and 7 of each in-game week. An allowance of 101 becomes 121. Active dungeon participants earn combat and loot XP without using their daily allowances and keep their adventurer XP on death. `MODIFY_GRANT` chains earned-XP modifiers. `SHOULD_PLAYER_XP_CAP` and `SHOULD_PENALTY_DEATH_XP` accept vetoes. `MODIFY_DAILY_XP_CAP` adjusts the stored allowance before calendar bonuses. `AFTER_COMBAT_KILL_XP` fires once per eligible kill, including when the killer earns zero XP. At kill time the party bridge checks each other online member in survival or adventure mode. It compares world identity and squared distance from the killer across all three axes, with an inclusive radius of 64 blocks. For each eligible recipient it calls `PlayerExpFormula.combat` and `PlayerExpGrant.combat`. Each recipient gets their own modifiers and cap. Completion grants use `DUNGEON_COMPLETION`. [Game events](/en/dev/game-events/).
 
 The combat streak belongs to a horizontal 64 × 64 cell at the player's position. The first 18 kills are unpenalised; subsequent rewards multiply by `0.84 ^ (kills - 18)`, with an explicit zero from kill 78. A gap greater than 240 ticks (12 seconds) subtracts 2 from the old streak before incrementing; a changed cell or gap greater than 900 ticks (45 seconds) resets it. This streak is transient rather than part of the NBT above.
 

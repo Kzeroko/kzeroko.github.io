@@ -3,7 +3,7 @@ title: "成长系统运行时"
 description: "等级存储、经验授予路径、玩家回调与装备成长的完整公式。"
 category: systems
 order: 34
-updated: 2026-12-06
+updated: 2026-12-10
 ---
 
 IsekaiCore 负责等级曲线和存储，异界扩展通过内部装备等级工具与事件处理器将其接入玩法。本页说明这些内部约定及依赖边界，并不新增公共门面。
@@ -50,7 +50,7 @@ NPC 好感使用 `NpcFavorTarget` 和 NPC 身份，不采用物品 NBT。其写�
 
 Core 的战斗和战利品授予路径先运行奖励修正，再限制到类别剩余额度，随后变更等级并发布实际授予量。其任务路径没有每日类别额度。异界扩展的固定任务经验和等级药水·贝塔通过 `PlayerExperienceAPI.grantFixed` 发放。药水的基础值为300点角色经验，两种奖励都会先按领取者的理智裂痕层数折算，再计入角色等级。
 
-异界扩展的服务端回调交给内部类 `PlayerLevelRewards` 处理：升级时按等级差增加主技能树自动点数；回退时重置已解锁技能并将自动点数设为新等级减 1；重置时清除类别状态。类别为 `isekaiskills:main`，自动点数使用 `isekaiexpansion:auto`。正向经验通知与等级变更通知是不同路径。
+服务端通过 `PlayerLevelRewards` 结算等级变更。每升一级就在 `isekaiskills:main` 的 `isekaiexpansion:auto` 来源下增加一点。`ClassMastery` 将当前职业的 `isekaiexpansion:class_mastery` 设为角色等级的一半，向下取整，最多 50 点。另有 2 点初始点数由 Puffish 提供。等级回退时轮环退点。职业树已花点数超过新额度，或已有节点的等级要求高于回退后的等级时，职业树也全额退点。完全重置时清空轮环与全部职业分类。经验获取通知单独发送。
 
 `PlayerLevelGrowth` 为每项通用成长属性维护一个持久加法修饰符。从 1 级起，每升一级，`minecraft:generic.max_health` 增加 0.2，`playerex:health_regeneration` 增加 0.003，`isekaiexpansion:heal_amplification` 增加 0.05。等级变化、登录和重生时按实际等级校准。各项修饰符的 ID 固定，重置时只移除等级提供的数值。
 
@@ -66,7 +66,7 @@ Core 的战斗和战利品授予路径先运行奖励修正，再限制到类别
 
 客户端在 `client.render.hudoverlay.level` 中把该记录呈现为等级横幅。若新的 `RISE` 从当前仪式的等级接续，`LevelBannerClient` 会把它并入该仪式，而不是另开一次。记录到达时以及其后第 4、20、40 tick，它会采样状态界面的战斗力评分；只有记录带有属性变化时才显示战斗力一行。仪式在 4 tick 后、且玩家位于世界中、未打开界面、HUD 显示、调试界面关闭、没有过场或输入锁定时开启。出现时以及并入新等级重新点亮时，升级播放 `isekaiexpansion:ui.player_level_up`，回退或重置播放 `isekaiexpansion:ui.quest_fail_1`。横幅显示中失去上述视野时，会在 220 ms 内关闭。任务结算与等级横幅通过 `CeremonyStage` 轮流登场，互不重叠。光效由核心着色器 `isekaiexpansion:level_banner` 在 HUD 末尾绘制，位于 ModernUI 文字之下。
 
-`LevelUpBonusPower` 使用 `max(0, playerLevel - 1)` 重新计算生效中的修饰符。稳定修饰符身份包含能力、属性和运算方式；失去能力或能力停用时移除贡献。因此它是持续重算的临时属性贡献，并非每次回调永久加点。
+等级通知按 `max(0, playerLevel - 1)` 个成长等级立即应用当前职业修饰符。能力每刻检查自身条件，仅在有效成长等级改变时更新临时修饰符，并在移除能力时清除。修饰符身份包含能力、属性与运算方式。
 
 ### 每日额度与重复击杀
 
@@ -74,7 +74,7 @@ Core 的战斗和战利品授予路径先运行奖励修正，再限制到类别
 
 家园休息效果提高每日战斗经验额度。命运天平可修饰战利品额度与战利品、任务途径发放的经验。读取额度时按当前效果计算，已经消耗的额度会保留。
 
-每个游戏周的第 6、7 天，冒险者的进境使每场战斗获得的经验及两种每日经验额度均提高 20%。基础额度为 101 时，活动额度为 121。参与进行中的副本时，战斗与战利品经验不消耗每日额度，死亡也保留冒险者经验。 `MODIFY_GRANT` 顺序处理经验倍率，`SHOULD_PLAYER_XP_CAP` 与 `SHOULD_PENALTY_DEATH_XP` 接受否决。`MODIFY_DAILY_XP_CAP` 在日历活动加成前调整个人额度。每次符合条件的击杀都会触发一次 `AFTER_COMBAT_KILL_XP`，即使击杀者获得的经验为零。队伍桥接会对其余处于生存或冒险模式的在线队员逐一调用 `PlayerExpFormula.combat` 和 `PlayerExpGrant.combat`，按各自的倍率与额度发放经验。副本通关使用 `DUNGEON_COMPLETION`。[游戏活动](/zh-cn/dev/game-events/)。
+每个游戏周的第 6、7 天，冒险者的进境使每场战斗获得的经验及两种每日经验额度均提高 20%。基础额度为 101 时，活动额度为 121。参与进行中的副本时，战斗与战利品经验不消耗每日额度，死亡也保留冒险者经验。 `MODIFY_GRANT` 顺序处理经验倍率，`SHOULD_PLAYER_XP_CAP` 与 `SHOULD_PENALTY_DEATH_XP` 接受否决。`MODIFY_DAILY_XP_CAP` 在日历活动加成前调整个人额度。每次符合条件的击杀都会触发一次 `AFTER_COMBAT_KILL_XP`，即使击杀者获得的经验为零。击杀发生时，队伍桥接逐一检查其余处于生存或冒险模式的在线队员。先比较世界实例，再用三维距离的平方判断队员是否在击杀者周围64格内，边界也计入。随后对符合条件的队员调用 `PlayerExpFormula.combat` 和 `PlayerExpGrant.combat`，按各自的倍率与额度发放经验。副本通关使用 `DUNGEON_COMPLETION`。[游戏活动](/zh-cn/dev/game-events/)。
 
 连续击杀计数绑定玩家所在的水平 64 × 64 区域。前 18 次不减收益；之后乘以 `0.84 ^ (kills - 18)`，从第 78 次起明确为零。间隔超过 240 ticks（12 秒）时，先从旧计数减去 2 再递增；切换区域或间隔超过 900 ticks（45 秒）时重置计数。该计数属于临时状态，不在上述 NBT 中。
 

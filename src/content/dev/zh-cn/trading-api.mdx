@@ -3,7 +3,7 @@ title: "交易 API"
 description: "在现有对话中打开权威商人目录，并查询玩家个人的生意交情。"
 category: api
 order: 145
-updated: 2026-10-28
+updated: 2026-12-08
 ---
 
 `TradingAPI`在已有的Blabber交谈中打开商人目录，并提供个人交情阶段查询。村民与NPC共用目录生成、支付、库存记录和照拂服务。玩家规则见[交易](/zh-cn/wiki/trading/)。
@@ -116,11 +116,11 @@ TradingAPI.registerOutputModifier((player, merchant, output) -> {
 
 ### 伊芙琳娜的专属目录
 
-`tools/trading/build_evelina_catalog.py` 仅生成 `npc/unique/mahoutsukai_evelina.json`，读取自定义法术与位阶标签，以及 `equipment/catalog.json` 和其中列出的装备集合。`SCROLL_PRICES` 为 1–13 位阶逐一设价；当前 6、8、10、12、13 位阶尚无法术。预留的 6 位阶价格为 12000 铜币，13 位阶为 360000。当前可购货品的价格见[交易](/zh-cn/wiki/trading/)。
+伊芙琳娜目录生成器读取已注册法术、学派与位阶标签、法术星能消耗以及装备定义，再根据位阶基准价与法术能力计算每份卷轴的标价。6 位阶现有冰川新星，8 位阶现有熔岩裂隙和陨石打击。10、12、13 位阶目前没有已注册法术。各位阶的卷轴标价区间见[交易](/zh-cn/wiki/trading/)。
 
-`shop_vessel` 排除独特魔导书及单项威力固定加成达到 20 的魔导书。`peak_flat_power` 逐项比较学派加成，包括治疗威力和以太能量；不累加不同学派，也不把急速与护盾容量算作学派伤害。百分比威力修正必须另行审核，否则抛出 `ValueError`。可售物品 ID 必须与 `BOOK_PRICES` 完全一致。
+生成器逐本检查已注册魔导书。`exclusion_reason` 排除独特遗物及任一学派固定威力加成达到 20 的书籍，治疗威力和以太能量也在检查范围内。`flat_powers` 分别记录各学派的加成，遇到学派威力的百分比修正时会报错，要求复核。`vessel_quote` 为每本可售魔导书单独估价。
 
-`POWER_PRICE_FLOORS` 规定售价底线，容量和附加属性可在此基础上加价。按达到的最高门槛取值：
+`POWER_FLOORS` 定义下表的价格界点。加成落在两个界点之间时，`power_floor` 按比例计算最低价，并向上取整到铜币。
 
 | 威力固定加成 | 最低价格（铜币） |
 | --- | --- |

@@ -3,7 +3,7 @@ title: "Balance profiles"
 description: "Shared weapon, potion, equipment and effect values."
 category: systems
 order: 65
-updated: 2026-10-20
+updated: 2026-12-09
 ---
 
 Internal balance profiles group related values in immutable records under `internal.balance`. Gameplay and tooltips read the same profile; durations carry their unit explicitly.
@@ -12,13 +12,16 @@ Internal balance profiles group related values in immutable records under `inter
 
 | Owner | Values |
 | --- | --- |
-| `WeaponBalance` | Melee constructor damage and attack-speed offset, leech abilities, Tenju, bows and projectiles. |
+| `WeaponBalance` | Melee constructor damage and attack-speed offset, leech abilities, Tenju, projectiles, and boss damage scaling for bows, crossbows and the Mecha arm cannon. |
+| `DomainOfEgoBalance` | Domain of Ego’s ranged damage, Frost conversion and crystal effects. |
 | `RavenBalance` | Raven's healing, stance, execution and Groove. |
 | `PotionBalance` | Restoration fractions, fatigue, timed buffs and substitute durations. |
 | `EquipmentBalance` | Named armour slots, Phoenix rebirth and Trinity Processor attributes. |
 | `EffectBalance` | Adapt, Aegis Ward and Spirit Mantle magnitudes. |
 
 These are internal Java authoring tables. They are compiled into the mod and have no reload listener, packet or public API facade. Both sides need the same build.
+
+The Ossuary Regent uses its own ranged damage profile. Ordinary arrows and bolts, enchanted arrows, woven arrows and arm-cannon shots each have a multiplier. An elemental rider uses the profile entry for the arrow that delivered it.
 
 Clocktower Staff uses `equipment/collections/arcana.json` and the common equipment flow. Its base weapon values remain 18 damage and −2.7 attack speed; bonuses and vessel limits follow [equipment balance data](/en/wiki/equipment-data/).
 

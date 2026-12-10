@@ -3,13 +3,13 @@ title: "Spell formulas"
 description: "Tune, chain and infuse spells on their manuscripts, within each formula's tier, stability and your school affinities."
 category: combat
 order: 26
-updated: 2026-12-04
+updated: 2026-12-08
 tags: ["Spells", "Formula Weaver", "Manuscripts"]
 ---
 
-A spell formula is what a manuscript casts: its own spell, tuned through a few notched arguments, optionally infused with one spell of the same form and followed by up to 4 chained spells. Every formula is rated on the same thirteen tiers as spells, must stay under a stability limit of 100 and must sit within your school affinities to be cast.
+A spell formula is what a manuscript casts: its own spell, tuned through a few notched arguments, optionally infused with one spell of the same form and followed by up to 4 chained spells. Every formula is rated on the same thirteen tiers as spells, must fit your stability limit and must sit within your school affinities to be cast.
 
-<Stats items={[{ value: '6', label: 'Spells per formula' }, { value: '4', label: 'Chained followers' }, { value: '60 ticks', label: 'Wait per follower', hint: '3 seconds' }, { value: '100', label: 'Stability limit' }]} />
+<Stats items={[{ value: '6', label: 'Spells per formula' }, { value: '4', label: 'Chained followers' }, { value: '60 ticks', label: 'Wait per follower', hint: '3 seconds' }, { value: '100', label: 'Base stability limit' }]} />
 
 ## What a formula can hold
 
@@ -23,7 +23,7 @@ The manuscript's own spell always leads. You change everything around it, but th
 | Delay precision | 1 tick (0.05 seconds) | 0 casts together; any whole tick within the range is allowed. |
 | Spells fused into one | 2 | A spell holds itself and one infused spell of its own form. |
 | Direct shots | 1 | A second direct shot is refused, whether chained or infused. |
-| Stability (strain) | 100 | The world load of one cast. A heavier weave is refused. |
+| Stability (strain) | 100, or 115 with Blue Shift | The world load of one cast. A heavier weave is refused. |
 | Tier | 1–13 | Past tier 13 the weave overloads and is refused. |
 | Name | 32 characters | Longer names are cut. |
 
@@ -186,7 +186,7 @@ Each spell needs the school affinity rank for its tuned tier: 1–2 require E, 3
 
 ## Stability
 
-Strain is the load one cast puts on the world: projectiles, circles, beams and area checks. Each spell starts from its selected Style’s strain in the table above and multiplies it by its notches; an infused spell adds its form's share of its own strain. The formula sums every spell's strain and must stay at or under 100.
+Strain is the load one cast puts on the world: projectiles, circles, beams and area checks. Each spell starts from its selected Style’s strain in the table above and multiplies it by its notches; an infused spell adds its form's share of its own strain. The formula sums every spell's strain. Your limit starts at 100 and rises to 115 with Blue Shift. Stillwater Hymn reduces the total by 20% when two Chorus voices are woven together, including a hymn infused into another.
 
 4 Astral Requiem circles at their 48° arc reach 96 strain on their own. Widening those 4 sweeps to 80° reaches 134.4, and slowing them to Sweep Velocity ×0.6 reaches 139.2; both are refused. 2 circles at 80° and the slowest sweep reach 97.44 and hold. Arcane Volley at 36 shots reaches 72, and infusing Starlight Salvo adds 9.6.
 
@@ -194,11 +194,11 @@ Strain is the load one cast puts on the world: projectiles, circles, beams and a
 
 | Cost | How it is computed |
 | --- | --- |
-| Energy | Each tier your notches climb adds 20% to a Style’s energy. Easing a Style down refunds 8% per tier, to no less than 60%. Pay the highest component cost plus 25% of the second highest. An infusion counts at its form’s share. Your caster modifiers apply last. |
+| Energy | Each tier your notches climb adds 22% to a Style’s energy. Easing a Style down refunds 6% per tier, to no less than 75%. Pay the most expensive component in full, 35% of the second most expensive and 15% of each remaining component. An infusion counts at its form’s share. Your caster modifiers apply last. |
 | Incantation | The lead's cast time × its Style cast multiplier × its Incantation notch, plus each follower's cast time × its Style cast multiplier × its notch × 0.35 when cast together or × 0.25 when delayed. Capped at ×2.5 of the lead's tuned cast. Haste and school talent then apply. |
 | Cooldown | Each tier your notches climb adds 20% to a Style’s cooldown, and never less than 0.6 seconds per tier. Easing refunds 6% per tier, to no less than 70%. Use the longest cooldown plus 10% of the second longest, counting infused partners at their form’s share. Cooldown reductions and haste then apply. |
 
-For example, Gravity Well at ×2.5 potency, ×2 magnitude and ×2.4 persistence rates tier 12. Before caster modifiers it costs 70 energy and recovers in 34.93 seconds. Held channels pay per delivery.
+For example, Gravity Well at ×2.5 potency, ×2 magnitude and ×2.4 persistence rates tier 12. Before caster modifiers it costs 74 energy and recovers in 34.93 seconds. Held channels pay per delivery.
 
 ## Carrying a formula
 

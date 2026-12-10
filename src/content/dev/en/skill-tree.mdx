@@ -3,7 +3,7 @@ title: "Skill-tree Runtime"
 description: "The Puffish graph bridge, authoritative gates, learnable-power rewards and snapshot-based client screen."
 category: systems
 order: 70
-updated: 2026-12-06
+updated: 2026-12-10
 ---
 
 The skill-tree integration adds local unlock conditions and learnable-power rewards to Puffish Skills, then presents its state through a Modern UI screen. These are internal integration points under `internal.skills`, `util.skills`, `util.origins` and `client.screen.skilltree`; this subsystem does not expose an IsekaiExpansion public API facade.
@@ -17,7 +17,7 @@ Puffish Skills owns graph configuration, player category state, point sources, d
 | `SkillRequirementLoader` / `SkillRequirementRegistry` | Load one local condition per category/node lookup; maintain category identity and active-power gates |
 | `SkillsModMixin` | Reject a server unlock before Puffish processes it when a local gate fails |
 | `LearnablePowerReward` / `SkillPowerUtil` | Translate reward counts into an Apoli power source and upgrade level |
-| `CommonEventFactory` | Feed IsekaiCore level changes into main-tree points |
+| `PlayerLevelRewards` / `ClassMastery` | Apply IsekaiCore level changes to the Wheel and the selected class's mastery budget |
 | `SkillTreeScreenController` | Capture dependency client state on the Minecraft client thread and submit unlock requests there |
 | `SkillTreeScreenFragment` / graph and texture views | Own interface selection, search, hold, pending state and rendering |
 
@@ -33,11 +33,11 @@ Puffish's category state stores unlocked node IDs, point amounts keyed by source
 
 | Level callback | Server-side change |
 | --- | --- |
-| Level up | Add `newLevel - oldLevel` to the automatic source |
-| Revert level | Reset main-tree skills, then set the automatic source to `newLevel - 1` |
-| Reset level | Erase the main category |
+| Level up | Add `newLevel - oldLevel` shared points. Set the selected class's level allowance to half the new level rounded down, up to 50. |
+| Revert level | Reset the Wheel and set its automatic source to `newLevel - 1`. Update the class allowance. Refund its purchases if they exceed the budget or a purchased node's level requirement exceeds the new level. |
+| Reset level | Erase the main category and the class mastery categories |
 
-These callbacks require a server player in a non-client world. They are not a join-time repair that continually forces the stored total to equal player level. Other sources remain relevant; normal points left are `min(total points, spent-point limit) - spent points`.
+`ClassMastery` owns the single `isekaiexpansion:class_mastery` source. On class selection it sets that source to the level allowance in the selected category and clears it in the others. The 2 starting points come from each category definition. When Puffish restores player data on login, reload or import, the server reapplies the allowance and keeps valid purchases in the selected class. Bonus sources stay in their own categories. Spendable points are `min(total points, spent-point limit) - spent points`.
 
 ### Requirements and reload
 
@@ -65,6 +65,8 @@ Puffish's own reload hides old categories, resets their rewards, loads configura
 
 `SkillPowerUtil.editLearnablePowerFromId` resolves the power type and returns silently if it is missing. A positive count grants the `isekaiexpansion:learnables` source. A count of 0 removes that source. Upgradable powers store their rank under the execution ID that activation, equipment scaling and inspection read. Intermediate refunds lower the rank and keep the power in the loadout. The `isekaiorigins:archery_active` factory uses the same rank tables and applies the current archery energy cost to activation and its preview. For a triggerable power in the CLASS category, the class owns the power and the stored count measures purchased ranks above rank I.
 
+The wheel fills each named description field at the player’s effective rank. Selecting a node or previewing an unowned power displays the minimum and maximum when that field changes across ranks. Class casts, martial arts and archery supply these fields from their combat definitions. Spell descriptions resolve the equipped formula’s tuning before rendering the same highlighted values.
+
 Do not reuse a shared learnable power across unrelated reward definitions and assume their counts will aggregate: each reward update supplies its own definition count to the same local power-level entry and source.
 
 ## Contracts
@@ -73,7 +75,7 @@ Do not reuse a shared learnable power across unrelated reward definitions and as
 
 The server HEAD injection checks, in order:
 
-1. The main tree requires a selection in each enabled race or class layer that offers the player a choice.
+1. A mastery category requires its exact class identity. The main tree requires a selection in each enabled race or class layer that offers the player a choice.
 2. A category listed as a power gate requires an **active** Apoli power whose ID equals the category ID.
 3. A mapped race, class or profession category must match the player's current non-empty identity. A null identity or `Origin.EMPTY` does not reject at this step.
 4. A matching node requirement must pass its current-value comparison.
@@ -91,12 +93,12 @@ Snapshots copy sorted node and edge lists, localised text, point state and eligi
 | Interface rule | Current implementation |
 | --- | --- |
 | Snapshot refresh | 150 milliseconds |
-| Search debounce | 180 milliseconds; localised title/description substring |
+| Search debounce | 160 milliseconds for a localised title or description match |
 | Unlock hold | 1.2 seconds on a monotonic clock |
 | Drag threshold | 5 interface units |
 | Pending unlock timeout | 5 seconds |
-| Confirmation effect | 900 milliseconds, after observing the server's unlocked state |
-| Geometry transition | 210 milliseconds |
+| Confirmation effect | 1.1 seconds after observing the server's unlocked state |
+| Camera movement | Exponential interpolation with a 75-millisecond time constant |
 
 `SkillTreeHold` consumes a press once. Completion clears its target but leaves the pressed latch set until release; auto-repeat cannot submit another unlock. Changing category, dragging, zooming, losing focus, leaving the graph or losing eligibility cancels a hold. Directional selection is spatial, not a traversal of prerequisite edges.
 
@@ -106,51 +108,28 @@ The screen does not pause or blur the world. Destruction removes refresh/search 
 
 ## Extending it
 
-Author the text once on the `description` key referenced by the power or archery definition. For Sevenfold Starfall, `powerdesc.isekaiexpansion.active_starfall_volley` contains `{radius}` and `{stars}`. The skill screen and hold caption fill those fields for the learned rank. The tree, Origins power list and Apoli item tooltip show the progression across ranks. A value shared by every rank appears once.
-
-The English and Simplified Chinese entries must use the same field names and may reorder or repeat them. Triggerable powers expose their rank table through names such as `{energy}` and convert the configured cooldown to seconds with `{cooldown_seconds}`. Use `descriptionValue` for values derived by the handler. Archery techniques supply fields from their training and hit profiles, including `{weapon_damage}`. Ordinary descriptions can remain plain text.
-
-### Main-tree authoring
-
-The generator is `tools/puffish_main_tree/generate_main_tree.mjs`. Edit its branch specifications and construction rules, then run it from the repository root. It overwrites the generated category, graph definitions, node/connection data, requirement file, passive and active power files, and Puffish language category files. Review those diffs before accepting them; manual edits to those generated files are not a separate merge input.
+Edit `tools/puffish_main_tree/constellations.mjs` for the seven tracks, bridges and crowns. Edit `mastery_skills.json` for the class skills, rank costs, names and branch descriptions. The main generator writes the shared category and invokes the mastery generator for every registered class. It also writes their local level conditions, Origins powers and bilingual Puffish language sources.
 
 ```powershell
 node tools/puffish_main_tree/generate_main_tree.mjs
-./gradlew.bat assembleLanguageFiles
 node tools/puffish_main_tree/validate_main_tree.mjs
+./gradlew.bat assembleLanguageFiles
 ```
 
-Generated balance, missing-asset and SVG reports go to `build/puffish-main-tree/`. They are local generator output, not authored documentation. The balance report's proposed active-skill targets do not describe implemented effects.
+Every node has its own definition. A class attribute node grants a conditioned power keyed to its class identity. A legacy grants Puffish attribute modifiers directly. Changing or emptying the class layer refunds class purchases through Puffish, which removes these modifiers and the learned Apoli grants. Joining clears purchases in inactive classes. Active ranks II and III use learned marker powers, as do branch choices. The server resolves the effective rank before entering the normal right-wheel trigger path. The 24 martial and 6 archery nodes are separate optional endpoints.
 
-Keep stable node IDs when changing layout: saved progress is keyed by node ID. Reusable definitions describe rewards; repeated active nodes intentionally reuse a definition so the reward count becomes rank. The current graph has 476 nodes, 181 definitions, 622 directional connections and 7 exclusion pairs. Its 42 confluence nodes have no outgoing connection.
+The four frame families are `minor`, `major`, `branch` and `capstone`. Each selects a locked, available or unlocked texture in `textures/puffish/frame/`. White glyphs use `icon_attribute/` or `icon_skill/`. The renderer overlays a lock on larger unavailable nodes. A path connecting two unlocked nodes uses the bright line style.
 
-The validator checks reachability, definitions, resource textures, power registration, bilingual language assembly, player attribute registration, stage budgets, capstone exclusions, active rank counts and node spacing. Connection crossings are warnings. It does not simulate all server reloads, multiplayer unlock races or combat effects.
-
-### Weapon lessons and incomplete spells
-
-Martial lessons and the five general archery lessons end optional attribute paths. A martial reward grants an `isekaiorigins:martial_training` power. Its `arts` list contains registered art IDs, and `trained` grants rank II. The server intersects the ordered presets in `data/<namespace>/martial_presets/` with the player’s grants for the held weapon category. A beat with a `slashTrail` window samples the held weapon through the existing trail renderer. Ground impacts use `TerrainImpactAPI`, a launched slash carries its effect on the projectile, and a thrust starts its burst at the weapon tip just early enough for the flash to land on contact. Each incomplete spell lesson grants an `origins:simple` marker, costs zero and has no outgoing edge.
-
-### Active effect implementation
-
-The current handlers are `AegisDomainSkill`, `HeroicRushSkill`, `ThousandfoldEdgeSkill`, `ProvidenceMarkSkill`, `AstralNovaSkill` and `SanctuarySkill`. Each extends `LearnableActiveSkillSkeleton`; each `execute(SkillTriggerContext)` body is empty.
-
-The base class assigns `isekaiexpansion:learnable_active_<path>` and forwards `onTrigger` to `execute`. The matching Origins resources use type `isekaiorigins:triggerable_skill`, side `ACTIVE`, category `LEARNED` and that handler ID. Their `meta` carries `max_level = 3`, `cooldown = "0"` and `energy = "0"`. Cooldown and energy expressions must evaluate as non-negative integers through `SkillUpgradeMeta`; the resource does not use legacy top-level upgrade keys.
-
-Implement effects inside the registered handler and read rank/cost context through the existing trigger path. `SkillPowerUtil.tryTriggerSkill` checks activation policy, cooldown and energy; after an accepted execution it charges energy and sets the haste-adjusted cooldown. A `DynamicCooldownSkill` can resolve its own cooldown and return false from `appliesAbilityHaste` for a fixed lock or a carried-over clock. The empty skeleton still returns through that accepted path, so changing only the metadata could charge a player for an empty effect. Update the handler, generated metadata, validator assumptions and player documentation together.
-
-The frame names used by the generator match the shipped `circle_rank_1`, `circle_rank_2`, `circle_rank_3`, `hexagon_rank_2` and `hexagon_rank_3` texture families, with corresponding dark variants. Adding a reward or icon must pass asset and translation validation before publishing the regenerated graph.
+The trigger pipeline applies ability haste to a skill cooldown unless its handler overrides `appliesAbilityHaste`. A cooldown-bypass follow-up keeps the running cooldown.
 
 ## Verifying
 
-- Run the validator after language assembly. Check all nodes remain reachable and confluences do not bypass stage gates.
-- Start a fresh player, unlock Appraisal, then test each gate immediately below and at its level/spending threshold. Confirm a multi-input junction needs only the configured predecessor count.
-- Choose either capstone and verify its partner is excluded. Compare ordinary unlocks with a trusted dependency force call: local requirements must still apply.
-- Unlock the same active definition at its 3 rank nodes, reduce ranks through dependency reset flows and verify the learned loadout reconciles.
-- Reload a valid requirement edit while connected, compare server rejection with the stale client view, then reconnect and compare again. Test a bad entry after a good entry in the same file and a duplicate in another file.
-- Hold, drag, zoom, change category, lose focus, close and reopen while a request is pending. Confirm only an observed server unlock starts the confirmation effect and old fragments stop receiving updates.
-- Test on a dedicated server as well as an integrated server. Source verification and the static graph validator do not establish multiplayer or rendering behaviour by themselves.
+- Regenerate and validate all categories. Check the live server log for successful Puffish data loading.
+- Spend a point on either side of a bridge, purchase a side lesson, and test a locked crown immediately below and at its level requirement.
+- Learn a class active and its two rank markers. Change class, then use a class reset item and pick the same class. Check that the legacy modifiers, purchased ranks and loadout entries are removed and the mastery points can be spent again.
+- Switch to a first-time class at level 60 and spend its 32 mastery points. Reconnect and verify the balance and purchases. Revert below a purchased node's level gate and check that the class build is refunded.
+- Check local and remote clients after an unlock, a reconnection and a data reload.
 
 ## Related
 
 [Wheel of Fate](/en/wiki/skill-tree/) is the player guide. [Skill-tree data](/en/wiki/skill-tree-data/) specifies local condition and reward payloads. [Progression runtime](/en/dev/progression/) covers identity changes, and [Talents runtime](/en/dev/talents/) covers talent condition state.
-

@@ -3,7 +3,7 @@ title: "Demon circulation runtime"
 description: "Paid-energy accounting, shared reserve ownership, activation transitions and owner-only HUD synchronisation."
 category: systems
 order: 36
-updated: 2026-11-05
+updated: 2026-12-08
 ---
 
 The Demon circuit is an internal race subsystem. `DemonCirculationState` owns the accounting; the player component advances it on the server and projects it into status markers and the HUD. Gameplay values are listed in the [Demon guide](/en/wiki/demon/).
@@ -64,7 +64,7 @@ The Studio-authored effect uses Oni's flame material in six inward currents. Its
 | Controller lifetime | 90 native frames |
 | Size control | Dynamic input 1 |
 
-Native frames run at 60 frames per second. The effect has no release trigger or recurring emitter. The second press uses `isekaiexpansion:cast.buff_1`; the opening press retains `isekaiexpansion:fx.overload`. These visual timings do not change the three-second energy recovery.
+Native frames run at 60 frames per second. The effect has no release trigger or recurring emitter. Opening plays `isekaiexpansion:fx.overload` with a charge tail four ticks later. Reclaim plays `isekaiexpansion:cast.buff_1` followed by a quieter dark resonance three ticks later. These visual timings do not change the three-second energy recovery.
 
 `RetriggerableSkill` reports the handler's current follow-up phase independently of `CooldownBypassSkill`. The owner-only `isekaiexpansion:skill_phase` component derives both flags from live powers, refreshes after accepted activation and on server ticks, and synchronises only changes. It saves no phase data. `SkillPhaseAPI` exposes the read-only flags; the server handler remains the authority for activation. See [origin icon assets](/en/dev/origin-icons/) for the optional `_rt` texture convention.
 

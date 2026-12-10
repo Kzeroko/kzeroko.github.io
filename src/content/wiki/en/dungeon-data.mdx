@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-12-06
+updated: 2026-12-09
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -13,6 +13,14 @@ A native dungeon combines a server definition, Jigsaw templates and a configured
 Definitions live at `data/<namespace>/dungeons/**/*.json`. A file normally uses its resource ID, unless `id` overrides it. Jigsaw pools and templates remain ordinary world-generation resources; titles and messages use client language files.
 
 You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the visitors’ grille just outside the upper gaol gate. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. The muster gives the party seven seconds to rally. The west and north shutters descend once everyone is in the yard and clear of the gates. Both galleries stay open to the yard. Defeating the turnkeys raises both shutters and opens the southern postern into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Use your main hand to claim your share from the funerary chests. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. After a clear, each participant can enter the vault again in 120 seconds.
+
+Place an unlit Vigil Brazier (`isekaiexpansion:vigil_brazier`) in each exploration room that should count toward Extreme difficulty. The party must light every brazier in its generated layout before the final boss appears. A brazier counts once for the whole party. The last one rings for the party and announces the change. A layout with no braziers stays at its ordinary difficulty.
+
+At 82% health, the Ash-Crowned Regent gives the party 12 seconds to apply or refresh four different harmful effects and deal damage equal to 3% of his maximum health. Elemental Vulnerability effects do not count. Failure strikes the room and gives the Regent Sovereign Wrath, increasing his attack damage by 35% for the rest of the fight. His falling judgment beams also hit 35% harder.
+
+At 48%, the Regent marks a bearer for execution in 20 seconds. A guard must face the Regent and block within 3 blocks of the bearer for 1.5 uninterrupted seconds. The bearer can guard. Another raider must heal the bearer past full health for a total of 50% of the bearer's maximum health when marked. A 40 HP bearer needs 20 HP of overhealing. Each server tick can supply up to half the requirement from the same healer.
+
+Once both objectives are met, three stacks of Exposed Writ appear on the bearer. The other support players must land a protective blessing and finish three cleanses on the bearer. Each cleanse removes one stack, including Purifying Litany. Clearing the trial cancels the sentence. Failure strikes the room, sentences the bearer to death and gives the Regent Ossuary Aegis, reducing all incoming damage by 25%. Both failure effects can remain active together through a save and reload. They last until the encounter resets or the Regent dies.
 
 ## Minimal example
 
@@ -93,13 +101,15 @@ Unknown fields reject the definition at every parser-owned object level. Arrays 
 | `team_policy` | `string` | party | solo, party, open. Changes the recorded party key; gateway reuse currently does not enforce party separation. |
 | `time_limit_ticks` | `int` | 0 | Ticks; negative clamps to 0. Only timed uses it. Choose a positive duration: 0 normally expires immediately. |
 | `clear_cooldown_ticks` | `int` | 0 | Nonnegative. A successful clear prevents each participant from re-entering this dungeon ID at any entrance for this many world ticks. A value of 0 allows immediate replay. |
-| `completion_xp` | object | 0 XP | Set `boss_roster` to the final boss’s roster and `pool` to an integer from 1 to 1,000,000. Players in the same run share one boss contribution record, even if they entered with different parties. At clear, players still in the run divide the pool by their final-boss contribution, including their companions’ points. The Mourning Vault awards 600 XP. |
+| `final_boss` | object | No final boss | Identifies the roster bound to the run. Its encounter requires room bounds. |
+| `final_boss.roster` | string | Required | Must name a defined roster. An unknown name rejects the definition. |
+| `final_boss.xp_pool` | integer | 0 | 0–1,000,000 character XP. On clear, participating contributors divide the pool according to final-boss contribution, including their companions’ points. The Mourning Vault awards 600 XP. |
 | `structure` | `object` | Defaults below | Missing uses the default empty start pool. If present, start_pool and start_jigsaw are required. |
 | `scripts` | `array<object>` | [] | Ordered scripts; missing/empty adds no automatic completion. |
 | `rosters` | `object` | {} | Named encounter loadouts shared by the waves. |
 | `powerup_pool` | `array<object>` | [] | Weighted references to registered temporary upgrades for rogue_like offers. |
 
-The boss result opens on the same top contributor for everyone in the run. Effective heals, buffs and cleanses on another player or their companion earn full support credit. Using them on yourself or your own companion earns 25% of the usual points, up to 25% of the corresponding scoring cap. Overhealing and refreshing a buff for time it already covers earn no extra points.
+The boss result opens on your grade and placement. If only your companion scored, the result shows no personal placement. Effective heals, buffs and cleanses on another player or their companion earn full support credit. Using them on yourself or your own companion earns 25% of the usual points, up to 25% of the corresponding scoring cap. Overhealing and refreshing a buff for time it already covers earn no extra points.
 
 ### Structure
 

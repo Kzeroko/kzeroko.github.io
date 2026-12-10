@@ -3,7 +3,7 @@ title: "Dynamic player modules"
 description: "Grant-driven player state, archery execution and shared presentation ownership."
 category: systems
 order: 39
-updated: 2026-11-30
+updated: 2026-12-08
 ---
 
 `DynamicPlayerComponent` hosts optional internal modules under `isekaiexpansion:dynamic_player`. The host owns persistence and owner-only synchronisation; modules exist only while their live eligibility and source identity agree. These implementation types are internal, not public integration facades.
@@ -14,7 +14,7 @@ updated: 2026-11-30
 
 ## Runtime model
 
-Server reads and ticks reconcile modules. Disabled or changed identities detach the old instance before a replacement is created. Demon, Elf and Kitsune identities use the race layer; archery combines race, class and profession layers. Death is never copied into a replacement player. Client reads use the latest owner snapshot and never run gameplay reconciliation.
+Server reads and ticks reconcile modules. Disabled or changed identities detach the old instance before a replacement is created. Demon, Elf, Kitsune, Winged Spirit and Mecha use the race layer for identity. Class gauges use the class layer. Archery combines race, class and profession layers. Death is never copied into a replacement player. Client reads use the latest owner snapshot and never run gameplay reconciliation.
 
 | Host field | Type | Missing behaviour | Meaning |
 | --- | --- | --- | --- |
@@ -24,9 +24,13 @@ Server reads and ticks reconcile modules. Disabled or changed identities detach 
 
 Pending NBT survives initial component load ordering until the first server tick. A saved entry is consumed at most once. Dirty snapshots are sent every 4 ticks (0.2 seconds), only to the owner. The previous Demon component key is not read.
 
-`ArcheryModule` saves available technique IDs. Its readied technique is session state. The client sends the wheel choice again after synchronising the held slot and before bow release or crossbow use. Bursts, captured weapon references and shot timers are transient. The bounded burst definition owns count, wind-up, interval, hand commitment, animation and per-cast sequence factory; counts are limited to 1–64 and the last release must fit within 200 ticks (10 seconds). The prepared sequence owns its optional presentation through `start`, `tick`, `fire` and `close`. Starfall Volley checks overhead clearance before payment, then resolves each arrow’s lane at release and owns a transient circle that closes on completion or interruption. Its vertical velocity and fixed aperture are independent of `ProjectilePatternAPI.rain`. Cancellation clears only the sequence's action-lock source. Shared cooldowns remain outside the module.
+`ArcheryModule` saves available technique IDs. Its readied technique is session state. The client sends the wheel choice again after synchronising the held slot and before bow release or crossbow use. Bursts, captured weapon references and shot timers are transient. A burst declares its arrow count (1–64), arrows per beat (1 up to that count), wind-up, interval, hand commitment, animation and sequence factory. The last beat must land within 200 ticks (10 seconds). Its tick is `windup + floor((count - 1) / arrowsPerBeat) × interval`. The prepared sequence owns its optional presentation through `start`, `tick`, `fire` and `close`. Starfall Volley checks overhead clearance before payment, then resolves each arrow’s lane at release and owns a transient circle that closes on completion or interruption. Its vertical velocity and fixed aperture are independent of `ProjectilePatternAPI.rain`. Cancellation clears only the sequence's action-lock source. Shared cooldowns remain outside the module.
 
 CCA requires the host key in `fabric.mod.json` as well as in `ComponentsInitializer`. `verifyComponentMetadata` checks the central registry against that declaration and runs before `processResources` and during `check`; missing, stale or duplicate keys fail the build.
+
+`ModuleHudSnapshot` adds the Winged Spirit flight reserve, the Mecha charge and thruster fuel bars, and five calibration pips to the existing Demon, Elf and Kitsune displays. It also projects the current class gauge. Observers receive the Mecha chassis, flight, overclock and cannon action through tracked entity data. The numeric resource balances stay on the owner’s component.
+
+A construct rejects ordinary healing through both PlayerEx healing events. A completed repair kit applies the repair directly to its recipient. The recipient owns the repair cooldown across mechanics. An energy cell restores both gauges after its channel completes. Pressing Sprint during powered flight requests a short boost. The server tracks ceiling descent and the pilot can toggle the emergency glide after running out of fuel.
 
 ## Contracts
 
@@ -40,7 +44,7 @@ The client prepends archery entries to the existing spell selection and the left
 
 `EntityEffekAPI.registerConditional(type, predicate, profile)` installs a client entity binding whose predicate decides whether its effect exists. A false predicate sends the configured release trigger and drains finite particles. `Profile.withLocator(locator)` changes only the visual origin. Archery's locator samples the animated held item, ignores Iris shadow passes and blends into the actual arrow position during its first 2 client ticks (0.1 seconds). Rain and echo arrows bypass that blend and remain at their world emission point. Collision remains server-owned. Register presentation once at client initialisation; predicates and locators run on the client thread and must not mutate gameplay.
 
-The public tracked aiming pose is separate from owner-only resource state, allowing observers to see bow/crossbow grips. Trigger clips own the arms and legs while leaving head rotation to gameplay. Public start-time and draw-cycle fields drive the bow/crossbow pull model on every observer; they do not fake item use. Rapid Fire releases on ticks 8, 14, 20 and 26, and follows view pitch. Arrow Rain releases its harmless 60° signal on tick 12. Left-handed characters mirror the clips. Enchanted arrows keep their projectile model and add a narrow material sheath with a short axial wake. The projectile saves its presentation in `ise_arrow_art` and its captured school in `ise_archery_element`. Physical techniques use a silver-white shaft glint and contact flash when the archer has no elemental resonance. The neutral flight reads only input 1 for model scale. Ordinary shots from those archers have no effect attached.
+The public tracked aiming pose is separate from owner-only resource state, allowing observers to see bow/crossbow grips. Trigger clips own the arms and legs while leaving head rotation to gameplay. Public start-time and draw-cycle fields drive the bow/crossbow pull model on every observer; they do not fake item use. Rapid Fire follows view pitch and releases on ticks 4, 7, 10, 13 and 16. Arrow Rain releases its harmless 60° signal on tick 6. It starts its 32-arrow volley on tick 10 and fires two arrows every 2 ticks. Left-handed characters mirror the clips. Enchanted arrows keep their projectile model and add a narrow material sheath with a short axial wake. The projectile saves its presentation in `ise_arrow_art` and its captured school in `ise_archery_element`. Physical techniques use a silver-white shaft glint and contact flash when the archer has no elemental resonance. The neutral flight reads only input 1 for model scale. Ordinary shots from those archers have no effect attached.
 
 | Native input | Value | Meaning |
 | --- | --- | --- |

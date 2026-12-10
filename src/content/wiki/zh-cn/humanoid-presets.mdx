@@ -21,7 +21,7 @@ updated: 2026-10-18
 
 ### 在游戏中导入与导出
 
-角色编辑器在撤销按钮前提供「导入」和「导出」。导出保存当前预览，包括尚未确认的修改。状态界面导出的是已保存角色：在2秒内点击玩家模型4次，即可打开同样的确认档案。打开档案不会写入文件，点击「导出」才会保存。
+角色编辑器在撤销按钮前提供「导入」和「导出」。打开「导出」会结束试穿。导出文件会保存当前编辑的角色，包括尚未确认的修改。状态界面导出的是已保存角色：在2秒内点击玩家模型4次，即可打开同样的确认档案。打开档案不会写入文件，点击「导出」才会保存。
 
 每次导出都会在当前游戏实例的`config/isekaiseries/humanoid_presets/`中生成唯一的`.zip`预设包，不覆盖已有文件。Windows会打开文件资源管理器并选中新文件；其他系统在档案中显示保存结果。即使文件资源管理器无法启动，文件仍已保存，档案中仍能看到路径。预设包包含全部被引用的手绘彩绘，同一份彩绘被多个部件共用时只保存一次。彩绘尚未加载或超出存储限制时，导出会提示原因，不生成缺少内容的预设包；请等待角色贴图加载后重试。
 
@@ -131,8 +131,8 @@ updated: 2026-10-18
 | `palette.eyebrow` | `RGB` | `#2B2B33` | `eyebrow` 染色通道。 |
 | `palette.lip` | `RGB` | `#C97A78` | `lip` 染色通道。 |
 | `palette.blush` | `RGB` | `#E39C96` | `blush` 染色通道。 |
-| `palette.trait_primary` | `RGB` | `#FFFFFF` | `trait_primary` 染色通道，由随模组提供的角、尾巴以及猫、狐、机械和鱼人耳朵绑定。整合包中，Mermod 的人鱼尾巴也采用此颜色。 |
-| `palette.trait_secondary` | `RGB` | `#CCCCCC` | `trait_secondary` 染色通道，由随模组提供的角、尾巴以及猫、狐、机械和鱼人耳朵绑定。 |
+| `palette.trait_primary` | `RGB` | 材质本色，否则为 `#FFFFFF` | 控制主要的毛皮、角质、鳞片或装甲色。随模组提供的狐妖默认采用琥珀色毛皮。整合包中的 Mermod 人鱼尾巴也采用此颜色。 |
+| `palette.trait_secondary` | `RGB` | 材质本色，否则为 `#CCCCCC` | 控制次要花纹、内层毛皮或发光细节。改变狐妖外层毛色时，内耳和尾尖会保留原本的奶油色。 |
 | `palette.outfit_primary` | `RGB` | `#FFFFFF` | `outfit_primary` 染色通道。 |
 | `palette.outfit_secondary` | `RGB` | `#FFFFFF` | `outfit_secondary` 染色通道。 |
 | `palette.outfit_accent` | `RGB` | `#FFFFFF` | `outfit_accent` 染色通道。 |

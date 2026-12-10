@@ -3,7 +3,7 @@ title: "Spell data"
 description: "Current spell stages, projectiles, visuals, binding pools, item assignments and astral-energy maps."
 category: data
 order: 40
-updated: 2026-11-26
+updated: 2026-12-07
 ---
 
 Spell Engine owns spell definitions, binding pools and item assignments; IsekaiExpansion adds a separate astral-energy map. This page is checked against Spell Engine 1.10.10+1.20.1 and covers the active-spell, projectile, visual and item formats used by this integration.
@@ -344,13 +344,13 @@ Spell definitions use the dependency's generic JSON decoder. Unknown fields are 
 
 Assignment files require an object containing `spell_container` or `spell_choice`. Empty text, a non-object root, a bare container or a wrapper whose members both fail decoding is warned about and skipped. Members decode independently: a valid choice can survive a bad container. An explicit empty container is accepted to override and disable an item's default. Unknown fields are ignored; invalid access enum spelling fails that member. On startup the assignment map is replaced by successfully parsed entries.
 
-Energy application clears the old map first. An empty object contributes nothing. Empty keys and nonpositive values log errors and skip that entry. Values use integer conversion rather than strict integer validation; author integer JSON numbers. A conversion exception logs and stops the rest of that file, preserving entries already inserted; other files continue. Spell IDs are not parsed or checked by this loader, so misspellings can silently remain unused.
+Each reload builds a fresh energy map and replaces the previous one. An empty object contributes nothing. Empty keys and nonpositive values log errors and skip that entry. Values use integer conversion rather than strict integer validation; author integer JSON numbers. A conversion exception logs and stops the rest of that file, preserving entries already inserted; other files continue. Spell IDs are not parsed or checked by this loader, so misspellings can silently remain unused.
 
 ## Reloading
 
 Treat spell definitions as world-registry data and item assignments as server-start data in this pinned dependency version: restart/reopen the world after changing them. The dependency synchronises the spell registry and assignment data when clients join. Resource images, models and animations still need the matching client resource pack.
 
-IsekaiExpansion energy files reload with server data, but the resolved energy map is currently sent to clients only on join. Reconnect after `/reload` to refresh client energy checks and tooltips. This differs from formats such as emoji data that explicitly broadcast after successful reload.
+When a player joins or `/reload` succeeds, the server sends the current energy map. Connected players see updated costs in spell tooltips and the Weaver.
 
 ## Related
 

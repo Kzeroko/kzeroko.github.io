@@ -21,7 +21,7 @@ Titles use `humanoid_preset.<namespace>.<path>` and descriptions add `.desc`. Sl
 
 ### Import and export in game
 
-The character editor has **Import** and **Export** buttons before Undo. Export captures the current preview, including edits you have not confirmed. The status screen exports your saved character: click its player model 4 times within 2 seconds to open the same confirmation dossier. Opening the dossier does not write a file; choose Export to save it.
+The character editor has **Import** and **Export** buttons before Undo. Export saves your current edits, including those you have yet to confirm. Opening Export ends a temporary outfit try-on. The status screen exports your saved character: click its player model 4 times within 2 seconds to open the same confirmation dossier. Opening the dossier does not write a file; choose Export to save it.
 
 Each export creates a unique `.zip` bundle in `config/isekaiseries/humanoid_presets/` inside the active game instance. Existing files are never overwritten. Windows opens Explorer with the new file selected; other systems keep the result in the dossier. If Explorer cannot start, the file is still saved and its path remains visible. The bundle includes every referenced painted overlay, stored once even when several parts share it. If paint is unavailable or exceeds its storage limit, export reports the problem without creating an incomplete bundle; wait for character textures to load and retry.
 
@@ -131,8 +131,8 @@ Signed face values clamp to -1–1 and nonfinite values become 0. Eye scale requ
 | `palette.eyebrow` | `RGB` | `#2B2B33` | Tint for `eyebrow`. |
 | `palette.lip` | `RGB` | `#C97A78` | Tint for `lip`. |
 | `palette.blush` | `RGB` | `#E39C96` | Tint for `blush`. |
-| `palette.trait_primary` | `RGB` | `#FFFFFF` | Tint for `trait_primary`, bound by the bundled horns, tails and the feline, kitsune, mecha and mermaid ears. In the pack, a Mermod mermaid tail takes this colour too. |
-| `palette.trait_secondary` | `RGB` | `#CCCCCC` | Tint for `trait_secondary`, bound by the bundled horns, tails and the feline, kitsune, mecha and mermaid ears. |
+| `palette.trait_primary` | `RGB` | material swatch, otherwise `#FFFFFF` | Main fur, horn, scale or shell colour. The bundled kitsune uses amber fur. Mermod also uses this colour for its mermaid tail in the pack. |
+| `palette.trait_secondary` | `RGB` | material swatch, otherwise `#CCCCCC` | Secondary markings, inner fur or luminous details. Changing the kitsune’s outer fur preserves its cream inner ear and tail tip. |
 | `palette.outfit_primary` | `RGB` | `#FFFFFF` | Tint for `outfit_primary`. |
 | `palette.outfit_secondary` | `RGB` | `#FFFFFF` | Tint for `outfit_secondary`. |
 | `palette.outfit_accent` | `RGB` | `#FFFFFF` | Tint for `outfit_accent`. |

@@ -3,7 +3,7 @@ title: "Dungeon runtime"
 description: "Native session lifecycle, placement, restart recovery, aggregate NBT and internal extension contracts."
 category: systems
 order: 174
-updated: 2026-12-05
+updated: 2026-12-09
 ---
 
 The native dungeon runtime owns session membership, instance placement, encounter progress and temporary upgrades on the server. When placing a dungeon over a used slot, native pool elements install the fluid states stored in the templates. A dry stair replaces an old waterlogged stair, while authored cistern sources remain filled. The layout baseline also retains the chosen template IDs, rotations and bounds used by the Studio atlas export.
@@ -14,7 +14,7 @@ Dungeon boon drafts and class satchels share the client reward kit in `client.sc
 
 ## What it does
 
-`internal.dungeon` is an internal subsystem. Its only public facade is `DungeonAPI.currentDungeon`, which returns the definition ID of the active run a player stands in. It is empty outside a run and while a bound participant stands in another dimension. `DungeonSessionManager.init()` installs tick, connection, death and entity-load hooks, bootstraps powerups and installs void recovery. Definitions come from `DungeonDefinitionLoader`; the complete authoring contract is in [dungeon data](/en/wiki/dungeon-data/).
+`internal.dungeon` is an internal subsystem. The public facade exposes `DungeonAPI.currentDungeon`, which returns the definition ID of the active run a player stands in. It is empty outside a run and while a bound participant stands in another dimension. `DungeonSessionManager.init()` installs tick, connection, death and entity-load hooks, bootstraps powerups and installs void recovery. Definitions come from `DungeonDefinitionLoader`; the complete authoring contract is in [dungeon data](/en/wiki/dungeon-data/).
 
 `DungeonWorldPolicy` treats the built-in `isekaiexpansion:dungeon_instance` and every dimension referenced by a loaded definition as dungeon worlds. This policy is dimension-wide, not restricted to a placed instance's bounding box.
 
@@ -32,7 +32,11 @@ Placement collects the final feet position and facing of every `isekaiexpansion:
 
 Placement captures the generated piece bounds in chunk-aligned tiles up to 16 × 8 × 16. The first admission dispatches `SESSION_STARTED` followed by `PLAYER_ENTERED`. After departure, the server shares up to eight tiles per tick among vacant instances. It checks a two-millisecond work budget after each tile and saves each instance’s progress. The snapshot retains the original air, palette and block-entity NBT. A gateway can admit the next run once its reset finishes.
 
-Teleportation clears velocity and fall distance. The player moves first; `NpcFollowerSync.transferFollowersToPlayer` then queues the squad for safe placement at the end of the server tick. Return uses the entrance's bottom-centre plus `0.02` blocks and resets portal cooldown. A missing return dimension or failed teleport leaves the participant bound for later recovery.
+Teleportation clears velocity and fall distance. The player moves first; `NpcFollowerSync.transferFollowersToPlayer` then queues the squad for safe placement at the end of the server tick. Return uses the entrance's bottom-centre plus `0.02` blocks and resets portal cooldown. If the entrance dimension is unavailable, the server returns the player to overworld spawn. It retries interrupted returns for living members of resolved runs once per second. A survival or adventure player stranded in the dedicated instance without a run also returns to overworld spawn.
+
+The layout snapshot indexes authored brazier positions during capture. Each new run takes its own set of remaining positions. Query `DungeonAPI.isExalted(player)` for the player’s current instance. A final boss with a trial sequence can define descending health gates and timed objectives through the internal `BossTrials` class. The server owns their order, deadline and verdict. The shared boss meter carries the current objective to tracking clients.
+
+The Regent’s player-credited Extreme kill rolls the additional table `isekaiexpansion:dungeonloot/mourning_vault/exalted_regent` after both verdicts. Its shipped pool list is empty. Add rewards there to supply exclusive drops.
 
 ### Ticking, hazards and completion
 
@@ -46,7 +50,7 @@ The in-memory entity index accelerates death callbacks. A `10`-tick liveness che
 
 Completion first sets `COMPLETED`, emits `SESSION_FINISHED`, then cleans hazards. Each online participant receives the advancement and quest-completion trigger, clears powerups and attempts return/departure. Failure sets `FAILED`, emits the finish event when a definition and initiator are available, and returns online participants without completion credit. Both clear remaining persisted upgrade/offer progress; a session remains while offline or unsuccessfully returned participants are still bound.
 
-On reconnect, vanilla registers the player in their login world before the dungeon restores their state. An active run restores personal Sanity Fracture stacks, upgrades, the HUD and any pending offer. A contributor returning to a completed run receives their reserved XP share at their personal rate, then returns to the entrance. Advancement and quest credit go to participants online at the clear. Disconnecting saves upgrades and the run clock continues.
+On reconnect, vanilla registers the player in their login world before the dungeon restores their state. Players who log back into their active instance recover their Sanity Fracture stacks, upgrades, HUD and pending offer. If a player has already left, the server clears the stale enrollment and fracture in place. Death outside that run follows the ordinary respawn rules. A contributor returning to a completed run receives their reserved XP share at their personal rate, then returns to the entrance. Advancement and quest credit go to participants online at the clear. Disconnecting saves upgrades and the run clock continues.
 
 The spawn path records the dungeon session, roster and zero-based wave before the entity loads. Entry, exit, disconnect and follower changes update the party. Enemies retain their health fraction when attributes change. Teleport stones and NPC contract scrolls are blocked inside the instance. [Encounter difficulty](/en/wiki/encounter-difficulty/)
 
@@ -58,7 +62,7 @@ After vanilla registers the replacement, the controller enforces the exact targe
 
 Without `MUST_COMPLETE` or a usable bound altar, ordinary death follows vanilla respawn and removes that participant without teleporting them back to the gateway; other participants can continue. Out-of-world damage in a valid must-complete session is handled separately: damage is cancelled and an end-tick forced exit is queued. This bypasses the voluntary return-portal restriction.
 
-Each live sealed encounter checks the positions of its session members on respawn, departure and disconnect, with a 20-tick fallback for movement and teleports. An empty arena cancels its waves and pending closure, removes trapped enemies, releases this encounter’s gate holds and rearms its ward. Each cell retains its progression latch and any holds from other encounters. An abandoned final boss also releases its contribution record. A new attempt must earn its own clear and completion XP.
+Each live sealed encounter checks the positions of its session members on respawn, departure and disconnect, with a 20-tick fallback for movement and teleports. An empty arena cancels its waves and pending closure, removes trapped enemies, releases this encounter’s gate holds and rearms its ward. If players stay inside but the encounter has no living wave member in the room for 300 server ticks (15 seconds at 20 TPS), the ward also rearms. Counting begins when a wave update is due. A successful spawn or a surviving member back inside resets the timer. Each cell retains its progression latch and any holds from other encounters. An abandoned final boss also releases its contribution record. A new attempt must earn its own clear and completion XP.
 
 ### World protection and client presentation
 
@@ -108,6 +112,9 @@ The overworld aggregate is `data/isekaiexpansion/dungeon/runtime_v12.dat`. Each 
 | `Timing` | `compound` | Required | Server overworld game ticks, not wall-clock timestamps. |
 | `Timing.StartedAt, Timing.Deadline` | `long` | 0 | Read without clamping. Deadline > 0 expires when current time reaches it. |
 | `Timing.CompletionStartedAt, Timing.CompletionDeadline` | `long` | 0 | Negative clamps to 0; positive completion deadline means extraction in progress. |
+| `Vigil` | compound | Required | Progress for the session’s placed braziers. |
+| `Vigil.Total` | int | 0 | Count of distinct placed positions. A total smaller than the remaining count rejects the session. |
+| `Vigil.Remaining` | long array | [] | Packed, unlit world positions for this run. |
 | `Participants` | `list<compound>` | [] | Records below; malformed or duplicate participant rejects the whole session. |
 | `Hazards` | `list<compound>` | [] | Records below; malformed or duplicate hazard rejects the whole session. |
 | `Scripts` | `compound` | Required | Replay state shared by script ID. |
@@ -230,7 +237,7 @@ Commands live under `/isekaiexpansion dev dungeon`, also available through `/ise
 ## Verifying
 
 - Enter one physical gateway from unrelated parties, and a second gateway to the same definition; confirm the documented reuse and distinct allocation behaviour.
-- Check missing pools/connectors, layout/preload budgets, blocked arrival restoration and a failed return dimension without losing membership.
+- Check missing pools/connectors, layout/preload budgets, blocked arrival restoration and return to overworld spawn after the entrance dimension disappears.
 - Restart during a delayed batch, with unloaded living entities, a partially unlocked gate, script cooldown and pending powerup choices.
 - Test timed expiry with everyone offline, extraction with nobody in the dungeon, and expiry before extraction finishes.
 - Complete with online/offline participants; confirm who receives advancement/quest credit and that resolved records survive until all departures succeed.

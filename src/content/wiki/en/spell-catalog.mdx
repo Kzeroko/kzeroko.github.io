@@ -3,10 +3,10 @@ title: "Spell catalog and combat roles"
 description: "Default spell costs, payloads, casting commitments and elemental roles."
 category: combat
 order: 24
-updated: 2026-12-05
+updated: 2026-12-11
 ---
 
-The learnable pool contains 86 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
+The learnable pool contains 93 IsekaiExpansion spell IDs. The tables below describe authored combat budgets and selected Styles. Times are seconds before casting-speed or cooldown modifiers; energy is the configured base cost before player modifiers. Damage expressions are per hit or pulse, before defences, critical hits and elemental reactions. `P` means the relevant school’s spell power; they are not guaranteed health loss.
 
 Most baseline elemental shots cost 5 energy; Magic Missile costs 4 and Shooting Star costs 6 for its small impact area. Flame Arrow and Thunder Lance share `2.5 + 1.2P`; Aqua Cutter carries more damage in its initial hit, while Ice Needle trades some damage for frost control. Wind Blade has lower damage per hit and can pierce 3 targets. Shooting Star deals its astral damage once in a 1.75-block impact radius on entity or terrain contact, with no extra direct hit. Its volley and rain variants share that impact rule. Fireball, Fireball: Summon and Crimson Starfall also burst within 1.75 blocks on entity or terrain contact, applying fire damage and Ignite once with no extra direct-hit damage. Summoning is a Style on the same spell: the 7 summonable baseline shots use a ×1.8 cast multiplier, giving Magic Missile a 1.08-second cast and the others 1.26 seconds, followed by circle reveal; Fireball keeps its 1.25-second cast in either Style.
 
@@ -16,13 +16,25 @@ The tables give authored spell settings and named Styles. Summon and Trinity row
 
 ## Spell traditions
 
-The spell tooltip names the tradition in both views and shows unmet class training in red. Priest and Cleric share the 13 Divine spells, including Healing, Revive and Holy Sanctuary. Magic Caster has 60 Arcane spells, including Fireball and Aqua Lance. The 6 Common spells are Magic Missile, Summon Light, Search Magic, Arcane Art: Pocket Sanctum, Magic Barrier and Celestial Dew. Every class can use them once it meets their ordinary affinity, equipment and energy requirements.
+The spell tooltip names the tradition in both views and shows unmet class training in red. Priest and Cleric share the 21 Divine spells, including Healing, Revive and Holy Sanctuary. Magic Caster has 66 Arcane spells, including Fireball and Aqua Lance. The 6 Common spells are Magic Missile, Summon Light, Search Magic, Arcane Art: Pocket Sanctum, Magic Barrier and Celestial Dew. Every class can use them once it meets their ordinary affinity, equipment and energy requirements.
 
 Scrolls and bound books follow the same class rules. A woven formula checks its lead, every linked spell and every infusion. A Common lead carrying Healing still requires Divine training.
 
 A Totem of Undying takes priority on a lethal hit. If you fall while a living party member is online, an ally within 20 blocks can aim at your body or select you in the party frames to cast Revive, even through a wall. They normally have 15 seconds to finish casting. In a dungeon boss room you can wait as long as a teammate is still standing. You can release your spirit at any point in the wait. Once the wait ends or the whole party has fallen, your body dissolves and you return to your respawn point.
 
-Revive restores 50% of your maximum health. Inside a dungeon room you stand up at a safe spot in that room. Each successful revival gives you one stack of Revival Fatigue and refreshes its 3-minute timer. Your damage dealt falls by 30%, 60% or 90% at one, two or three stacks. Another revival at three stacks refreshes the timer.
+Revive restores 50% of your maximum health. Inside a dungeon room you stand up at a safe spot in that room. Revive adds one stack of Revival Fatigue and refreshes its 3-minute timer. Each stack normally reduces damage dealt by 30%, up to three stacks. A Priest’s Doctrine of Mercy halves this penalty, and Hallowed Rhythm lowers it to 11.25% per stack while Liturgical Echo is active. Redeeming Light revives one fallen ally at full health without adding fatigue.
+
+## Advanced combat spells
+
+| Spell and ID | Tier | Base energy | Combat effect |
+| --- | --- | --- | --- |
+| Death Knell · `isekaiexpansion:death_knell` | 7 | 26 | Three forward tolls. Each deals 40% extra damage to afflicted enemies or foes at 35% health or less. |
+| Divine Pillar · `isekaiexpansion:divine_pillar` | 7 | 30 | The light falls after 0.6 seconds. It staggers enemies, heals allies and cleanses one harmful effect. |
+| Glacial Nova · `isekaiexpansion:glacial_nova` | 6 | 24 | Three frost rings spread out from the caster. Enemies already marked with Iced take piercing damage when the crystals break. |
+| Magma Rift · `isekaiexpansion:magma_rift` | 8 | 32 | The burning trench breaks armor for 2 seconds of pulses. Twin vents erupt 0.4 seconds apart. Ignited targets take extra piercing damage. |
+| Shadow Prison · `isekaiexpansion:shadow_prison` | 7 | 26 | The chains close after 0.5 seconds and root for 2.15 seconds. Immune foes take piercing damage and lose 15% spell resistance for 8 seconds. |
+| Tidal Wave · `isekaiexpansion:tidal_wave` | 7 | 28 | The wave carries enemies forward, dealing damage once on the way. Foes caught against a wall stagger and take 40% extra crash damage. |
+| Meteor Strike · `isekaiexpansion:meteor_strike` | 8 | 36 | One meteor falls for 1.2 seconds at base speed. Its 7-block blast ignites, staggers and breaks armor. The inner 3.5 blocks deal 25% more damage. |
 
 ## Geomancy
 
@@ -161,19 +173,19 @@ Prepared spells add 1 shot in their Sigil Style or 3 in their Trinity Style to t
 
 Astral Requiem pays 48 energy for a circle with a 20-tick (1-second) reveal and 97-tick (4.85-second) active window. The beam charges for 12 ticks (0.6 seconds), extends for 4 ticks (0.2 seconds), then accepts damage pulses every 5 ticks (0.25 seconds). It tracks during charge, commits its aim, and sweeps across 48 degrees at 0.6 degrees per tick for 80 ticks (4 seconds), keeping the same pitch before ending. Aiming at the ground keeps the pass at that ground distance. The beam pierces eligible entities and stops at terrain. Moving more than 64 blocks from the circle ends it.
 
-Held channels have a 12-second maximum and 48 paid deliveries, costing 2 energy per delivery, or 4 for Astral Comet, including charge deliveries. The table’s cast column is the maximum hold. Damage starts after charge and extension, so 48 deliveries do not mean 48 damaging hits. Astral Comet charges for 30 ticks (1.5 seconds); other channels charge for 20 ticks (1 second); extension is 4 ticks (0.2 seconds). All beams pierce entities up to terrain; each eligible target receives one hit per paid damage pulse. Astral Comet has a 1.4-block collision radius and Astral Requiem 2.1 blocks; ordinary channels use 0.7 blocks. Vita Aeterna’s formula is healing per pulse. Status-bearing beams use `0.625 + 0.3P`, ordinary direct-damage beams use `0.625 + 0.38P`, Astral Comet uses `1.875 + 0.65P`, and the healing beam uses `0.5 + 0.28P`.
+The base channel lasts up to 12 seconds and schedules 48 paid deliveries. A Priest with High Cantor can hold a Divine channel for up to 16.2 seconds and reach four blocks farther. Each delivery costs 2 energy, including during charge. Astral Comet costs 4. The table’s cast column is the maximum hold. Damage starts after charge and extension, so 48 deliveries do not mean 48 damaging hits. Astral Comet charges for 30 ticks (1.5 seconds); other channels charge for 20 ticks (1 second); extension is 4 ticks (0.2 seconds). All beams pierce entities up to terrain; each eligible target receives one hit per paid damage pulse. Astral Comet has a 1.4-block collision radius and Astral Requiem 2.1 blocks; ordinary channels use 0.7 blocks. Vita Aeterna’s formula is healing per pulse. Status-bearing beams use `0.625 + 0.3P`, ordinary direct-damage beams use `0.625 + 0.38P`, Astral Comet uses `1.875 + 0.65P`, and the healing beam uses `0.5 + 0.28P`.
 
 ## Repeated hits and support
 
 Flame Eruption requests 5 pulses, Spectral Judgment 15 strikes, Soul Fire 3 projectiles and Spectral Sword 5 projectiles. Their table values are per pulse or projectile. Chain Lightning visits up to 3 different targets. Gravity Well pulls within 5 blocks for 120 ticks (6 seconds), dealing damage every 20 ticks (1 second); its damage column is per pulse. Ice Burst’s column is its detonation; trail hits use 0.25 of the detonation’s base and power contribution.
 
-Healing can reach a living ally within 24 blocks through walls. Select them in the party frames to heal them while facing another direction. Healing restores 20% of maximum health plus `0.35P`, capped at 45% of maximum health per application. Clarity removes one eligible harmful effect. Search Magic reveals enemies; Portal and Global Portal provide travel; Summon Clone creates a temporary ally. These spells are not comparable by a direct damage column.
+Healing can reach a living ally within 24 blocks through walls. Winged Spirits gain 4 blocks of support range and can cast visible-ally support spells through cover. Select them in the party frames to heal them while facing another direction. Healing restores 4% of the target’s maximum health, plus up to 24% more as the caster’s Belief rises (half of that bonus at 60 Belief), plus `0.35P`, capped at 45% of maximum health per application. Clarity removes one eligible harmful effect. Search Magic reveals enemies; Portal and Global Portal provide travel; Summon Clone creates a temporary ally. These spells are not comparable by a direct damage column.
 
 Elemental effects retain both their major and minor reactions, each capped at 3 contributing stacks. A major reaction reaches +30% power and a minor reaction +15%; see [status effects](/en/wiki/status-effects/) for schools and critical bonuses. These bonuses affect the power contribution, not the fixed base damage.
 
 ## Party liturgies
 
-Seraph’s Benediction, Aria of Lifebloom and Purifying Litany can centre on a visible ally up to 40 blocks away. They reach allies within 24 blocks of that centre. Aegis of the Goddess and the three hymns cover the same radius around the caster. Magnitude changes the radius. Two Chorus spells can share one woven cast.
+Seraph’s Benediction, Aria of Lifebloom and Purifying Litany can centre on a visible ally up to 40 blocks away. They reach allies within 24 blocks of that centre. Aegis of the Goddess and the three hymns reach allies within 24 blocks of the caster. Magnitude changes the radius. Two Chorus spells can share one woven cast.
 
 | Blessing | Base effect |
 | --- | --- |
@@ -183,7 +195,7 @@ Seraph’s Benediction, Aria of Lifebloom and Purifying Litany can centre on a v
 
 ## Learning and manuscripts
 
-The 86 pooled spells are learnable on the 1–13 tier scale. School affinity advances one rank per two tiers, with S+ required for tier 13.
+The 93 pooled spells are learnable on the 1–13 tier scale. School affinity advances one rank per two tiers, with S+ required for tier 13.
 
 | Spell tiers | Required affinity |
 | --- | --- |

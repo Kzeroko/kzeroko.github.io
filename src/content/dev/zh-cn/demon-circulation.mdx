@@ -3,7 +3,7 @@ title: "魔族回路运行机制"
 description: "实际耗能记账、共享余魔储量、技能状态转换与仅面向持有者的HUD同步。"
 category: systems
 order: 36
-updated: 2026-11-05
+updated: 2026-12-08
 ---
 
 魔族回路属于种族内部实现。`DemonCirculationState`负责能量记账，玩家组件在服务端推进状态，再投射为状态图标与HUD显示。具体玩法数值见[魔族](/zh-cn/wiki/demon/)。
@@ -64,7 +64,7 @@ Studio制作的特效使用鬼族的火焰材质，形成六道向内回流的�
 | 控制器寿命 | 90原生帧 |
 | 大小控制 | 动态输入1 |
 
-原生帧率为每秒60帧。特效没有释放触发器或持续发射器。二次按键使用`isekaiexpansion:cast.buff_1`，首次开启仍使用`isekaiexpansion:fx.overload`。这些表现时序不改变三秒的能量返还。
+原生帧率为每秒60帧。特效没有释放触发器或持续发射器。首次开启时播放`isekaiexpansion:fx.overload`，4 刻后接蓄力尾音。二次按键收束时播放`isekaiexpansion:cast.buff_1`，3 刻后接一声较轻的暗属性回响。这些表现时序不改变三秒的能量返还。
 
 `RetriggerableSkill`报告处理器当前是否处于后续阶段，与`CooldownBypassSkill`的冷却绕过权限分开。仅向持有者同步的`isekaiexpansion:skill_phase`组件从实时能力推导两项标志，在成功触发后及服务端逐刻刷新，仅在变化时同步，不保存阶段数据。`SkillPhaseAPI`提供只读查询，触发判定仍由服务端处理器负责。可选的`_rt`贴图规则见[起源图标资源](/zh-cn/dev/origin-icons/)。
 

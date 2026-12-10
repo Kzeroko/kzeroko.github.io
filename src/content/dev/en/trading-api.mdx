@@ -3,7 +3,7 @@ title: "Trading API"
 description: "Open authoritative merchant catalogues and query personal trade rapport inside an active dialogue."
 category: api
 order: 145
-updated: 2026-10-28
+updated: 2026-12-08
 ---
 
 `TradingAPI` opens a merchant catalogue in an active Blabber conversation and exposes personal rapport ranks. Villagers and NPCs share catalogue generation, payment, stock ledgers and courtesies. Player rules are in [Trading](/en/wiki/trading/).
@@ -116,11 +116,11 @@ Run `./gradlew.bat compileJava processResources`. Check catalogue, dialogue and 
 
 ### Evelina's curated catalogue
 
-`tools/trading/build_evelina_catalog.py` owns only `npc/unique/mahoutsukai_evelina.json`. It reads the custom spell and tier tags plus `equipment/catalog.json` and its collections. `SCROLL_PRICES` sets a price for every spell tier from 1–13; tiers 6, 8, 10, 12 and 13 currently have no spells. The reserved price for tier 6 is 12000 bronze and tier 13 is 360000. Current player prices are listed under [Trading](/en/wiki/trading/).
+The Evelina catalogue generator combines the registered spell export with school and tier tags, spell energy costs and equipment definitions. It prices a scroll from its tier anchor and the spell’s capabilities. Tiers 6 and 8 now stock scrolls, with Glacial Nova in tier 6 and Magma Rift and Meteor Strike in tier 8. Tiers 10, 12 and 13 have no registered spells. Players can find the current price ranges in [Trading](/en/wiki/trading/).
 
-`shop_vessel` excludes unique books and books with a flat power bonus of at least 20. `peak_flat_power` compares individual school bonuses, including healing and Aether Power; it does not sum different schools or count haste and shield capacity as school damage. Percentage power modifiers require explicit review and raise `ValueError`. The eligible item IDs must exactly match `BOOK_PRICES`.
+The generator evaluates every registered spellbook. `exclusion_reason` removes unique relics and books granting at least 20 flat power to any single school, including healing and Aether Power. `flat_powers` keeps each school separate and rejects percentage school-power modifiers for review. Eligible books receive individual valuations from `vessel_quote`.
 
-`POWER_PRICE_FLOORS` enforces a minimum before capacity and secondary-stat premiums. Use the highest threshold reached:
+`POWER_FLOORS` supplies the following price boundaries. Between two boundaries, `power_floor` interpolates the minimum price and rounds up to whole bronze.
 
 | Flat power bonus | Minimum price (bronze) |
 | --- | --- |

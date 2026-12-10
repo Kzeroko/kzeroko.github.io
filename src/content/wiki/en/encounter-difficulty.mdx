@@ -3,7 +3,7 @@ title: "Encounter difficulty"
 description: "Set recommended levels and tune enemies, arrows, spawners and multiplayer encounters with bounded formulas."
 category: data
 order: 86
-updated: 2026-12-03
+updated: 2026-12-09
 ---
 
 An area level is the recommended player level. The Great Plains starts at level 1, the Mourning Vault is tuned for level 32 and the strongest shipped zone reaches level 100. Packs may assign higher positive levels.
@@ -108,7 +108,22 @@ Unknown keys, invalid regex, empty selector arrays, missing profiles or reversed
 
 A successful `/reload` reapplies rules to loaded mobs using their saved spawn sites. Joining, disconnecting and changing dimensions update the online population. Each dungeon counts its admitted players and physically present active followers. Party changes preserve enemy health fractions and update remaining spawn batches. NPCs and clones keep their own attributes.
 
-The dungeon spawns one Regent. A party without followers faces 3,000 HP solo, 6,420 HP in a duo, 14,520 HP for four players and 35,760 HP at the eight-player cap. Every counted player adds a full solo share of health, and every share grows by 7% of the solo value for each counted player beyond the first. Up to six active followers each count as 0.45 of a player on the same curve. The Regent's solo melee attack attribute is 15.6 and rises by 6% of that for each further counted player, up to 24. Its armour is 14 and its armour toughness 6 at every party size.
+The Mourning Vault fields one Ossuary Regent. Players 2 through 4 each add 6,500 HP. Players 5 through 8 each add 9,500 HP. Each active follower adds 2,600 HP, up to 6 followers.
+
+Exalted bosses have 1.3× the maximum HP calculated for their current party and followers. When someone joins or leaves, the boss keeps the same percentage of health. PlayerEx caps the final health attribute at 2,000,000 HP.
+
+| Players | Regent HP, no followers | Exalted HP, no followers | Melee attack | Damage reduction |
+| ---: | ---: | ---: | ---: | ---: |
+| 1 | 14,000 | 18,200 | 19.5 | 45% |
+| 2 | 20,500 | 26,650 | 21.18 | 45% |
+| 4 | 33,500 | 43,550 | 24.54 | 45% |
+| 8 | 71,500 | 92,950 | 31.26 | 75% |
+
+The Regent has 14 armour and 6 armour toughness. It guards less often against a lone player. As more players enter the run, it uses its signature rites more frequently. At 12% health, Lacrimosa gives the party 900 ticks (45 seconds) to finish the fight before Eschaton begins. Solo orbs hit less hard and give 8 extra ticks of warning. In groups, scattered orbs also fall between the later aimed strikes.
+
+In groups of five or more, listen for the bell at 65% and 32% health. When the restoration bar fills, the toll hits players the Regent can see within 24 blocks. Ward the party during the cast or take cover, then heal anyone caught in the open.
+
+Tanks earn threat by blocking the Regent’s hits as well as dealing damage. Aggro Generation increases both gains. When the Regent raises its coffin shield, move damage dealers around its flank. Save a party damage buff for Lacrimosa and keep moving between the marked impacts.
 
 ## Related
 

@@ -3,7 +3,7 @@ title: "Guild Bounties"
 description: "Take a notice, confirm with the guild receptionist, and report your work for payment."
 category: world
 order: 110
-updated: 2026-11-29
+updated: 2026-12-09
 ---
 
 The guild board offers work; its receptionist records your signature and pays the reward. Stand within 2 blocks of the board's front and point at a paper to read it. Take the notice, then speak to a guild receptionist. Board interactions never settle commissions.
@@ -30,7 +30,7 @@ Taking and signing have separate allowances; each applies to both the player and
 
 Use a guild bounty board to find notices. A newly loaded board refreshes within 20 ticks (1 second). Right-click a paper on its front to remove that posting and reserve it. A second notice occupies its own inventory slot; it does not replace the first. Taking spends a notice allowance, but no signature, and starts no objectives. Stale clicks, duplicate reservations and already active commissions are refused before removing a paper.
 
-Approach a guild receptionist within 4 blocks and open your ledger. Select the unsigned notice, review its objectives and rewards, then confirm. Signing requires a revealed adventurer rank, your own nameplate in the off hand and the quest's prerequisites, conditions and cooldowns. Any party member can take a notice. Give the unsigned paper to the leader of the party that reserved it. The leader carries it to the issuing desk, selects it in the ledger and signs with their own nameplate. The reader may log off after handing it over. A returned, expired or already signed notice cannot start another contract. The deadline and daily signature begin here. The record stays usable even if there is no room to issue a paper copy immediately.
+Approach a guild receptionist within 4 blocks and open your ledger. Select the unsigned notice, review its objectives and rewards, then confirm. Signing requires a revealed adventurer rank, your own nameplate in the off hand and the quest's prerequisites, conditions and cooldowns. Any party member can take a notice. The reservation appears in the party’s ledger. An eligible member can sign it at the issuing desk with their own nameplate, even while the reader is offline. A returned, expired or already signed notice cannot start another contract. The deadline and daily signature begin here. The record stays usable even if there is no room to issue a paper copy immediately.
 
 | Commission | Grade | Minimum rank |
 | --- | --- | --- |
@@ -40,7 +40,7 @@ Approach a guild receptionist within 4 blocks and open your ledger. Select the u
 | Imperial Writ | 4 | Adamantite — 6 |
 | Mythic Writ | 5 | Stormyx — 7 |
 
-Carry out the objectives, then return to a receptionist serving the issuing pool and confirm your report. Only the original signer, still in the original quest party, can report. Supply reports consume matching inventory items up to the remaining requirement; partial deliveries stay recorded. Other objectives use ordinary quest rules, including party kill credit. Use a current active writ in the air to toggle its full quest pin.
+Carry out the objectives, then return to a receptionist serving the issuing pool and confirm your report. Any current member of the original quest party can deliver supplies and report, even while the signer is offline. Supply reports consume matching inventory items up to the remaining requirement; partial deliveries stay recorded. Other objectives use ordinary quest rules, including party kill credit. Use a current active writ in the air to toggle its full quest pin.
 
 The deadline includes your return for payment. Completing objectives changes the writ's appearance but pays nothing until reporting. The receptionist grants the ordinary rewards and guild standing once all objectives are complete. A settled copy keeps its seal as a receipt; copies cannot pay twice.
 
@@ -48,21 +48,21 @@ The deadline includes your return for payment. Completing objectives changes the
 
 Open the receptionist's ledger without holding a writ. Your records remain available, including your own commissions from a former party. You may request a free replacement copy, report without the paper, or confirm withdrawal. Replacement preserves the deadline and progress. A full inventory only prevents receiving a copy; it does not prevent reporting or withdrawal.
 
-Board refreshes and signature cooldowns do not end active contracts. If your personal or party ledger is full, settle or withdraw an entry. Party records signed by someone else are visible but only that signer may manage them. After changing party, you can still withdraw your old commission; rejoin the original party to report it. Any registered guild desk can replace or withdraw a signed writ, while signing and reporting require the issuing pool.
+Board refreshes and signature cooldowns do not end active contracts. If your personal or party ledger is full, settle or withdraw an entry. Any current member can report a party commission. Only the signer can request a replacement or withdraw it. After leaving a party that still exists, you can still withdraw your old commission; rejoin the original party to report it. Permanently disbanding a party closes its active contracts and returns its unsigned notices without refunding personal daily quotas. Any registered guild desk can replace or withdraw a signed writ, while signing and reporting require the issuing pool.
 
 Withdrawing an active contract frees its outstanding slot, but does not refund its daily signature or delivered supplies. Returning an unsigned notice removes its carried copies and releases the reservation. A notice from the current guild day fills a vacancy on its original board or a connected board; if full or unloaded, its return waits. A replaced board or finished guild day cannot receive an old paper. Unsigned expiry follows the same return rule. Signed expiry closes the contract without rewards or a reputation penalty.
 
 ## Standing and rewards
 
-Guild standing feeds IsekaiCore's adventurer reputation. Signing fixes the standing award at your current rank: each commission grade below your eligible grade halves it, rounding down. Easy work can grant no standing. On settlement, every online member of the original quest party receives that full fixed award, including the signer, regardless of distance or dimension. Solo signers receive it themselves. Offline and former members receive no award, and no offline payment is queued. IsekaiCore applies each recipient’s own reputation cap and rank eligibility; a bounty does not automatically promote anyone.
+Guild standing feeds IsekaiCore's adventurer reputation. Signing fixes the standing award at your current rank: each commission grade below your eligible grade halves it, rounding down. Easy work can grant no standing. On settlement, every online member of the original quest party receives that full fixed award, regardless of distance or dimension. Solo signers receive it themselves. Offline and former members receive no award, and no offline payment is queued. IsekaiCore applies each recipient’s own reputation cap and rank eligibility; a bounty does not automatically promote anyone.
 
-Bundled commissions pay emeralds to the signer, experience to online party members and citizen faction reputation to the signer. The preview lists authored reward recipients. Faction reputation is separate from adventurer standing.
+Bundled commissions pay experience to online party members. Emeralds and citizen faction reputation go to the signer if they are online in the original party, otherwise to the member who reports. The preview lists authored reward recipients. Faction reputation is separate from adventurer standing.
 
 ## Following commissions
 
 Signed writs in your inventory automatically appear as full quest panels after your chosen pin, using the same header, objective markers and progress formatting. Up to two automatic panels are shown, with a journal hint for any others. Each carried contract shows remaining minutes and seconds; the final 60 seconds use the warning colour. Fulfilled work adds a return-to-guild hint. Signing never replaces your chosen pin, and a manually pinned bounty is not repeated.
 
-Task panels start below the fixed follower display. When a full panel would reach visible chat, it moves to the right of the followers and starts another column from their top. This also follows moved Chat Plus chat windows. If the screen runs out of space, a journal hint appears wherever it fits; all quests remain in the journal.
+Task panels start below the party frames. When a full panel would reach visible chat, it moves to the right of the party frames and starts another column from their top. This also follows moved Chat Plus chat windows. If the screen runs out of space, a journal hint appears wherever it fits; all quests remain in the journal.
 
 Open the quest journal with **J** and choose **Bounties** to inspect carried notices and current party commissions in the existing list, objective and detail panels. Unsigned notices await registration; signed contracts show current progress; fulfilled contracts direct you back to the guild. Closed receipts remain readable while carried. Signing and reporting still require the receptionist.
 

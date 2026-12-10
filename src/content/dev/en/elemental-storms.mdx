@@ -28,7 +28,7 @@ The `STORM` form allows one distinct storm partner: two total elements. Existing
 
 All four storms use hold-and-release casting. Release at or above a `0.2` hold ratio, with `0.8` output scaling. With the default linear curve, output is `0.2 + 0.8 × ratio`; damage uses that output and size uses its square root. At minimum release the output is `0.36` and size is `0.6`; full release is `1`. Direct NPC casts use full output; `castCharged` accepts an explicit ratio.
 
-Spell descriptions pass through the translation formatter before custom tokens are substituted. Write literal percentages as `20%%` in language sources so the tooltip displays `20%`.
+Spell descriptions pass through the translation formatter before custom tokens are substituted. Append `%%` to a named percentage field in language sources. For example, `{ise_release_percent}%%` displays the current release threshold followed by a single percent sign.
 
 ## Contracts
 

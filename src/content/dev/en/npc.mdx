@@ -3,7 +3,7 @@ title: "NPC foundations"
 description: "Entity roles, portable state, inventory layout and the lifecycle shared by citizens and named companions."
 category: systems
 order: 60
-updated: 2026-12-03
+updated: 2026-12-07
 ---
 
 NPC behaviour is built on `entity.BaseNpcEntity`, with role-specific subclasses and managers under `internal.ai`. These are project implementation and extension types, not a public NPC facade. Use the dedicated public facades for city and revival integration.
@@ -131,13 +131,19 @@ To install a working street, stand at the northwest corner of a level 19 × 11 p
 | `town_activity_anchor` | Give the place a distinct `Name`, comma-separated `Tags`, a `Capacity` and optional `Roles`. A recruiting venue needs both the routine's destination tag and `hire`. Leave walkable room in front of the marker for additional seats. |
 | `town_arrival_anchor` | Face the marker along a clear entrance lane. When a district has arrival anchors, new and returning actors wait for a clear, unobserved entrance before appearing. |
 | `town_route_node` | Give street nodes the same `Name` and distinct ascending `Order` values. Enable `Loop` to connect the endpoints. |
+| `town_crowd_emitter` | Select a wardrobe, count and movement mode. Place handles along a route, around a walkable area, at queue positions or between a dispersion source and its exits. |
+| `town_walk_area` | Draw the public floor for interactive residents. Use a separate exclusion polygon for counters or private rooms. Set the height band per storey. |
 | `town_event_relay` | Set `Name` to the destination tag. A rising redstone signal or `/townnpc pulse <pos>` calls occupants to it for `Duration` ticks, subject to `Cooldown`. |
+
+The marker inspector also installs `station`, `plaza` and `trailhead_camp`. Mark a route node as a narrow passage for single-file traffic. Population anchors can override collision, interaction and shadow settings independently.
+
+Decorative pedestrians are client-rendered. Connect the emitter and event relay with the same settlement, district and group. Choose a group action on the relay, or call `/townnpc crowd <settlement> <district> <group> close` to drain it. Use `open` to admit pedestrians again. Java events use `SettlementNPCAPI.setCrowdEnabled`. Each arriving observer receives the current layout and signal through chunk tracking.
 
 Server data in `town_npcs/populations`, `roles`, `routines` and `hire_terms` defines the roster, actor layer, shifts and fees. A recruit quotes a contract at an occupied hiring venue during a recruiting shift. The server rechecks the quote, local standing and squad admission before debiting the trader wallet. `guild_day` sets `price` to 800 copper (8 silver) and `duration_ticks` to 24,000. Existing party-wallet rules apply. The employer can resume the same term after reconnecting.
 
-Each file under `data/<namespace>/town_npcs/adventurer_classes/<class>.json` defines a class ID. A role weights its eligible classes. Each class sets base attributes and a follower formation, then weights complete kits. Within a kit, equipment and trinket lists resolve the first installed item. Use separate weighted kits for alternative fighting styles. Archers draw real backpack arrows. The initial draw is saved with the person, so changing a pack does not reroll a returning recruit.
+Each file under `data/<namespace>/town_npcs/adventurer_classes/<class>.json` defines a class ID. A role weights its eligible classes. Each class sets base attributes and a follower formation, then weights complete kits. A flat item list resolves the first installed choice. Nested lists provide several installed alternatives for one slot. Use separate weighted kits for alternative fighting styles. Archers draw real backpack arrows. The initial draw is saved with the person, so changing a pack does not reroll a returning recruit.
 
-For example, `isekaiclasses:cleric` can yield a field chaplain carrying a mace-staff, shield and sash, or an order warden with a heavy mace and prayer beads. The kit records its spell IDs. The shared companion casting actions also inspect the current hands and functional trinkets at cast and release. Clones copy the summoner’s gear on creation. A custom NPC can opt in through `CompanionSpellcasting.register` alongside its authored actions.
+The `isekaiclasses:cleric` class has field chaplain and order warden loadouts. A kit with `book_role` rolls a physical common-through-rare spellbook, inscribes lessons from its curriculum and equips it in `spell/book`. Class and loadout can each select a fitted wardrobe. The shared companion casting actions also inspect the current hands and functional trinkets at cast and release. Clones copy the summoner’s gear on creation. A custom NPC can opt in through `CompanionSpellcasting.register` alongside its authored actions.
 
 To tune a ranged weapon for NPCs, put its draw time in ticks and its launch velocity in `data/<item namespace>/town_npcs/archery_profiles/<item path>.json`. The Epic Knights heavy crossbow takes 50 ticks to draw and uses `"draw_ticks": 50` and `"velocity": 4.3`. To grant a spell through gear, bind the spell ID to the item itself. The binding pool lists the spells available for inscription.
 
@@ -147,7 +153,7 @@ A guild can staff a desk and still have people moving through the hall. In a rou
 
 To place a wilderness encounter, use `/place structure isekaiexpansion:patrol_road` or `/place structure isekaiexpansion:freight_road` on open ground. Both also generate in eligible biomes. A patrol has a frontline captain, a healer and an escort. A freight crew has a teamster and two guards. Extend their named route by placing ordered town route nodes on walkable ground. Put a stocked barrel or chest directly beneath the first node and a receiving container beneath the last. The teamster moves actual stacks between them. Set the leader’s role field `expedition` to `captain` for a patrol or `teamster` for freight. Assign the walking guards `escort`. A freight crew may assign one `cart_guard` to use a free seat. When NiftyCarts allows horses to pull supply carts, the teamster drives a horse and cart. The crew uses a pack mule when NiftyCarts is absent or the server excludes horses from the cart’s pull-animal list. On a dedicated server, freight transport requires `spawn-animals=true`. The road shift begins at 1000, ends at 11000 and gives way to rest at 14500. Members keep their expedition assignment while off duty.
 
-An NPC with a fitted outfit top or bottom shows the complete outfit, including its head silhouette. Equipped armour remains available to combat and the equipment screen. An undressed NPC can show its worn or cosmetic armour. World rendering and wardrobe previews use the shared armour presentation rules.
+An NPC with a fitted outfit top or bottom shows the complete outfit, including its head silhouette. Equipped armour remains available to combat and the equipment screen. An undressed NPC can show its worn or cosmetic armour. Trying on another look temporarily hides armour on the wardrobe model. Opening the inventory restores the NPC’s equipped appearance.
 
 Use `/townnpc status` to inspect district and roster counts, loaded bodies, spawn deferrals and remaining budgets. The scheduler shares 32 decisions, 4 town navigation starts and 2 materialization attempts per tick across worlds. The ambient cap is 96. Each district's profile sets its own lower cap. Use `/townnpc profile` to sample scheduler time for 100 server ticks. `SettlementNPCAPI.presence` exposes the individual, district and reached activity. `SettlementNPCAPI.pulse` triggers a loaded relay and honours its cooldown.
 

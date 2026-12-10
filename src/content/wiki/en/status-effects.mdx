@@ -3,7 +3,7 @@ title: "Status effects"
 description: "The complete registered effect catalogue, removal rules, periodic damage and spell vulnerability behaviour."
 category: combat
 order: 15
-updated: 2026-12-03
+updated: 2026-12-09
 ---
 
 Status effects can modify attributes, control actions, carry a combat stack or run their own update. Their removal rules matter as much as their bonuses: milk, harmful-effect cleansing and ordinary expiry do not all use the same contract.
@@ -20,6 +20,9 @@ The tables show the registered effects at level I, which corresponds to amplifie
 
 | Effect and ID | Milk-clearable | Level I modifiers and behaviour |
 | --- | --- | --- |
+| Exposed Writ · `isekaiexpansion:exposed_writ` | No | Appears with three stacks on the marked bearer. Each completed support cleanse removes one stack. |
+| Sovereign Wrath · `isekaiexpansion:sovereign_wrath` | No | A failed indictment gives the Regent 35% more attack damage, including his falling judgment beams, for the rest of the fight. |
+| Ossuary Aegis · `isekaiexpansion:ossuary_aegis` | No | A failed execution reduces all damage the Regent takes by 25% for the rest of the fight. |
 | Spirit Mantle · `isekaiexpansion:spirit_mantle` | Yes | Aether Power +20% total; attack damage +15% total; attack speed +10% total; movement speed +10% total; Tenacity +20; Energy Regen Speed -50% total. Fixed-strength stance: its modifiers do not scale with amplifier. |
 | Heavenly Mantra · `isekaiexpansion:tenju` | No | attack speed +0.05; attack damage +0.5; knockback resistance +0.25; armour toughness +0.5; armour +1. Removed from server players without an origami weapon in either hand. |
 | Pandora's Vision · `isekaiexpansion:pandoras_vision` | Yes | movement speed +0.03. The paired Pandora weapons use this state for their on-hit branch. |
@@ -49,7 +52,7 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Magic Field · `isekaiexpansion:magic_field` | Yes | Energy Regen Speed +0.2; Max Astral Energy +20 |
 | Silence · `isekaiexpansion:silence` | No | Applies the registered silence action restriction. |
 | Armor Break · `isekaiexpansion:armor_break` | Yes | armour -10% total |
-| Inversed Breathing · `isekaiexpansion:inversed_breathing` | Yes | Allows water breathing; on land drains a player's air and deals scaled damage when it runs out. |
+| Inversed Breathing · `isekaiexpansion:inversed_breathing` | Yes | Lets you breathe underwater. On land it drains your air and deals scaled damage when you run out. A Mecha chassis is immune to this air loss. |
 | Burning · `isekaiexpansion:burning` | Yes | Periodic fire damage; see the damage-over-time table. |
 | Bleeding · `isekaiexpansion:bleeding` | Yes | Periodic generic damage; see the damage-over-time table. |
 | Poisoned · `isekaiexpansion:poisoned` | Yes | Periodic magic damage; see the damage-over-time table. |
@@ -72,30 +75,30 @@ The tables show the registered effects at level I, which corresponds to amplifie
 
 | Effect and ID | Milk-clearable | Level I modifiers and behaviour |
 | --- | --- | --- |
-| Brink of Survival · `isekaiexpansion:human_brink_of_survival` | Yes | Tenacity +45; Enmity +10; Shield Power +10; movement speed +25% total |
-| Heroic Trail · `isekaiexpansion:human_heroic_trail` | Yes | Burst Damage +15 |
+| Brink of Survival · `isekaiexpansion:human_brink_of_survival` | Yes | Tenacity +45, Enmity +20, shield absorption +25%, movement speed +25%. |
+| Heroic Trail · `isekaiexpansion:human_heroic_trail` | Yes | Each stack grants +8 Burst Damage and +4% skill damage. |
 | Energy Overload · `isekaiexpansion:demon_energy_overload` | No | Displays the Demon circuit's rising +20%, +30%, +40% magic damage stages. Magic chant duration ×0.80; channels unchanged. The marker itself grants no attributes. |
 | Residual Energy · `isekaiexpansion:demon_residual_energy` | No | Displays stored Demon energy available for recovery or Energy Shell. Absorption and recovery consume the same reserve. |
 | Ancient Blood Recovery · `isekaiexpansion:demon_ancient_blood_recovery` | No | Displays committed reserve recovery over 60 ticks (3 seconds), continuing during paid casts. See [Demon](/en/wiki/demon/). |
-| Dwarf Stone Form · `isekaiexpansion:dwarf_stone_form` | No | movement speed -55% total; knockback resistance +1. Also blocks starting a sprint. |
-| Drunken Battle Blood · `isekaiexpansion:dwarf_drunken_battle_blood` | Yes | Tenacity +45 |
-| Stone Rage · `isekaiexpansion:dwarf_stone_rage` | Yes | attack damage +3% total; Earth spell power +4% total |
-| Elf Wind Guidance · `isekaiexpansion:elf_wind_guidance` | No | movement speed +25% base |
-| Soul Snare · `isekaiexpansion:kitsune_soul_snare` | Yes | movement speed -35% total. On eligible removal with at least 2 stacks, grants Loss of Spirit for 40 ticks (2 seconds), adding amplifier + 1 stacks up to 5; 1 stack only slows. |
+| Dwarf Stone Form · `isekaiexpansion:dwarf_stone_form` | No | Damage reduction +35%, Tenacity +35, knockback resistance +1. Movement speed falls by 15% and sprinting remains available. |
+| Drunken Battle Blood · `isekaiexpansion:dwarf_drunken_battle_blood` | Yes | Tenacity +45, shield absorption +25%, armor and magic resistance +15%. |
+| Stone Rage · `isekaiexpansion:dwarf_stone_rage` | Yes | Each stack grants +5% attack damage, +6% Earth power and +3% damage reduction. |
+| Elf Wind Guidance · `isekaiexpansion:elf_wind_guidance` | No | Base movement speed +25%. Ranged and magic critical chances each increase by 15 percentage points. |
+| Soul Snare · `isekaiexpansion:kitsune_soul_snare` | Yes | Slows movement by 35%. The third foxfire hit consumes the stacks for two seconds of Loss of Spirit. Control-immune bosses take a Soul burst and lose 15% magic resistance for six seconds. |
 | Loss of Spirit · `isekaiexpansion:kitsune_loss_of_spirit` | Yes | movement speed -100% total. Registers high silence. Players stagger and cannot use items, move or jump for 40 ticks (2 seconds); this action restriction leaves attacks available. |
-| Afterimage Wound · `isekaiexpansion:kitsune_afterimage_wound` | Yes | Harmful attack-category marker; no attribute modifier or periodic tick is declared here. |
-| Spiritual Step Haste · `isekaiexpansion:kitsune_spiritual_step_haste` | Yes | spell haste +15% base |
-| Soul Burn · `isekaiexpansion:kitsune_soul_burn` | Yes | Magic Penetration +3; spell critical damage +0.06; both per stack. |
-| Umbral Stealth · `isekaiexpansion:feline_umbral_stealth` | Yes | Stealth Efficiency +80; movement speed +30% total. Render alpha 0.35; the effect itself does not force invisibility or completely block detection. |
-| Shadow Blade · `isekaiexpansion:feline_shadow_contract` | Yes | Omnivamp +2 |
-| Rakshasa Form · `isekaiexpansion:oni_rakshasa_form` | Yes | attack speed +20% total |
-| Bloodthirst War Madness · `isekaiexpansion:oni_bloodthirst_war_madness` | Yes | Stack resource for Rakshasa combat; capped at 8 by its origin handler and tied to the form's remaining duration. |
-| Kishin Physique · `isekaiexpansion:oni_kishin_physique` | Yes | Melee Crit. Damage +0.15; Omnivamp +20 |
-| Tidal Rejuvenation · `isekaiexpansion:mermaid_tidal_rejuvenation` | Yes | Heal Amplification +100. Also heals max(0.1, 1.5% of maximum health) every 40 ticks (2 seconds), before healing amplification. |
-| Tidal Escape · `isekaiexpansion:mermaid_tidal_escape` | Yes | Tenacity +25; movement speed +20% total |
-| Acid Pressure · `isekaiexpansion:slime_acid_pressure` | Yes | Armor Penetration +50; Debuff Accuracy +200; Bonus Damage Level +2 |
-| Slime Strong Acid · `isekaiexpansion:slime_strong_acid` | No | Every 20 ticks (1 second), deals 2 + 1.2 × amplifier execution damage and damages each equipped damageable stack by 2 + amplifier. |
-| Celestial Feather · `isekaiexpansion:wingedspirit_celestial_feather` | Yes | Evasion +0.25; Ability Haste +65. Also grants fall immunity. |
+| Afterimage Wound · `isekaiexpansion:kitsune_afterimage_wound` | Yes | Fire and Soul damage increase by 18% for six seconds. A foxfire can consume the wound for Soul Harvest. |
+| Spiritual Step Haste · `isekaiexpansion:kitsune_spiritual_step_haste` | Yes | Base spell haste +20%, movement speed +15%. |
+| Soul Burn · `isekaiexpansion:kitsune_soul_burn` | Yes | Each of up to six stacks grants +4 magic penetration, +8% magic critical damage and +2.5 percentage points of magic critical chance. |
+| Umbral Stealth · `isekaiexpansion:feline_umbral_stealth` | Yes | Stealth Efficiency +100 and movement speed +35%. The character renders at 35% opacity. |
+| Shadow Blade · `isekaiexpansion:feline_shadow_contract` | Yes | Omnivamp +4, melee and ranged critical chance +6 percentage points, attack speed +8%. |
+| Rakshasa Form · `isekaiexpansion:oni_rakshasa_form` | Yes | Attack speed +25% and movement speed +15% for 20 seconds. Melee hits apply Bleeding. |
+| Bloodthirst War Madness · `isekaiexpansion:oni_bloodthirst_war_madness` | Yes | Each stack grants +4% attack damage, +3% attack speed, +4 Blood power and +2 armor penetration. Up to eight stacks build in ordinary combat and last 12 seconds before they begin to fall off. |
+| Kishin Physique · `isekaiexpansion:oni_kishin_physique` | Yes | Melee critical damage +30%, Omnivamp +15, Tenacity +40 and skill damage +15% for eight seconds. |
+| Tidal Rejuvenation · `isekaiexpansion:mermaid_tidal_rejuvenation` | Yes | Healing received +30% and energy regeneration +25%. Every two seconds, recover 2.5% of maximum health plus 25% of the caster’s Healing power, before healing modifiers. |
+| Tidal Escape · `isekaiexpansion:mermaid_tidal_escape` | Yes | Damage reduction +15%, Tenacity +35 and movement speed +20%. |
+| Acid Pressure · `isekaiexpansion:slime_acid_pressure` | Yes | Armor and magic penetration +35 at tier I and +50 at tier II. Both tiers grant +100 Debuff Accuracy and +2 Bonus Damage Level. |
+| Slime Strong Acid · `isekaiexpansion:slime_strong_acid` | No | Each stack reduces armor and magic resistance by 8%. Once per second it deals the execution damage listed below. Equipment loses durability in player-versus-player combat. |
+| Celestial Feather · `isekaiexpansion:wingedspirit_celestial_feather` | Yes | Evasion +20 percentage points, spell haste and attack speed +15%, Ability Haste +35. Also prevents fall damage. |
 
 ### Home effects
 
@@ -106,14 +109,14 @@ The tables show the registered effects at level I, which corresponds to amplifie
 
 ## Periodic damage
 
-For these formulas, `a = max(0, amplifier)`. Ordinary periodic ticks have no attacker attribution and mark their damage as periodic with no ordinary hurt cooldown.
+For these formulas, `a = max(0, amplifier)`. Periodic ticks retain the original applier when available. The applier’s damage-over-time bonus scales each pulse. A low-health Oni doubles the damage of their Bleeding. These ticks bypass ordinary hurt cooldown.
 
 | Effect | Damage per pulse | Interval |
 | --- | --- | --- |
 | Burning | `1 + 0.5 × a`, fire | `max(10, 40 >> min(a, 4))` ticks |
 | Bleeding | `1 + 0.35 × a`, generic | `max(10, 40 >> min(a, 4))` ticks |
 | Poisoned | `1 + 0.4 × a`, magic | `max(12, 50 >> min(a, 4))` ticks |
-| Slime Strong Acid | `2 + 1.2 × a`, execution; equipment durability loss `2 + a` | 20 ticks (1 second) |
+| Slime Strong Acid | `(2 + 0.15 × max(attack damage, Elemental power)) × (1 + a)`, execution. PvP durability loss is `2 + a` | 20 ticks (1 second) |
 
 The shift halves the base interval once per step before the minimum applies. Updates depend on remaining duration being divisible by the interval. Poisoned uses ordinary magic damage calls and does not implement a “leave 1 health” rule.
 

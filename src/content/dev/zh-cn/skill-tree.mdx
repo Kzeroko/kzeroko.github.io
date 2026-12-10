@@ -3,7 +3,7 @@ title: "技能树运行时"
 description: "Puffish 图形桥接、服务端条件检查、可习得能力奖励与快照式客户端界面。"
 category: systems
 order: 70
-updated: 2026-12-06
+updated: 2026-12-10
 ---
 
 技能树集成为 Puffish Skills 增加本地解锁条件与可习得能力奖励，并通过 Modern UI 界面展示其状态。这些接入点位于 `internal.skills`、`util.skills`、`util.origins` 与 `client.screen.skilltree`，属于内部实现；此子系统没有异界扩展公共 API 门面。
@@ -17,7 +17,7 @@ Puffish Skills 管理图形配置、玩家类别状态、点数来源、依赖�
 | `SkillRequirementLoader` / `SkillRequirementRegistry` | 按类别与节点查询一项本地条件，维护类别身份与活跃能力门槛 |
 | `SkillsModMixin` | 本地条件失败时，在 Puffish 处理前拒绝服务器解锁 |
 | `LearnablePowerReward` / `SkillPowerUtil` | 将奖励数量转为 Apoli 能力来源与升级等级 |
-| `CommonEventFactory` | 将 IsekaiCore 等级变化传入主树点数 |
+| `PlayerLevelRewards` / `ClassMastery` | 根据 IsekaiCore 的角色等级变更结算命运轮环点数和当前职业的专精额度 |
 | `SkillTreeScreenController` | 在 Minecraft 客户端线程捕获依赖状态，并在该线程提交解锁请求 |
 | `SkillTreeScreenFragment` / 图形与纹理视图 | 管理界面选择、搜索、长按、等待状态与渲染 |
 
@@ -33,11 +33,11 @@ Puffish 的类别状态保存已解锁节点 ID、按来源记录的点数、类
 
 | 等级回调 | 服务端变化 |
 | --- | --- |
-| 等级提升 | 向自动来源增加 `newLevel - oldLevel` |
-| 等级回退 | 重置主树技能，再将自动来源设为 `newLevel - 1` |
-| 等级重置 | 清除主类别 |
+| 等级提升 | 共享自动来源增加`newLevel - oldLevel`点。当前职业的等级额度设为新等级的一半，向下取整，最多50点。 |
+| 等级回退 | 重置主树并将其自动来源设为`newLevel - 1`。更新专精额度，若已花点数超出额度，或已学节点的等级要求高于当前等级，则返还职业树的全部加点。 |
+| 等级重置 | 清除主类别与职业专精类别 |
 
-这些回调要求玩家是非客户端世界中的服务器玩家。它们不是加入时的修复逻辑，不会持续强制已储存总点数等于玩家等级。其他来源仍然有效；正常剩余点数为 `min(total points, spent-point limit) - spent points`。
+`ClassMastery` 通过单一来源 `isekaiexpansion:class_mastery` 管理等级额度。选定职业时，服务端将该职业的等级额度设为当前值，并清除其他职业的等级额度。每个职业定义另行提供 2 点初始点数。登录、重载或导入玩家数据时，Puffish 恢复数据后，服务端重新核算额度并保留当前职业仍然有效的加点。其他奖励来源保留在各自的职业类别。可用点数为 `min(total points, spent-point limit) - spent points`。
 
 ### 条件与重载
 
@@ -65,6 +65,8 @@ Puffish 自身的重载会隐藏旧类别、重置奖励、加载配置，再更
 
 `SkillPowerUtil.editLearnablePowerFromId` 解析能力类型，不存在时直接返回。奖励数为正时授予 `isekaiexpansion:learnables` 来源，降至 0 时移除该来源。可升级能力按执行 ID 保存等级，施放、装备成长和技能预览都读取同一条记录。退还部分节点只会降阶，技能仍留在栏中。`isekaiorigins:archery_active` 工厂沿用等级表，施放与预览共用当前的弓术星能消耗。对于 CLASS 类别的主动技能，能力由职业持有，保存的数量为一阶之上已购买的升级次数。
 
+轮盘按角色的实际技能阶位填入说明中的具名参数。检查树节点或预览尚未持有的能力时，随阶位变化的数值以最小值至最大值显示。职业技能、武技与弓术直接读取战斗定义。法术说明先读取装备中术式的调校值，再以相同样式标出参数。
+
 不要让无关奖励定义共用一项可习得能力，并假设各自计数会相加：每次奖励更新都把自己的定义计数写向同一个本地能力等级条目与来源。
 
 ## 约定
@@ -91,12 +93,12 @@ Puffish 自身的重载会隐藏旧类别、重置奖励、加载配置，再更
 | 界面规则 | 当前实现 |
 | --- | --- |
 | 快照刷新 | 150 毫秒 |
-| 搜索防抖 | 180 毫秒；匹配本地化标题与说明的子串 |
+| 搜索防抖 | 160 毫秒后匹配本地化标题与说明的子串 |
 | 解锁长按 | 单调时钟上的 1.2 秒 |
 | 拖动阈值 | 5 个界面单位 |
 | 解锁请求等待超时 | 5 秒 |
-| 确认效果 | 观察到服务器解锁状态后播放 900 毫秒 |
-| 几何过渡 | 210 毫秒 |
+| 确认效果 | 收到服务端的解锁状态后播放 1.1 秒 |
+| 镜头移动 | 采用指数插值，时间常数为 75 毫秒 |
 
 `SkillTreeHold` 每次按下只消费一次。完成后清除目标，但按下锁存仍保持到松开，自动重复不能再次提交解锁。切换类别、拖动、缩放、失焦、离开图形区域或失去资格都会取消长按。方向选择依据空间位置，不是遍历前置边。
 
@@ -106,51 +108,28 @@ Puffish 自身的重载会隐藏旧类别、重置奖励、加载配置，再更
 
 ## 扩展方式
 
-在能力或弓术定义引用的 `description` 键上编写一次说明即可。例如，`powerdesc.isekaiexpansion.active_starfall_volley` 直接使用 `{radius}` 和 `{stars}`。主动技能界面与长按说明显示已习得阶位的数值。技能树、Origins 能力列表以及 Apoli 物品提示按阶展示所有数值；各阶相同的数值只显示一次。
-
-中英文须使用相同的字段名，各自可调整语序或重复引用。主动能力用 `{energy}` 等字段读取阶位表，用 `{cooldown_seconds}` 将配置的冷却刻数换算为秒。由施放逻辑计算的数值通过处理器的 `descriptionValue` 提供。弓术直接读取训练与命中数据，例如 `{weapon_damage}`。固定说明可直接写普通文本。
-
-### 主树制作
-
-生成器为 `tools/puffish_main_tree/generate_main_tree.mjs`。修改星轨定义与构图规则，再从仓库根目录执行。它会覆盖生成的类别、图形定义、节点与连接数据、条件文件、被动与主动能力文件，以及 Puffish 语言分类文件。接受结果前先检查这些差异；对生成文件的手工修改不会作为独立输入合并回来。
+七条星轨、桥梁与星冕在`tools/puffish_main_tree/constellations.mjs`中维护。职业技能、阶位花费、名称与分支说明在`mastery_skills.json`中维护。主生成器写出共享类别，并为每个已登记职业调用专精树生成器，同时更新本地等级条件、Origins能力与Puffish双语分类源文件。
 
 ```powershell
 node tools/puffish_main_tree/generate_main_tree.mjs
-./gradlew.bat assembleLanguageFiles
 node tools/puffish_main_tree/validate_main_tree.mjs
+./gradlew.bat assembleLanguageFiles
 ```
 
-生成的平衡、缺失素材与 SVG 报告放在 `build/puffish-main-tree/`。它们是本地生成输出，不是正式文档。平衡报告中的主动技能目标数值不代表已实现效果。
+每个节点拥有独立定义。职业属性节点授予带职业身份条件的能力，遗产直接授予 Puffish 属性修饰器。更换或清空职业层时，服务端通过 Puffish 退还职业树的投入，同时移除这些修饰器和已学的 Apoli 能力。登录时也会清除非当前职业的已购节点。主动技Ⅱ、Ⅲ阶与分支选择分别使用修习标记。服务端先解析实际阶位，再进入右轮的统一触发流程。24门战技与6个弓术节点都是独立的可选侧路终点。
 
-调整布局时保留稳定的节点 ID：存档进度按节点 ID 索引。可复用定义描述奖励；重复主动节点刻意共用定义，使奖励数量成为等级。当前图形有 476 个节点、181 个定义、622 条有向连接与 7 组互斥关系。42 个汇流节点均没有出边。
+框体分为`minor`、`major`、`branch`与`capstone`四类，按锁定、可用、已解锁状态取用`textures/puffish/frame/`中的纹理。白色符号存放于`icon_attribute/`和`icon_skill/`。渲染层为大型未开放节点叠加锁具，连接两个已解锁节点的路径使用亮色连线。
 
-校验器检查可达性、定义、资源纹理、能力注册、双语语言组装、玩家属性注册、阶段预算、终点互斥、主动等级节点数量与节点间距。连接交叉只发出警告。它不会模拟所有服务器重载、多人解锁竞争或战斗效果。
-
-### 武器修习与法术占位
-
-战技与五门通用弓术均为属性支路的终点。战技奖励授予 `isekaiorigins:martial_training` 能力。`arts` 列出注册的战技 ID，`trained` 为真时授予二阶。服务器按武器类别读取 `data/<namespace>/martial_presets/` 的有序预设，将其与玩家拥有的能力取交集。带 `slashTrail` 的命中段由既有武器轨迹系统处理。地面冲击走 `TerrainImpactAPI`，飞行斩击使用跟随实体的特效，刺击则提前在武器尖端播放爆发特效，使闪光正好落在命中时刻。魔法占位节点保存 `origins:simple` 标记，费用为零，且不连接后继节点。
-
-### 主动效果实现
-
-当前处理器为 `AegisDomainSkill`、`HeroicRushSkill`、`ThousandfoldEdgeSkill`、`ProvidenceMarkSkill`、`AstralNovaSkill` 与 `SanctuarySkill`。它们均继承 `LearnableActiveSkillSkeleton`，且各自的 `execute(SkillTriggerContext)` 方法体都为空。
-
-基类分配 `isekaiexpansion:learnable_active_<path>`，并将 `onTrigger` 转发至 `execute`。对应 Origins 资源使用类型 `isekaiorigins:triggerable_skill`、侧别 `ACTIVE`、类别 `LEARNED` 与该处理器 ID。`meta` 中包含 `max_level = 3`、`cooldown = "0"` 和 `energy = "0"`。冷却与能量表达式必须经 `SkillUpgradeMeta` 求值为非负整数；资源不使用旧的顶层升级键。
-
-在已注册处理器中实现效果，并通过现有触发路径读取等级与消耗上下文。`SkillPowerUtil.tryTriggerSkill` 检查激活策略、冷却与能量；执行被接受后，扣除能量并设置经过急速调整的冷却。`DynamicCooldownSkill` 可以自行决定冷却，并在固定锁定或沿用中的冷却上让 `appliesAbilityHaste` 返回 false。空骨架仍会走被接受的路径，所以只改元数据，可能让玩家为一个空效果付费。处理器、生成的元数据、校验器假设与玩家文档应一起更新。
-
-生成器边框名称对应已提供的 `circle_rank_1`、`circle_rank_2`、`circle_rank_3`、`hexagon_rank_2` 与 `hexagon_rank_3` 纹理族，并带有对应的暗色变体。新增奖励或图标时，应先通过素材与翻译校验，再发布重新生成的图形。
+触发流程按技能急速结算冷却，处理器可通过`appliesAbilityHaste`覆盖该规则。二次发动沿用已开始的冷却。
 
 ## 验证
 
-- 组装语言后运行校验器，确认所有节点仍可到达，汇流不会绕过阶段门槛。
-- 使用新玩家解锁鉴定，再分别在等级与花费门槛之下、达到门槛时检查各关口。确认多入边交汇处只要求配置数量的前置节点。
-- 选择任一终点能力，确认另一项被排斥。对比正常解锁与可信的依赖强制调用：本地条件仍必须生效。
-- 在 3 个等级节点解锁同一主动定义，通过依赖的重置流程降低等级，并检查习得技能栏协调结果。
-- 在线时重载有效条件修改，对比服务器拒绝与客户端旧视图，然后重新连接再比较。检查同文件先正确后错误的条目，以及另一文件中的重复条目。
-- 在请求等待中长按、拖动、缩放、换类别、失焦、关闭再打开。确认只有观察到服务器解锁才播放确认效果，旧片段停止接收更新。
-- 同时测试独立服务器与集成服务器。源码核验和静态图形校验器本身不能证明多人或渲染行为。
+- 重新生成并校验所有类别，查看服务端日志，确认Puffish数据加载成功。
+- 从桥梁的任一侧投入点数，购买侧路修习，在星冕门槛的前一级与门槛等级分别测试解锁。
+- 学习职业主动技和两个阶位标记。切换职业，然后使用职业重选道具，再选回同一职业。检查遗产修饰器、已购阶位与技能轮条目均已移除，且职业点数可以重新分配。
+- 在60级转入首次选择的职业，分配32点专精。重连后核对加点与余额，再将等级降到已学节点要求以下，确认职业树退点。
+- 分别验证本机与远端客户端解锁、重连及重载数据后的表现。
 
 ## 相关页面
 
 [命运轮环](/zh-cn/wiki/skill-tree/)面向玩家。[技能树数据](/zh-cn/wiki/skill-tree-data/)定义本地条件与奖励负载。[进阶运行时](/zh-cn/dev/progression/)介绍身份变化，[天赋运行时](/zh-cn/dev/talents/)介绍天赋条件状态。
-

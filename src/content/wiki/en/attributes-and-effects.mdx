@@ -3,10 +3,22 @@ title: "Attributes and effects"
 description: "What each attribute changes, how energy and shields recover, and where combat percentages apply."
 category: combat
 order: 10
-updated: 2026-12-03
+updated: 2026-12-10
 ---
 
 Attributes describe your current capabilities; status effects temporarily change them or enable special behaviour. This guide separates damage, recovery, control and social stats, with the complete [status-effect catalogue](/en/wiki/status-effects/) on its own page.
+
+## Healing, defense and skill attributes
+
+| Attribute | Combat effect |
+| --- | --- |
+| Healing Done | Scales outgoing healing from the healer. The recipient’s Healing Amplification multiplies the result separately. |
+| Damage Reduction | Applies after armor and spell resistance. The maximum reduction is 75%. Damage that bypasses invulnerability retains its normal behavior. |
+| Energy Cost Reduction | Reduces spell, active-skill and archery energy costs by up to 60%. Paid actions cost at least 1 energy after rounding down. |
+| Shield Absorption Bonus | Increases the capacity of personal and deployed magical barriers. |
+| Skill Damage | Multiplies damage from class actives, martial arts and archery techniques. |
+| Damage over Time | Increases periodic damage according to the attribute of the character who applied it. |
+| Roll Haste | Shortens Combat Roll recovery by up to 50%. |
 
 ## Choosing useful stats
 
@@ -48,7 +60,7 @@ These IDs identify the Expansion attributes. PlayerEx and Spell Power own the do
 | Mental Interference · `isekaiexpansion:mental_interference` | Raises the caster’s mental disruption landing chance by 1 percentage point per point. |
 | Enmity · `isekaiexpansion:enmity` | Damage bonus weighted by missing-health fraction. |
 | Stamina · `isekaiexpansion:stamina` | Damage bonus weighted by current-health fraction; not an expendable movement resource. |
-| Omnivamp · `isekaiexpansion:omnivamp` | Heals from positive post-damage events; later hits in the same tick receive ×0.22 recovery. |
+| Omnivamp · `isekaiexpansion:omnivamp` | Converts HP removed into self-healing at a quarter of your effective rate. Later hits in the same tick heal at 20% strength. |
 | Shield Power · `isekaiexpansion:shield_power` | Makes each point of shield gauge absorb more damage. |
 | Aggro Generation · `isekaiexpansion:aggro_generation` | Changes supported target-selection and on-hit aggro behaviour. |
 | Burst Damage · `isekaiexpansion:burst_damage` | Bonus for Ultimate Burst damage specifically. |
@@ -99,13 +111,13 @@ Enmity and Stamina store percentage points. A +0.87 roll adds 0.87%, and +150 gi
 
 With current-health fraction `h`, the Enmity/Stamina multiplier is `1 + Enmity × (1 - h) + Stamina × h`, after percentage normalisation. Shield-break and Ultimate Burst bonuses multiply separately when their conditions hold.
 
-Omnivamp uses the positive amount passed to the post-damage hook, rather than measuring the victim's health before and after. Only the first qualifying hit in a tick has full recovery; later hits from that attacker use 22%. Healing Amplification can then increase that healing.
+At 20% Omnivamp, removing 100 HP from the first target heals you for 5 HP before healing bonuses. Removing 100 HP from another target in the same tick heals 1 HP. If PlayerEx Lifesteal also applies, the higher rate determines the heal. All targets share one limit per attacker. In any 3 seconds (60 ticks), you can recover up to 10% of your maximum HP, capped at 15 HP after healing bonuses.
 
 Environmental Resistance covers in-fire, on-fire, lava, hot floor, freezing, drying out, cactus and sweet berry bush damage. Drowning and starvation use a separate damage rule based on 10% of maximum health. Element weaknesses and resistances are another independent stage; see [elements](/en/wiki/elements/).
 
 ## Control, stealth and survival
 
-Nonmental harmful effects from another living source roll against `clamp(1 - Tenacity + Debuff Accuracy, 0.05, 1)`. At 100% accuracy, this roll is bypassed; team protection and other application rules still apply. Effects without such a source skip this nonmental roll.
+Nonmental harmful effects from another living source roll against `clamp(1 - Tenacity + Debuff Accuracy + mark bonus, 0.05, 1)`. At 100% accuracy, this roll is bypassed; team protection and other application rules still apply. Effects without such a source skip this nonmental roll. An allied Hunter’s Providence Exposed adds 15 percentage points at rank I and another 5 per higher rank before the roll is clamped.
 
 Charm and Hallucination instead use `clamp((intensity + interference - resistance) / 100, 0, 1)`. Base intensity is 70 for Charm and 65 for Hallucination, plus 15 per amplifier. Both mental attributes default to 0, normally range from 0–100 and permit -10000–10000. They always use points, so 1 means 1 percentage point. A missing caster contributes 0 interference; there is no second Debuff Accuracy roll or minimum hit chance. Tenacity still shortens successful control.
 

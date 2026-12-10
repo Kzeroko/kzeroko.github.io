@@ -101,7 +101,7 @@ The screen is lit by two Satin core shaders. `isekaiexpansion:progression_sky` d
 
 `ProgressionPortraits` classifies node art once per client resource reload. Art that touches its square's edge is cropped by the round frame; art whose outermost pixels are at least 92% transparent is a cut-out drawn whole at a smaller size; missing art is logged and shows the arcane seal instead.
 
-`ProgressionTransformationController` closes the UI and temporarily applies `THIRD_PERSON_BACK`. It acquires the cinematic input lock only if previously unlocked, and releases only a lock it owns. Completion, local timer expiry or disconnect releases the sequence; the prior camera perspective is restored only if it still equals the perspective this controller applied. A received duration is clamped to at least 1 tick (0.05 seconds).
+`ProgressionTransformationController` closes the UI and temporarily applies `THIRD_PERSON_BACK`. It holds its own cinematic input lock through the transformation. Other active presentations keep their locks when it finishes. Completion, local timer expiry or disconnect releases the sequence; the prior camera perspective is restored only if it still equals the perspective this controller applied. A received duration is clamped to at least 1 tick (0.05 seconds).
 
 The dossier resolves morph variations from the selected target's powers, not just the player's current powers, caches those form IDs, and invalidates the cache on variation updates. Selecting a variation still requires owning that form. Progression stores no variation state.
 

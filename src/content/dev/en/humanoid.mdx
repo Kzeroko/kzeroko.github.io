@@ -10,7 +10,7 @@ Players and NPCs share the humanoid appearance model and rendering pipeline. Thi
 
 ## What it does
 
-The humanoid system gives players and NPCs the same appearance model: identity, body build, face shape, palette, selected parts and an optional origin ID. `HumanoidProfile` is a versioned value object; the current version is 1. JSON authoring belongs in [preset data](/en/wiki/humanoid-presets/) and [part authoring](/en/dev/humanoid-parts/).
+The humanoid system gives players and NPCs the same appearance model: identity, body build, face shape, palette, selected parts and an optional origin ID. `HumanoidProfile` is a versioned value object; the current version is 2. JSON authoring belongs in [preset data](/en/wiki/humanoid-presets/) and [part authoring](/en/dev/humanoid-parts/).
 
 Most Java types described here live in `internal.humanoid` or client implementation packages and are internal integration points. The one public facade is the client-side `HumanoidRenderAPI`, for another mod that draws a racial feature of its own on a humanoid body; it is covered under *Extending it*.
 
@@ -52,11 +52,11 @@ A chapter offers a colour control only for those of its channels that some worn 
 
 `sanitizeForPlayer` resolves the actual Origins origin, sanitises catalogue compatibility, removes parts the player's `HumanoidAccess` does not allow, removes unknown paint references, then fills declared starting parts while character creation is incomplete. An empty catalogue is treated as unavailable data and preserves existing parts.
 
-The access comes from `HumanoidSession.access(player)`. `PLAYER` drops parts whose audience is `npc` and parts whose unlock rule fails; `DESIGNER`, granted only by `/ise humanoid design`, keeps both. The access is held until logout or until a player-access screen is granted, which revalidates the character under player rules. Gender locks, origin filters, chains and requirements apply under either access.
+The access comes from `HumanoidSession.access(player)`. `PLAYER` drops parts whose audience is `npc` and parts whose unlock rule fails; `DESIGNER`, granted only by `/ise humanoid design`, keeps both. The access is held until logout or until a player-access screen is granted, which revalidates the character under player rules. Gender locks, origin filters, chains and requirements apply under either access. Gameplay-only parts stay out of both selection views.
 
 Catalogue sanitisation checks slot, gender and origin compatibility, repairs styles, fills mandatory body/origin traits, then removes unmet companion requirements until stable. These checks do not prove client models or textures exist. Unlock checks and resource resolution remain separate stages.
 
-NPCs run catalogue sanitisation only, through `HumanoidPartCatalogRegistry.sanitizeNpc`. `BaseNpcEntity.setHumanoidProfile` sanitises every base profile against the origin it declares: generated, authored, loaded from NBT, after a gender change, and when a data-pack reload re-validates a generated character. `NpcOutfitManager.resolveAppearance` sanitises the outfit-composed result too. An outfit therefore cannot remove a racial trait: a cleared trait slot is refilled from the race, and parts the NPC's gender or race may not wear are dropped. Audience, unlock gates and paint validation are player rules and are not applied to NPCs.
+NPCs run catalogue sanitisation only, through `HumanoidPartCatalogRegistry.sanitizeNpc`. `BaseNpcEntity.setHumanoidProfile` sanitises every base profile against the origin it declares: generated, authored, loaded from NBT, after a gender change, and when a data-pack reload re-validates a generated character. `NpcOutfitManager.resolveAppearance` sanitises the outfit-composed result too. An outfit therefore cannot remove a racial trait: a cleared trait slot is refilled from the race, and parts the NPC's gender or race may not wear are dropped. NPCs may wear NPC-reserved parts. Stored profiles exclude runtime parts. Player unlock and paint validation apply to players.
 
 An empty NPC body renders the bare white rig. The allegiance broker uses this look. The guild receptionist gets her body, uniform and accessories from her service appearance profile. The player sanitizer fills an empty body with the catalogue default.
 
@@ -88,7 +88,7 @@ Client body rendering additionally requires the shared rig resource and yields t
 | Nonplayer subject | Implement `HumanoidSubject`, own persistence/synchronisation, and bump the reported revision when presentation changes. |
 | NPC look | Override `getNpcPreset` to return a constant built with `NpcPreset.builder()`; override `resolveInitialHumanoidProfile` for generation; override `getNpcPresetId` only to share wardrobe names and rewards across entity types. |
 
-Palette NBT stores an array by channel ordinal. The wire format uses ordinal bits for palette channels and ordinals for slots. Preserve existing enum order and audit compatibility when extending it; render ordering is the slot's explicit numeric order, not its ordinal. The palette wire encoding uses an integer mask, so adding channels also requires reviewing mask capacity.
+Palette NBT stores an RGB integer under each explicitly selected channel ID. The wire format uses ordinal bits for palette channels and ordinals for slots. Preserve existing enum order and audit compatibility when extending it; render ordering is the slot's explicit numeric order, not its ordinal. The palette wire encoding uses an integer mask, so adding channels also requires reviewing mask capacity.
 
 The Blockbench plugin contains explicit slot/channel tables; adding an enum constant is not sufficient to update the whole authoring pipeline. Keep the Java declarations, screen exposure, exporter, language entries and data definitions aligned.
 

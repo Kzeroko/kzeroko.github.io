@@ -80,7 +80,7 @@ All presets use `CameraAnchor.camera()`, `followAnchor = false` and `YawAlign.PL
 | `mode` | `ONCE` stops at the animation length; `LOOP` wraps sample time; `HOLD` clamps to the final frame; `GECKO` resolves the animation's own mode |
 | `blendInTicks` / `blendOutTicks` | Blend durations; values below 0 behave as 0 in blend calculations. Cinematic presets also use positive durations to trigger screen fades. |
 | `lockMovement` | Clears movement/jump/sneak input during camera playback; not a server-side action lock |
-| `lockAllInput` | Uses the shared cinematic input lock and closes open screens during ticking |
+| `lockAllInput` | Acquires the camera input lock. The first owner closes the previous gameplay menu and suppresses pause requests until the last owner releases the lock |
 | `allowEscSkip` | Controls Escape handling while that input lock is active; setting this flag without the lock does not install a separate Escape handler |
 | `hideHud` | Hides the HUD at start, preserving the prior setting for restoration |
 | `anchor` | Position/rotation provider; must be non-null |
@@ -117,9 +117,9 @@ Starting playback saves perspective/HUD and selects third-person back. Cinematic
 
 Stopping a pending entry clears the fade and restores state immediately. Stopping an active cinematic with positive exit duration starts an exit fade and retains the active instance until its callback; ordinary stopping restores immediately. Transition sampling freezes partial-tick interpolation and uses the captured anchor.
 
-Full cinematic playback takes precedence when it supplies a camera pose. Its blend weight also takes precedence while its client playback is active. Above both, the camera director ranks camera-API poses at its `SCENE` authority: shot reels and the scene editor's camera preview outrank them, and the free editor viewport ranks below. The animation's roll rotates the rendered view. Both systems share camera, HUD, perspective and input state without a general ownership token, so coordinate camera-only requests with full timelines and dialogue sessions.
+Full cinematic playback takes precedence when it supplies a camera pose. Its blend weight also takes precedence while its client playback is active. Above both, the camera director ranks camera-API poses at its `SCENE` authority: shot reels and the scene editor's camera preview outrank them, and the free editor viewport ranks below. The animation's roll rotates the rendered view. Starting a full timeline stops standalone playback. Standalone requests return false while the full timeline holds the camera.
 
-The camera-only initializer registers resource loading, ticking, networking and a disconnect reset for block fading. It does not itself clear every camera-only playback on disconnect. Integrations must exercise their own teardown path; do not infer the full cinematic manager's disconnect cleanup applies to this separate controller.
+On disconnect, the camera initializer stops standalone playback immediately, restores the saved perspective and HUD, releases its input lock and resets block fading.
 
 ## Pitfalls
 
@@ -129,7 +129,7 @@ The camera-only initializer registers resource loading, ticking, networking and 
 | `activeId()` is null after an accepted play | Entry fade is still pending |
 | Following an entity does not continually align to its turning yaw | Alignment yaw is captured once |
 | `instant()` does not make Escape stop playback | It allows skip but does not acquire the all-input lock that routes Escape |
-| A second request loses its state during a transition | Starts/stops share pending fade callbacks; there is no session-safe replacement contract |
+| A second standalone request arrives during a transition | The controller ends the previous request and restores its saved state before starting the replacement |
 | Reload fixes later plays but not the current pose | Active playback retains its animation object |
 
 Verify missing-ID playback, each preset, anchor-follow changes, entry/exit cancellation, resource reload and world disconnect. Also test mixed use with server cinematic scenes and dialogue focus; successful client compilation alone does not verify state restoration or visual transitions.

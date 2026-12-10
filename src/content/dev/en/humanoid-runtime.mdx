@@ -3,7 +3,7 @@ title: "Humanoid saves, editor and paint runtime"
 description: "Creation scopes, profile persistence, compact packets, paint storage and diagnostic commands."
 category: systems
 order: 101
-updated: 2026-11-22
+updated: 2026-12-08
 ---
 
 Character creation, saved appearances and painting share server-authoritative appearance state. This reference covers their internal persistence, editor permissions and network contracts.
@@ -60,7 +60,7 @@ The ModernUI editor does not pause the world. First-time creation with a valid g
 
 The name browser selects translated full-name IDs and checks new choices against the server catalogue on submission. It creates at most 8 result controls. Compact reset controls restore numeric defaults, compatible parts, active colour channels or the blank account-name default, with undo/redo support. See [Naming API](/en/dev/naming/) for selection and persistence contracts.
 
-Preset gallery cards do not enforce preset unlock metadata. Part cards list only parts the session's access offers and use gender lock/origin, assets, requirements and, under `PLAYER` access, unlock checks; list parts styled for the character's gender or unisex first and preview a chained part with its whole chain; the client-side advancement check cannot establish a server advancement award. Server validation remains authoritative.
+Preset gallery cards do not enforce preset unlock metadata. Part cards use session access, gender and origin requirements, available assets and companion parts to determine which choices the editor offers. The catalogue lists styles for the character's gender and unisex parts first. Under `PLAYER` access, compatible locked garments and accessories can be tried on, including their linked pieces. The stage identifies the fitting and disables confirmation until the player returns to the draft or selects an unlocked look. Client-side advancement checks cannot establish a server advancement award. The server validates the submitted profile.
 
 ### Recovery and protection
 
@@ -74,7 +74,7 @@ Recovery requests are limited to one per 1000 milliseconds per player and synchr
 
 `LocalHumanoidPresets` runs the native chooser and file work on the I/O executor. The chooser receives a directory string with a trailing separator and a separate `*.zip` filter; wildcards never pass through Windows `Path.resolve`. Validated imported blobs enter `ClientHumanoidPaintCache.putImported`, sharing network-arrival invalidation and disk caching. The preview then performs one scoped, undoable edit; confirmation uses the existing paint upload path. Export resolves every referenced paint first, fails explicitly when any is unavailable or too large, writes a temporary archive, then moves it to a unique final filename without replacing existing files. Windows reveals that file through Explorer. Chooser failures, invalid bundles and unavailable export paint have separate dossier messages. There is no raw-JSON player import fallback.
 
-`CharacterCreationSession.importProfile` retains the current origin, uses the same `Scope.merge` as server submissions and sanitises catalogue compatibility before recording one undo entry. Imported profiles cannot grant progression, select identity layers or bypass server part validation. Status export snapshots the player's actual appearance component on the Minecraft thread; editor export snapshots the working preview on the UI thread.
+`CharacterCreationSession.importProfile` retains the current origin, uses the same `Scope.merge` as server submissions and sanitises catalogue compatibility before recording one undo entry. Imported profiles cannot grant progression, select identity layers or bypass server part validation. Status export snapshots the player's actual appearance component on the Minecraft thread. Editor export ends any outfit try-on and reads the working profile on the UI thread.
 
 ## Contracts
 
@@ -89,16 +89,16 @@ These keys describe saved state, not data-pack JSON. Profile constructors normal
 | Component `CreationStage` | int | `BASE` | Enum ordinal; invalid values fall back to `BASE`. |
 | Component `Reincarnating` | boolean | false | Server-side ownership of an unfinished prism ritual. |
 | Component `Revision` | int | 0 | Change counter; no range clamp or overflow handling. |
-| Profile `Version` | int | 1 | Clamped to at least 1; larger versions are accepted without format dispatch. |
+| Profile `Version` | int | 2 | Minimum 2. Higher values use the same schema. |
 | Profile `Identity` | compound | default identity | `Nickname` string, optional `PresetName` identifier string, `UseNickname` boolean, `Gender` string, `Age` int. Defaults are empty, absent, false, female and 18; nickname limit 48 UTF-16 units, preset-ID limit 256, age range 12–400. A preset clears the literal nickname. |
 | Profile `Build` | compound | default build | Float keys `Height`, `TorsoWidth`, `ArmLength`, `ArmThickness`, `LegLength`, `LegThickness`, `HeadScale`, `ChestSize`, `ChestLift`, `ChestSpread`. Height defaults to 1.8, lift/spread to 0 and other values to 1. |
 | Profile `Face` | compound | default face | Float keys `EyeSpacing`, `EyeHeight`, `EyeDepth`, `EyeScale`, `EyeTilt`; scale defaults to 1 and others to 0. |
-| Profile `Palette` | compound | channel defaults | `Channels` is an int array in colour enum order, masked to RGB. A short array retains defaults for missing channels; extra entries are ignored. Missing/wrong array type uses defaults. |
+| Profile `Palette` | compound | empty | Each explicitly chosen channel stores an RGB integer under its channel ID. Omitted channels inherit the material or channel default. Explicit white is preserved. |
 | Profile `Parts` | compound list | empty | Entries contain `Slot` string and `Ref` compound. Unknown slots or wrong reference types are skipped; later duplicate slots overwrite earlier values. |
 | Part `Ref` | compound | no reference | `Part` identifier string is required; invalid ID removes the reference. `Style` defaults to `default`; optional `Paint` must be 32 hexadecimal characters and is normalised to lowercase, otherwise discarded. |
 | Profile `Origin` | string | absent | Invalid identifier becomes absent; player validation replaces it with the actual origin. |
 
-Style names are trimmed, lowercased, limited to 64 characters and restricted to ASCII letters, digits, underscore and hyphen; invalid names become `default`. Saved palette order and slot ordinals are compatibility-sensitive.
+Style names are trimmed, lowercased, limited to 64 characters and restricted to ASCII letters, digits, underscore and hyphen; invalid names become `default`. The wire codec uses palette and slot enum order.
 
 The shared codec starts with a version VarInt and a section byte. Section bits 1, 2, 4, 8, 16 and 32 select identity, build, face, palette, parts and origin respectively. Omitted sections use defaults. The reader does not branch on version or consume payload for unknown section bits; peers must agree on this format.
 
@@ -173,6 +173,8 @@ The player renderer retains its vanilla model and feature pipeline. `PlayerEntit
 For Player Animator, skin replacement is scoped to the native player-model draw. `HumanoidFirstPersonPartMixin` substitutes geometry at each arm's `ModelPart.render` call, after the enclosing model has applied its body bend. Vanilla skin sleeves are suppressed in that scope. The complete model traversal continues, and the scope restores in `finally`; armour and held items subsequently use the native feature stage. Punchy and vanilla hand rendering retain their existing arm entry points.
 
 First-person rendering receives the caller's already-posed arm and applies `animatedArm.rotate`; arm-visible part layers follow the body pose. A runtime failure disables `HumanoidFirstPersonArmRenderer` for the client process. The player feature separately disables its own instance after a render failure. Inspect the logged exception; neither flag is cleared by these classes on resource reload.
+
+Combat, cannon use and thruster flight deploy the Mecha suit. A 22-tick (1.1-second) assembly travels from the boots to the head. Equipped armour yields by slot. After 100 idle ticks (5 seconds), the surface and shards retrace the assembly and reveal the saved outfit. Both perspectives sample the posed right forearm. Attack fires a pulse, sneak-attack charges a piercing beam, and Use with both hands empty launches the tracked Magitech Fireball after ordinary interactions. The server resolves beam hits and shell impacts. Four flight jets follow the soles and wing engines. Iris shadow passes, character previews and the owner’s first-person view omit these jets.
 
 `HumanoidItemAnchor` applies to any entity the rig presents inside a vanilla pass already sized by height: players, and clones, whose renderer sizes its pass the same way. It reads pivot differences from `right_arm` to `main_item` and `left_arm` to `off_item`, applies the current arm pose, scales the locator offset by arm thickness/length, then cancels that local scale before orienting the item. Locator rotation is not read. Overall height already belongs to the outer render transform.
 

@@ -10,7 +10,7 @@ updated: 2026-11-22
 
 ## 它做什么
 
-人形系统为玩家和 NPC 提供统一外观模型：身份、体型、面部、配色、已选部件及可选种族 ID。`HumanoidProfile` 是带版本的值对象，当前版本为 1。JSON 制作分别见[预设数据](/zh-cn/wiki/humanoid-presets/)与[部件制作](/zh-cn/dev/humanoid-parts/)。
+人形系统为玩家和 NPC 提供统一外观模型：身份、体型、面部、配色、已选部件及可选种族 ID。`HumanoidProfile` 是带版本的值对象，当前版本为 2。JSON 制作分别见[预设数据](/zh-cn/wiki/humanoid-presets/)与[部件制作](/zh-cn/dev/humanoid-parts/)。
 
 本文大多数 Java 类型位于 `internal.humanoid` 或客户端实现包，属于内部接入点。唯一的公开门面是客户端的 `HumanoidRenderAPI`，供其他模组在人形身体上绘制自己的种族特征，详见“扩展方式”。
 
@@ -52,11 +52,11 @@ NPC 没有 Origins 组件，其种族就是自身外观中的种族 ID。目录�
 
 `sanitizeForPlayer` 先解析实际 Origins 种族，再清理目录兼容性、移除玩家 `HumanoidAccess` 不允许的部件、移除未知绘制引用，最后在角色尚未创建完成时补充声明的起始部件。目录为空时按数据尚不可用处理，保留已有部件。
 
-权限来自 `HumanoidSession.access(player)`。`PLAYER` 移除受众为 `npc` 的部件和解锁规则不成立的部件；`DESIGNER` 只能由 `/ise humanoid design` 授予，两者都保留。该权限一直持续到登出，或被授予玩家权限界面为止，届时角色按玩家规则重新验证。无论哪种权限，性别锁定、种族筛选、部件链与依赖条件都照常生效。
+权限来自 `HumanoidSession.access(player)`。`PLAYER` 移除受众为 `npc` 的部件和解锁规则不成立的部件；`DESIGNER` 只能由 `/ise humanoid design` 授予，两者都保留。该权限一直持续到登出，或被授予玩家权限界面为止，届时角色按玩家规则重新验证。无论哪种权限，性别锁定、种族筛选、部件链与依赖条件都照常生效。 由玩法临时装备的部件不会出现在这两种选择界面中。
 
 目录清理检查槽位、性别和种族兼容性，修复样式，补充必需身体与种族特征，再反复移除不满足配套条件的部件。以上检查不证明客户端模型或纹理存在；解锁检查和资源解析仍是独立阶段。
 
-NPC 只执行目录清理，入口为 `HumanoidPartCatalogRegistry.sanitizeNpc`。`BaseNpcEntity.setHumanoidProfile` 按外观声明的种族清理每份基础外观，无论它来自生成、手写预设、NBT 读取、性别变更，还是数据包重载后对生成角色的重新验证。`NpcOutfitManager.resolveAppearance` 也会清理叠加服装后的结果。因此服装无法去掉种族特征：被清空的特征槽会按种族重新补上，NPC 的性别或种族不能穿戴的部件会被移除。受众、解锁门槛与涂绘验证属于玩家规则，不作用于 NPC。
+NPC 只执行目录清理，入口为 `HumanoidPartCatalogRegistry.sanitizeNpc`。`BaseNpcEntity.setHumanoidProfile` 按外观声明的种族清理每份基础外观，无论它来自生成、手写预设、NBT 读取、性别变更，还是数据包重载后对生成角色的重新验证。`NpcOutfitManager.resolveAppearance` 也会清理叠加服装后的结果。因此服装无法去掉种族特征：被清空的特征槽会按种族重新补上，NPC 的性别或种族不能穿戴的部件会被移除。NPC 可以穿戴 NPC 专属部件，存储的外观会剔除运行时部件。玩家解锁与涂绘验证不作用于 NPC。
 
 NPC 缺少身体部件时显示白色人台。隶属契约经纪人采用此外观。公会接待员的身体、制服和配饰由其专用外观配置提供。玩家缺少身体部件时，目录会补上默认身体。
 
@@ -88,7 +88,7 @@ NPC 缺少身体部件时显示白色人台。隶属契约经纪人采用此外�
 | 非玩家主体 | 实现 `HumanoidSubject`，负责持久化与同步，并在显示变更时增加修订号。 |
 | NPC 外观 | 重写 `getNpcPreset`，返回用 `NpcPreset.builder()` 构建的常量；生成外观时重写 `resolveInitialHumanoidProfile`；只有多个实体类型需要共用服装名称与奖励记录时才重写 `getNpcPresetId`。 |
 
-配色 NBT 按通道枚举序号保存数组，网络格式按序号位保存配色、按序号保存槽位。扩展时保留既有枚举顺序并检查兼容性；绘制顺序取自槽位显式数值，并非枚举序号。配色网络编码使用整数位掩码，增加通道时也要检查掩码容量。
+配色 NBT 以显式选择的通道 ID 为键保存 RGB 整数，网络格式按序号位保存配色、按序号保存槽位。扩展时保留既有枚举顺序并检查兼容性；绘制顺序取自槽位显式数值，并非枚举序号。配色网络编码使用整数位掩码，增加通道时也要检查掩码容量。
 
 Blockbench 插件有显式槽位和通道表，增加枚举常量不会自动更新整条制作流程。Java 声明、界面入口、导出器、语言条目和数据定义须保持一致。
 

@@ -3,7 +3,7 @@ title: "Combat attributes and status runtime"
 description: "Attribute metadata, damage stages, energy and shield storage, status application and lifecycle contracts."
 category: systems
 order: 35
-updated: 2026-12-03
+updated: 2026-12-10
 ---
 
 This subsystem connects registered attributes, Data Attributes mappings, PlayerEx damage functions and status-effect lifecycle hooks. Its helpers are internal implementation surfaces; the [player attribute guide](/en/wiki/attributes-and-effects/) and [effect catalogue](/en/wiki/status-effects/) cover gameplay outcomes.
@@ -159,7 +159,7 @@ The gauge itself is `ShieldGauge`, shared by every entity that guards. `Shieldin
 
 ### Damage stages and percentages
 
-Expansion registers its damage functions in this order: class-discipline halving, class combat rules, Demon circuit damage, effective elements, ineffective elements, Energy Inefficiency, starvation/drowning replacement, environmental resistance, spell talents, melee talents, ranged talents, outgoing combat attributes, Crescent Ward and Provoke's damage cut. This states Expansion's registration order, not a universal order relative to every other mod.
+Expansion registers its damage functions in this order: class-discipline halving, class combat rules, Demon circuit damage, effective elements, ineffective elements, Energy Inefficiency, starvation/drowning replacement, environmental resistance, spell talents, melee talents, ranged talents, outgoing combat attributes, Crescent Ward and Provoke's damage cut. This states Expansion's registration order, not a universal order relative to every other mod. Cross-discipline attacks deal 50% damage. Adventurer’s Heart raises that to 62.5%. The Mecha arm cannon retains full power across classes.
 
 Element classification first resolves a registered spell school; other damage uses the local damage-key classifier. Only mobs with nonempty Core element data are affected. Effective and ineffective matches are counted separately and both multipliers apply; the [element table](/en/wiki/elements/) records all registrations. The duplicate Water/melee registration is a set duplicate, not a Wind/melee resistance.
 
@@ -169,20 +169,20 @@ Element classification first resolves a registered spell school; other damage us
 | --- | --- |
 | Ability cooldown | Nonpositive base → 0; otherwise `max(0, round(baseTicks × 100 / max(1, 100 + haste)))`. |
 | Health-weighted damage | `1 + max(0, N(enmity)) × (1 - h) + max(0, N(stamina)) × h`, with health fraction `h` clamped to 0–1. |
-| Armour penetration | Physical category only; another living attacker reduces armour input by `1 - clamp(N(penetration), 0, 1)`; toughness remains unchanged. |
-| Magic penetration | The Spell Power hook reduces only `GENERIC` resistance input by the same penetration factor. |
+| Armour penetration | Physical hits use remaining armor after penetration, capped at 100%. Veilpiercer adds 20/25/30 percentage points at ranks I/II/III. Armor toughness retains its own value. |
+| Magic penetration | The Spell Power hook applies penetration to generic resistance. Party Mana Surge adds 15 percentage points against an ally’s deconstructed target, up to 100% penetration. |
 | Tenacity | `T = clamp(N(tenacity), 0, 0.95)`. |
 | Nonmental harmful accuracy | `clamp(1 - T + max(0, N(accuracy)), 0.05, 1)`; `N(accuracy) >= 1` skips the roll. |
 | Control duration | `max(1, round(duration × (1 - T)))`. |
 | Environmental resistance | Damage × `1 - clamp(N(resistance), 0, 0.95)`; excludes no-cooldown sources. |
-| Positive healing | Amount × `1 + max(0, N(healAmplification))`. |
+| Positive healing | Heal amount × (1 + healer’s outgoing bonus) × (1 + recipient’s healing amplification). Healing without an attributed source uses only the recipient’s multiplier. |
 | Shield Power | `max(0.1, 1 + max(0, N(shieldPower)))`. |
 | Aggro multiplier | `max(0, 1 + N(aggroGeneration))`. |
 | Energy Leech | Eligible player hits restore `max(1, round(maxEnergy × max(0, N(leech))))` when the ratio is positive. |
-| Omnivamp | Positive hook amount × nonnegative normalised ratio; later hits by the attacker in the same tick ×0.22. |
+| Omnivamp | HP removed × the higher eligible rate × 0.25. Further hits by that attacker in the same tick also multiply by 0.20. |
 | Dodge-effect counter | Living attacker within 8 blocks; damage `max(1, attackDamage × max(0, N(counter)))`, with melee/no-cooldown flags. A player attacker receives a 12-tick (0.6-second) root restricting item use, attacking, movement and jumping. |
 
-Here `N` means the normalisation above. Omnivamp is based on the event argument, not observed health loss, and calls the normal healing path. The common PlayerEx evasion callback in this mod is empty; the counter invocation documented here is in the dodge-status immunity hook. Do not promise counters for every third-party evasion result.
+Here `N` means the normalisation above. When PlayerEx qualifies a hit for Lifesteal, its native rate (attribute value × 10) travels with the damage source. After the victim’s health write, Omnivamp uses the higher of that rate and `N(omnivamp)` for one normal heal. At the healing write, each attacker can recover at most `min(15 HP, 10% of maximum HP)` over the preceding 60 ticks (3 seconds), including amplification. Each payment leaves the window independently. The common PlayerEx evasion callback in this mod is empty; the counter invocation documented here is in the dodge-status immunity hook. Do not promise counters for every third-party evasion result.
 
 The dodge-status hook excludes explosions, fire, falls, falling blocks/anvils/stalactites, void and armour-bypassing damage. Magic immunity accepts ordinary/indirect magic or any resolved school. `OtherImmuneEffect` compares the stored `DamageSource` object by identity, not by damage-type equality.
 
@@ -200,7 +200,7 @@ Tenacity's control set is `CC` effects plus Slowness, Weakness, Mining Fatigue, 
 
 `applyStatusEffectTicks` rejects null inputs and nonpositive duration, and clamps negative amplifier to 0. `applyStackedEffectTicks` rejects nonpositive additions/caps, converts amplifier to stack count, clamps to the maximum and submits a new instance with amplifier `stacks - 1`. The older `applyStackedEffect` parameter is in seconds. The separate `StatusEffectUtil.addStatusEffect` directly mutates the active map and invokes lifecycle callbacks; it bypasses the ordinary application wrapper and is not a substitute for it.
 
-`removeOneClearableHarmful` selects the greatest amplifier, then duration, then translation key. `clearHarmful(cap)` currently collects a matching effect before testing its cap, so a nonpositive cap can still remove an effect. Callers needing zero removals must guard that case.
+Pass the source and recipient to `removeOneClearableHarmful` when a cleanse lands. It removes one exposed trial seal for an eligible caster. Otherwise it selects the greatest amplifier, then duration, then translation key. `clearHarmful(cap)` currently collects a matching effect before testing its cap, so a nonpositive cap can still remove an effect. Callers needing zero removals must guard that case.
 
 ### Periodic and dependency boundaries
 

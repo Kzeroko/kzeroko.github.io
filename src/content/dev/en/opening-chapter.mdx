@@ -41,7 +41,7 @@ One speaker holds Selene's Blabber dialogue. Prefer the party owner when present
 
 `body_invitation_team` explains the process once. It then opens a standalone `creation_choice` for each unfinished player, without an NPC target or emotes. Only that person's `end_ready` at the circle allows creation; `end_wait` leaves it deferred. Speaking to Selene later reopens that private choice. Scene barriers wait for all positions, bodies and actual individual grants. A disconnected, dead or departed speaker is replaced from the remaining roster; the unfinished segment can restart, while completed checkpoints remain. Each party hears its own speaker and sees its own Selene.
 
-Blabber `0.5.1-build44` owns the server progress hook: `DialogueAPI.current` returns the current data-dialogue snapshot and `onAdvance` subscribes to accepted choices. Snapshots preserve translated text and session identity; callbacks run after actions and before terminal closure. Observer failures are isolated and the returned handle can unsubscribe. The opening uses this public API without a Blabber mixin.
+Blabber `0.5.1-build45` owns the server progress hook: `DialogueAPI.current` returns the current data-dialogue snapshot and `onAdvance` subscribes to accepted choices. Snapshots preserve translated text and session identity; callbacks run after actions and before terminal closure. Observer failures are isolated and the returned handle can unsubscribe. The opening uses this public API without a Blabber mixin.
 
 ## Contracts
 

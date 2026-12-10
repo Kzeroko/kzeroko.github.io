@@ -3,7 +3,7 @@ title: "Humanoid part authoring"
 description: "Shared rig, models, catalogue fields, tint masks, secondary animation and resource validation."
 category: assets
 order: 100
-updated: 2026-11-13
+updated: 2026-12-08
 ---
 
 Humanoid parts combine a server catalogue entry with client geometry and textures. This guide covers the shared skeleton and the resources needed to make a part selectable and renderable.
@@ -79,15 +79,15 @@ Optional `<part>.male.geo.json` and `<part>.female.geo.json` are gendered meshes
 
 **Current namespace limitation:** the client asset registry indexes the lowercase relative part path without its namespace, and texture discovery also searches that folder across namespaces. Two packs with the same `<slot>/<part>` can collide. Keep those paths distinct across installed packs; catalogue identifiers themselves still retain namespaces.
 
-A tint mask's RGB channels are weights, and alpha is coverage. `HumanoidTextureComposer` samples the mask to the artwork dimensions, zeros weights whose palette channels are unbound, normalises a weight sum above 1, blends uncovered weight with white, applies mask alpha, then multiplies the artwork RGB. Artwork alpha is retained. Black or transparent mask pixels preserve authored colour; a white mask blends all bound channels, rather than selecting just the red binding.
+Mask RGB weights select up to three bound palette channels. Mask alpha controls their coverage. Combined weights above 1 are normalised. Black and transparent regions keep the painted colour. Each channel normally multiplies the artwork. A channel with a natural swatch preserves its painted colours until the player chooses a dye, then shifts its hue while retaining the painted shadows and highlights.
 
-Paint overlays blend after tinting and cannot make a fully transparent artwork pixel visible. No readable mask means no tint. The glowmask is a separate emissive texture rendered directly on non-body part geometry at full light; it is not a scalar brightness mask and is not passed through the palette compositor. Glow is omitted when that render pass disallows it or uses partial opacity. The optional `default_glowmask_s.png` supplies the emissive layer’s LabPBR material. A compatible shader pack determines its bloom.
+Paint blends after dyeing and preserves the artwork’s transparent pixels. A part’s glowmask draws its lit pixels at full light on the same geometry. An authored natural dye also recolours the matching glow region. The optional `default_glowmask_s.png` supplies the emissive layer’s LabPBR material. Bloom depends on the shader pack.
 
 ### Animate secondary bones
 
-Place clips in the animation path above. Discovery recognises `idle` and `run`, preferring the exact key, then a case-insensitive name equal to or ending in `.idle`, `_idle`, `.run` or `_run`. Unreadable files log a warning and produce no secondary animation.
+Place clips in the animation path above. Discovery recognises `idle`, `walk`, `run` and `airborne`. Each can use an exact key or a case-insensitive suffix such as `.idle` or `_idle`. Unreadable files log a warning.
 
-The part controller chooses `run` while the subject is sprinting and that clip exists; otherwise it uses `idle`, falling back to `run` if idle is absent. This is not a velocity-based gait test. Both loop with an entity-derived phase offset.
+Rabbit ears have four looping poses. In the air they trail the jump, on a sprint they sweep back, and walking produces a smaller alternating sway. At rest the ears swivel independently. Parts with only idle and sprint clips keep that pairing. Each wearer has a stable phase offset.
 
 Part animation runs before the body's pose is synchronised by bone name. Animate custom content bones: body-owned bones receive the main pose afterward. The exporter strips rig-bone channels from part clips and drops clips with no remaining channels.
 
@@ -116,13 +116,14 @@ For `hair/long_wavy`, write the catalogue entry at `data/<namespace>/humanoid_pa
 | `channels.r` | `palette channel` | `unbound` | Mask red weight; unknown channel is unbound. |
 | `channels.g` | `palette channel` | `unbound` | Mask green weight; unknown channel is unbound. |
 | `channels.b` | `palette channel` | `unbound` | Mask blue weight; unknown channel is unbound. |
+| `natural_colors` | `object` | `{}` | Maps a bound palette channel to the RGB swatch used to paint its material. Omit a channel for ordinary multiply tint. An unknown or unbound channel rejects the definition. |
 | `gender` | `enum(male, female)` | `unisex` | Gender the part is styled for. Generated NPCs roll only parts of their own gender or unisex parts, unless no body suits them; players may still choose it. Any other value rejects the file. |
 | `gender_locked` | `boolean` | `false` | `true` also restricts the part to `gender`: characters of the other gender can neither select nor keep it. Rejects the file when `gender` is absent. |
 | `chain` | `string` | `none` | Chain ID shared by parts worn as one garment across slots; a value without a namespace takes the part's namespace. An unparsable ID rejects the file. Chain rules are below. |
 | `attributes` | `array<object>` | `[]` | Player outfit grants on this individual part. Each entry follows the table below. |
 | `origins` | `array<identifier>` | `[]` | Allowed origins; empty allows all. Invalid IDs are discarded, so an all-invalid list becomes unrestricted. |
 | `suppressed_by` | `array<string>` | `slot defaults` | Equipment slots; recognised names include `head`, `chest`, `legs`, `feet`, `mainhand`, `offhand`. Rendering checks armour only. Empty or all-invalid restores slot defaults. |
-| `audience` | `enum(player, npc)` | `player` | Who may choose the part. `npc` reserves it for NPCs; see [reserved parts](#reserved-parts). Trimmed and case-insensitive; any other value rejects the file. |
+| `audience` | `enum(player, npc, runtime)` | `player` | Players choose player parts. Designers can also choose NPC parts. Gameplay equips runtime parts temporarily. Unknown values reject the definition. |
 | `unlock` | `object` | `always` | When a player may choose the part; fields are defined in the preset reference. An unknown `type` rejects the file. |
 | `sort` | `integer` | `1000` | Ascending order, then full part ID. |
 | `tags` | `array<string>` | `[]` | Trimmed, lowercase catalogue labels with duplicates removed. Each label has a 48-character network limit. Town appearance pools reference complete fitted sets by ID. |
@@ -131,7 +132,7 @@ For `hair/long_wavy`, write the catalogue entry at `data/<namespace>/humanoid_pa
 | `requires` | `object` | `{}` | All named slot conditions must pass; unmet dependencies are removed repeatedly until stable. |
 | `requires.<slot>` | `identifier / array<identifier> / null` | `absent` | String or list permits those part IDs in that slot. Empty list/null/invalid-only IDs require any nonempty reference. Unknown slot rejects the file. |
 
-Unlock fields and all palette channel IDs are defined in [preset data](/en/wiki/humanoid-presets/). They are shared with this catalogue. Player validation evaluates `audience` and `unlock`; NPC characters and outfits are filtered by neither.
+Unlock fields and all palette channel IDs are defined in [preset data](/en/wiki/humanoid-presets/). They are shared with this catalogue. Player validation evaluates `audience` and `unlock`; NPC characters and outfits may use reserved NPC parts. Stored profiles exclude runtime parts.
 
 Display names use `humanoid_part.<namespace>.<path-with-dots>`; style names append `.style.<style>`. Add both locales in `language_assemble/categories/humanoid/`, then run `./gradlew.bat assembleLanguageFiles`. Keep authored translations in the assembly inputs. The [Blockbench plugin](/en/dev/blockbench-plugin/) produces starter catalogue entries, not display translations.
 
@@ -154,7 +155,7 @@ Defaults are chosen per slot, not per slot kind. An ear is skin, so `trait_ear` 
 
 ### Reserved parts
 
-A part made for one NPC declares `"audience": "npc"`. Players are never offered it and lose it whenever their character is validated under player access, generated characters never roll it, and starting parts and racial features never come from it. An NPC's character and outfits are not filtered by audience, so the NPC that owns the part wears it. Designer access lists reserved parts with an NPC badge; see [humanoid runtime](/en/dev/humanoid-runtime/). The bundled Evelina regalia is reserved this way:
+A part made for one NPC declares `"audience": "npc"`. Players are never offered it and lose it whenever their character is validated under player access, generated characters never roll it, and starting parts and racial features never come from it. NPC characters and outfits can wear these reserved parts. Designer access lists reserved parts with an NPC badge; see [humanoid runtime](/en/dev/humanoid-runtime/). The bundled Evelina regalia is reserved this way:
 
 ```json
 {

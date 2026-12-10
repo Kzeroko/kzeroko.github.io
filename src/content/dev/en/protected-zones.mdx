@@ -3,11 +3,11 @@ title: "Protected zones"
 description: "One protection layer for landmarks, listed structures and the homes inside them: player rules, griefing guards and client prediction."
 category: systems
 order: 96
-updated: 2026-11-04
+updated: 2026-12-10
 tags: []
 ---
 
-Every protected place shares one layer in `internal.protection`: the Atelier landmark, and each structure named by the `protectedStructures` option, such as the adventurer's guild. One decision table answers player edits on the server and on the client. Inside a zone, mobs, explosions, fire, fluids, pistons and dispensers cannot change a block, whatever the `doMobGriefing` gamerule says.
+Every protected place shares one layer in `internal.protection`: the Atelier landmark, every title deed plot, and each structure named by the `protectedStructures` option, such as the adventurer's guild. One decision table answers player edits on the server and on the client. Inside a zone, mobs, explosions, fire, fluids, pistons and dispensers cannot change a block, whatever the `doMobGriefing` gamerule says.
 
 ## What it does
 
@@ -30,6 +30,7 @@ It deliberately stops at these boundaries:
 | --- | --- | --- | --- |
 | `LandmarkZoneSource` | `AtelierSystem.init` | Landmark footprint plus clearance, every height | Fixed once the world binds its landmarks |
 | `StructureZoneSource` | `ProtectionSystem.init` | Bounds of each start of a listed structure, grown by `protectedStructureMargin` horizontally and below, raised to the build limit | Known from the first scan of a referencing chunk until the world unloads |
+| `DeedTerritory` | `DeedService.init` | Each claimed title deed plot, with no margin | From the claim until the plot is relinquished or the world unloads; see [structure spaces](/en/dev/structure-spaces/) |
 
 The structure source scans each loaded chunk once for references to listed structures. Chunk loads are queued and drained at the end of the world tick, where a referenced start may be read with a vanilla chunk load. A query between those points scans only its own chunk and never loads one. Changing either option rebuilds every zone and rescans the loaded chunks. A listed id that is not a registered structure logs a warning and is skipped.
 

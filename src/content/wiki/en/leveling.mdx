@@ -3,7 +3,7 @@ title: "Levels and experience"
 description: "Player levels, equipment growth, adventurer promotion and NPC favour, with verified experience thresholds."
 category: core
 order: 30
-updated: 2026-12-06
+updated: 2026-12-10
 ---
 
 Player level, equipment level, adventurer rank and NPC favour are separate progression tracks. IsekaiCore owns their storage and curves; IsekaiExpansion connects them to the skill tree, equipment bonuses, quests and NPC interactions.
@@ -23,7 +23,7 @@ The dependency facts here were checked in the local IsekaiCore source for the co
 
 Combat XP compares your level with the [encounter level](/en/wiki/encounter-difficulty/) of the defeated enemy. The level multiplier stays at 1 within 3 levels. Fighting above that range increases it and outlevelling an area reduces it. Party health bonuses do not inflate the XP calculation. Core’s level-based quest formula uses a 5-level full-reward window.
 
-Increasing player level adds the level difference as points to the [Wheel of Fate](/en/wiki/skill-tree/). Reverting a level resets that tree's unlocked skills and sets its automatic points to the new level minus 1. Resetting player level erases the main category's state.
+From level 2 onward, each level gained grants 1 point to the [Wheel of Fate](/en/wiki/skill-tree/). Your chosen class gets 2 starting mastery points and 1 more for each even character level through 100, including levels gained in another class. Losing a level refunds the Wheel. Your class build stays equipped if you can still afford it and meet its level requirements. Otherwise its purchases are refunded. A full reset from a higher level to level 1 clears both trees and restores their starting points.
 
 Every level above 1 adds **0.2 max HP**, **0.003 HP per second** of passive regeneration and **0.05 percentage points** of Heal Amplification for any class. At level 21 that adds up to 4 max HP, 0.06 HP per second and 1% more healing received. Losing levels removes the corresponding bonuses.
 
@@ -33,7 +33,7 @@ Active class level-bonus powers scale their configured attributes by levels abov
 
 | Experience source | Behaviour |
 | --- | --- |
-| IsekaiCore hostile-mob kills | When a party member kills a hostile mob, every online member earns the combat XP they would earn for that kill solo. Each player’s level, daily limit and repeated-kill reduction apply individually. Creative and spectator players cannot trigger or receive this reward. |
+| IsekaiCore hostile-mob kills | When a party member kills a hostile mob, online members within 64 blocks of the killer in the same dimension earn their own solo combat XP. The distance includes height and is measured through walls. Each player’s level, daily limit and repeated-kill reduction apply individually. Creative and spectator players cannot trigger or receive this reward. |
 | IsekaiCore generated loot | A server-side inventory loot-fill event with a player opener; has a separate daily loot limit. |
 | `isekaiexpansion:xp` quest reward | Grants the authored base XP, subject to your Sanity Fracture stacks in a dungeon. |
 | Level Potion·Beta, `isekaiexpansion:typeb_potion_level` | Grants 300 base character XP, subject to the same penalty. |

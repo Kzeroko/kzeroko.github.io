@@ -3,7 +3,7 @@ title: "Spell integration"
 description: "Registration, delivery contracts, energy payment, item data and dependency bridges."
 category: systems
 order: 30
-updated: 2026-12-02
+updated: 2026-12-09
 ---
 
 Spell integration uses Spell Engine's world registry and custom-delivery handlers. IsekaiExpansion's types under `spell` and `internal.spell` are internal integration points, not public API facades; [Spell data](/en/wiki/spell-data/) is the pack-author reference.
@@ -41,18 +41,18 @@ The pre-attempt gate checks broken equipment, action-disrupting effects and the 
 
 The cast gate and the binding desk resolve the same `SpellTradition` tags across the lead, followers and infusions. `isekaiclasses:divine_spellcasting` grants Divine access and `isekaiclasses:arcane_spellcasting` grants Arcane access. Common spells require no class power. Untagged magic from other packs uses the general magic discipline. Item tooltips and the binding dossier read the synchronised spell tags.
 
-Energy cost is the nonnegative rounded product of the energy-map value, or a woven formula's rated energy, talent multiplier, every applicable origin cost power and airborne modifier. Missing entries use `SpellEnergyBudget`: tier 1–6 whole-cast budgets are 5, 10, 18, 28, 40 and 60. Channel budgets divide by total deliveries, round up and retain a minimum of 1 per delivery; tiers above 6 use the 60-energy fallback budget. This fallback does not limit the supported spell tier. Admission, consumption and tooltip code use the same cost function.
+Start with the energy-map value or the woven formula’s rated energy. Apply talent, race and constellation modifiers, with a floor of 65% of the rated cost, rounded up. Winged Spirit receives a 5% discount on Light, Healing, Wind and Astral spells at any altitude. Class-resource modifiers and the caster’s Energy Cost Reduction then determine the payable amount. A positive final cost rounds down to a minimum of 1. Missing entries use `SpellEnergyBudget`: tier 1–6 whole-cast budgets are 5, 10, 18, 28, 40 and 60. Channel budgets divide by total deliveries, round up and retain a minimum of 1 per delivery; tiers above 6 use the 60-energy fallback budget. This fallback does not limit the supported spell tier. Admission, consumption and tooltip code use the same cost function.
 
 | Event | Local cost behaviour |
 | --- | --- |
 | Successful channel delivery | Server delivery-return hook emits CHANNEL, which spends that delivery's energy. |
 | Channel cannot afford next delivery | The HEAD hook invokes normal RELEASE for the matching cast process and rejects delivery. |
-| RELEASE with progress above 0.30 | Non-channel spells pay a positive energy cost; magic spells award spell and astral proficiency. Channels do not pay a release energy cost. |
+| Successful RELEASE | Each non-channel spell pays its rated cost at any accepted charge. School practice requires magic and progress above 0.30. Channels do not pay a release energy cost. |
 | Creative player | Admission and local consumption bypass costs. |
 
-The release threshold is strict: progress equal to 0.30 does not enter that payment/proficiency branch. Successful engine events are the inputs to this logic; do not manually emit a second local event after custom delivery.
+An accepted release at 0.30 progress pays for the cast and trains the reserve through actual expenditure. Successful engine events are the inputs to this logic; do not manually emit a second local event after custom delivery.
 
-`SpellParametersMixin` wraps `getCastTimeDetails`, which times the actual cast process, and `getCastDuration`, which tooltips and the HUD read. Both take one multiplier from `SpellCastTiming`: for a player casting a non-channel spell with a positive duration, talent × origin haste powers × the woven formula's incantation multiplier. The process keeps a length of at least 1 tick and slows its animation speed by the same factor. `getCooldownDuration` uses the formula’s recovery time as its base, then applies the caster’s cooldown deductions and haste. Instant and channel durations retain the upstream result. Builder `channel(duration, deliveryCount)` takes seconds and total deliveries, clamping delivery count to at least 1.
+`SpellParametersMixin` wraps `getCastTimeDetails`, which times the actual cast process, and `getCastDuration`, which tooltips and the HUD read. Both take one multiplier from `SpellCastTiming`: for a player casting a non-channel spell with a positive duration, talent × origin haste powers × the woven formula's incantation multiplier. The process keeps a length of at least 1 tick and slows its animation speed by the same factor. `getCooldownDuration` uses the formula’s recovery time as its base, then applies the caster’s cooldown deductions and haste. Instant spells keep their upstream timing. High Cantor extends Divine channels by 35% and adds 4 blocks of range. Builder `channel(duration, deliveryCount)` takes seconds and total deliveries, clamping delivery count to at least 1.
 
 ### Casting movement
 
@@ -68,7 +68,7 @@ Release, cancellation or replacement removes the cast constraint as soon as the 
 
 ### Cast target ownership
 
-See [Combat targeting](/en/wiki/spell-targeting/) for controls. Each local `ClientCastController` owns a transient `CombatTargetLock`. Q acquires or releases the target. The wrapper around `startSpellCast` and `tick` validates the selection for the actual spell. Ending a cast returns control to the readied weapon or spell.
+Each local `ClientCastController` owns a transient `CombatTargetLock`. Q acquires or releases the target. The wrapper around `startSpellCast` and `tick` validates the selection for the actual spell. After a cast, `LockProfile.readied` resolves the current action. By default, `lockWithAnyItem` supplies the ordinary combat profile when the held item or selected spell has no lock profile of its own. See [Combat targeting](/en/wiki/spell-targeting/) for controls.
 
 `SpellTargetEligibility` admits `AIM` and `BEAM`, using the upstream delivery/impact intents and entity relations. `CombatTargetPolicy.allowsLock` permits manual offensive focus on a PvP opponent in either protection mode. Resolving an aimed cast rechecks `CombatTargetPolicy.allows` with the spell’s actual intents. Arrow aim and harmful delivery check permission again on the server. Initial selection prefers the precise ray, then ranks eligible visible candidates by screen angle, distance and entity ID. The current target stays selected while valid. With `autoLockNextOnKill` enabled, a defeated target triggers one search within the switching region. Disabling it releases the lock immediately on death. Other losses release the lock. Self fallback and other spell shapes keep their native semantics. Beam selection still uses the full ray after facing is applied.
 
@@ -144,7 +144,7 @@ Run registration in common initialisation and delivery world mutations on the se
 
 The definition builder defaults to CUSTOM delivery, AIM targeting and a damage placeholder. `unrestrictedCursorTarget` adds missing zero-coefficient DAMAGE and HEAL intent markers. Preserve custom delivery when using those markers; they are targeting metadata for custom handlers.
 
-The local energy loader reloads server data, but the current energy packet is sent on join only. Reconnect clients after energy-map changes to align admission predictions and tooltips. Spell definitions and item assignments follow the dependency's registry/startup lifecycle; a general data reload is not a guarantee that all spell state has been rebuilt.
+The server sends the energy table when a player joins and after each successful data reload. Receipt refreshes client formula appraisals. Spell definitions and item assignments follow the dependency's registry/startup lifecycle; a general data reload is not a guarantee that all spell state has been rebuilt.
 
 ## Extending it
 
@@ -174,7 +174,7 @@ Builder `build()` returns the same mutable spell, not a defensive copy. Construc
 
 The component retains only entities tracked by that player. A dirty tracking set is checked on the next component tick; other relation checks run every 10 ticks (0.5 seconds). It sends a compact mode/disposition snapshot only when changed. These transient entity IDs are never saved. The client treats unknown IDs as protected, so friendship and faction information need not be inferred locally. Server damage and homing checks always evaluate current relations. The next eligibility check applies the acknowledged mode and current dispositions.
 
-Bows, crossbows and readied aimed or beam spells share a short-lived target hint through `CombatAimPacket`. The server samples the locked target once per tick. After 3 consecutive, consistent steps on level ground, direct shots can lead horizontally by up to 8 ticks (0.4 seconds) or 2 blocks, whichever comes first. Airborne targets, recent stops or sharp turns, and launch delays of 8 ticks or more use direct aim. Archery also checks facing, live relations and sight from the firing position. See [archery execution](/en/dev/dynamic-player-modules/) for ballistic correction.
+A visible combat lock sends a short-lived target hint through `CombatAimPacket`. The server samples the locked target once per tick. After 3 consecutive, consistent steps on level ground, direct shots can lead horizontally by up to 8 ticks (0.4 seconds) or 2 blocks, whichever comes first. Airborne targets, recent stops or sharp turns, and launch delays of 8 ticks or more use direct aim. Archery also checks facing, live relations and sight from the firing position. See [archery execution](/en/dev/dynamic-player-modules/) for ballistic correction.
 
 `NON_ALLIES` is the default for new characters. The server admits neutral creatures and opposing players when PvP is enabled. `ENEMIES` protects neutrals and admits monsters, hostile factions, mobs attacking the party and a player who hurt the caster in the last 100 ticks. Both modes protect party and scoreboard teammates, owned companions and friendly NPCs or factions. Use `EntityUtil.canHarmSpellTarget` when acquiring targets and again on delayed delivery. Helpful impacts retain their own intent.
 

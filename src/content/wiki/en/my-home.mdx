@@ -1,12 +1,12 @@
 ---
 title: "My Home"
-description: "Housing contracts, shared access, furniture surveys and the rewards for sleeping at home."
+description: "Housing contracts, title deed plots, shared access, furniture surveys and the rewards for sleeping at home."
 category: world
 order: 81
-updated: 2026-10-27
+updated: 2026-12-10
 ---
 
-A home is a property made from a union of block regions, with shared resident capacity and separate guest permissions. Renting secures a bed and use of the facilities; permanent residence also grants control of the home and furniture-based rest rewards.
+A home is a property made from a union of block regions, with shared resident capacity and separate guest permissions. Renting secures a bed and use of the facilities; permanent residence also grants control of the home and furniture-based rest rewards. A title deed claims a plot of open land as a permanent home of your own.
 
 ## What a home gives you
 
@@ -24,7 +24,7 @@ Rested is `isekaiexpansion:home_rested`; Hearthbound is `isekaiexpansion:hearthb
 
 The current built-in way to open **Property Registry** is `/ise dev structurespace`, requiring operator permission level 2. It lists properties associated with the player's current structure, or the standalone home containing the player. This checkout does not wire a property-registrar NPC to that catalogue; access through a server's own integration depends on that integration.
 
-Select a room in the list to see its map, standing and free places. The contract desk shows your funds, the rate per started day and the purchase price, and says whether your funds cover each contract. Choose a rental length with the stepper or a preset, then propose the rental or the purchase.
+Select a room in the list to see it, live or as a map, with its standing and free places. The contract desk shows your funds, the rate per started day and the purchase price, and says whether your funds cover each contract; a contract they do not cover stays disabled. Choose a rental length with the stepper or a preset, then propose the rental or the purchase.
 
 | Contract step | Behaviour |
 | --- | --- |
@@ -46,44 +46,121 @@ IsekaiCore's Numismatic Overhaul bridge pays from inventory coins first and then
 
 A room whose free places are held for the current residents' team shows **Reserved for party**. The offer retains the room identity, not a locked price. A changed price can apply when confirming an otherwise valid offer.
 
+## Claiming land with a title deed
+
+Use a title deed to open **Title Deed Survey**. It proposes a square plot ahead of you that starts 3 blocks below your feet, leaving room for foundations. Shape and place the plot until the survey reads **Clear to seal**, then press **Seal deed**.
+
+| Deed | Item ID | Rarity | Sides | Footprint | Height |
+| --- | --- | --- | --- | --- | --- |
+| Title Deed: Cottage | `isekaiexpansion:title_deed_cottage` | Common | 7–16 blocks | Up to 144 blocks | 8–20 blocks |
+| Title Deed: Garden House | `isekaiexpansion:title_deed_garden_house` | Uncommon | 9–22 blocks | Up to 256 blocks | 10–24 blocks |
+| Title Deed: Manor | `isekaiexpansion:title_deed_manor` | Rare | 12–28 blocks | Up to 484 blocks | 12–32 blocks |
+| Title Deed: Homestead | `isekaiexpansion:title_deed_homestead` | Epic | 16–40 blocks | Up to 900 blocks | 12–32 blocks |
+| Title Deed: Farmstead | `isekaiexpansion:title_deed_farmstead` | Legendary | 20–56 blocks | Up to 1600 blocks | 14–40 blocks |
+
+The footprint is width × depth, so a plot can trade length for width within its sides. This checkout does not place deeds in loot, trades or recipes; they reach players through a server's own integration or `/give`.
+
+| Survey control | Effect |
+| --- | --- |
+| Drag a tab | Stretches that side of the plot. |
+| Width, depth and height buttons | Grow or shrink the plot by one block. |
+| Arrow keys or move buttons | Move the plot one block, following the view: Up moves it away from the camera. |
+| Page Up / Page Down | Raise or lower the plot one block. |
+| Shift with a key above | Moves four blocks instead of one. |
+| Drag, right-drag, mouse wheel | Turn, pan and zoom the camera. |
+| R | Starts over from the first plot. |
+| Enter or **Seal deed** | Seals the plot. |
+| Esc or **Back** | Closes the survey without sealing. |
+
+The survey films the plot the way the live view below does, so it needs the plot nearby; a plot moved out of sight asks you to bring it closer or start over. A side, footprint or height outside the deed's limits blocks sealing, and so does each reason below. The plot's column is its footprint at every height, from the bottom of the world to the top.
+
+| Survey reason | When it applies |
+| --- | --- |
+| Realm forbids deeds | The realm is not listed in `deedDimensions`. The deed does not open the survey there. |
+| Plot limit reached | You already hold `deedsPerPlayer` plots across every realm. The deed does not open the survey either. |
+| Too far away | The nearest edge of the plot is more than 48 blocks from you horizontally. |
+| Past the world's edge | The plot leaves the world's height limits or its border. |
+| Land not loaded | Part of the plot is not loaded on the server; the remaining checks wait until it is. |
+| Protected landmark | A landmark or protected structure claims ground in the plot's column. |
+| Another plot | Another title deed plot lies in the plot's column. |
+| Inn room or home | A region of another home or inn room lies in the plot's column. |
+| Standing structure | A piece of a generated structure reaches into the plot itself. Structures in the `isekaiexpansion:deed_claimable` tag are exempt: mineshafts, badlands mineshafts, buried treasure, strongholds and ancient cities. |
+
+The survey updates as you edit, at most once every 3 ticks. Sealing surveys the plot once more on the server and is refused if anything changed, including another claim landing first.
+
+| Sealed plot | Behaviour |
+| --- | --- |
+| Deed | Spent, except in creative mode. |
+| Home | A permanent home with you as its only resident. Rest rewards, coziness, household permissions and the team rule work as in any permanent home; the plot is never offered for rent or sale. |
+| Protection | Mobs, explosions, fire, fluids and pistons cannot change its blocks; other players need your household permissions. |
+| Spawning | Natural spawning stops within `deedPeacefulRange` blocks of the plot's sides, at every height, and returns over the next 32 blocks, as around [peaceful structures](/en/wiki/peaceful-structures/). |
+| Screen | My Home opens on the new plot. |
+
+To give a plot up, open it in My Home and choose **Relinquish plot** on the Hearth page, then confirm. The deed returns to your inventory, or drops at your feet when the inventory is full. What you built stays standing, but the land loses its protection and anyone may claim it.
+
+With Xaero's Minimap, Xaero's World Map or Diorama installed, plots in your realm appear on their maps, outlined in one colour for your own plots, another for your team's and a third for everyone else's. On Xaero's world map a plot large enough on screen shows its holder and deed; on Diorama your own and your teammates' plots carry a named marker. The server sends the 256 plots nearest you and checks for changes every 40 ticks (2 seconds).
+
+```json
+{
+  "deedDimensions": ["minecraft:overworld"],
+  "deedsPerPlayer": 2,
+  "deedPeacefulRange": 16
+}
+```
+
+| Option | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `deedDimensions` | `array<string>` | `["minecraft:overworld"]` | Realms where deeds can be claimed, as namespaced dimension IDs. An empty list or `null` disables claiming. |
+| `deedsPerPlayer` | `integer` | `2` | Plots one player may hold at once across every realm, `1–8`. Values outside the range are clamped. |
+| `deedPeacefulRange` | `integer` | `16` | Blocks beyond each plot's sides where natural spawning stops, `0–64`. Values outside the range are clamped. |
+
+These options sit in the server's `structures` config category.
+
 ## The My Home screen
 
-Open **My Home** in the status screen or run `/ise home`; the long command root is `/isekaiexpansion`. The screen lists your active rentals and permanent homes across server dimensions, up to 256 properties. A new reading refreshes the open screen in place; your selection and the map view are kept.
+Open **My Home** in the status screen or run `/ise home`; the long command root is `/isekaiexpansion`. The screen lists your active rentals and permanent homes across server dimensions, up to 256 properties. A new reading refreshes the open screen in place; your selection and the view are kept.
 
 | Column | What it shows |
 | --- | --- |
-| Property list | Every property with a picture of its ground floor, its standing, the time left on a rental, its residents and your distance. Properties are grouped by realm when you have more than one. |
-| Map | The selected property built from its own blocks, which you can turn or view from above, with its name, realm, anchor, size and distance above it. |
-| Desk | The **Hearth** page for the contract, coziness and rest rewards, and the **Household** page for residents and access. |
+| Property list | Every property with a picture of its ground floor, its standing, the time left on a rental or a home's Hearthbound tier, the deed of a deed plot, and its realm and your distance. |
+| View | The selected property, filmed live or rebuilt from its own blocks, under its standing, name, realm and distance. The bar below holds the view buttons, a readout of the anchor and size, and **Guide**. |
+| Desk | The **Hearth** page for the contract, the title deed, coziness and rest rewards, and the **Household** page for residents and access. |
 
-**Refresh** asks the server for a new reading and looks at every listed property again, so changes inside them reach the map and the pictures. **Show my boundaries** enables your personal world preview: permanent homes are gold and rentals blue. The preview refreshes every 100 ticks (5 seconds), fades out by 96 blocks from the property's envelope, and hides an expired rental. Disconnecting turns it off.
+**Refresh** (R) asks the server for a new reading and looks at every listed property again, so changes inside them reach the map and the pictures. The boundaries button (B) enables your personal world preview: permanent homes are gold and rentals blue. The preview refreshes every 100 ticks (5 seconds), fades out by 96 blocks from the property's envelope, and hides an expired rental. Disconnecting turns it off.
 
-**Light the way** closes the screen and lights a guiding lamp over the selected property. A lodging receptionist lights the same lamp when you ask where a room is or sign for one. The lamp is drawn within 128 blocks of the camera, so the button only works in the property's realm and within that distance.
+**Guide** (G) closes the screen and lights a guiding lamp over the selected property. A lodging receptionist lights the same lamp when you ask where a room is or sign for one. The lamp is drawn within 128 blocks of the camera, so the button only works in the property's realm and within that distance.
 
 | Lamp state | Behaviour |
 | --- | --- |
 | Lit | The room's outline pulses through walls. While the room is out of view, a pointer beside the crosshair shows which way to turn and how far away it is. |
 | Noticed | Facing the room for about 0.9 seconds, walls included, counts as noticing it: the lamp flares once and fades over 2.4 seconds. |
 | Arrived | Stepping inside the room flares the lamp and puts it out within 1.2 seconds. |
-| Time limit | 600 ticks (30 seconds) from Light the way, 1800 ticks (90 seconds) from a receptionist. The time only runs while no screen is open, and an unnoticed lamp fades over its last 3 seconds. |
+| Time limit | 600 ticks (30 seconds) from Guide, 1800 ticks (90 seconds) from a receptionist. The time only runs while no screen is open, and an unnoticed lamp fades over its last 3 seconds. |
 | Left behind | Changing realm puts the lamp out at once, and so do 15 seconds spent more than 128 blocks from the room. |
+
+### Live view
+
+When the selected property is in your realm, its centre lies within your render distance less one chunk, and all of its chunks are loaded, the camera leaves your eyes and orbits the property itself. The view then reads **Live view** and the property's outline glows in its colour. Blocks right next to the lens fade away, so turning through a wall or a hillside never fills the view with stone. The camera stays near the property and returns to you when the screen closes. Otherwise the view shows the map below and reads **As last seen**, or **Not yet seen** while none of the property has been seen.
+
+| Control | Live view | Map |
+| --- | --- | --- |
+| Drag | Turns around the property. | Turns the diorama; moves the plan. |
+| Right-drag | Pans; so does a middle-drag. | Nothing. |
+| Shift-drag | Pans. | Moves the diorama. |
+| Mouse wheel | Zooms. | Zooms towards the pointer. |
+| F or the frame button | Frames the whole property. | Fits the whole property in view again; so does a double-click. |
+| T or the second button | Looks straight down. | Switches between the diorama and the **Floor plan**. |
+| ↑ ↓ | Selects the previous or next property. | The same. |
+| 1 2 | Turns to the Hearth or Household page in My Home. | The same. |
+| Esc | Closes an open confirmation first, then the screen. | The same. |
 
 ### Reading the map
 
-The map shows the property built from its own blocks, drawn the way your game draws them, as a turning **Diorama** or a **Plan** that looks straight down with north at the top. A line in the property's colour traces its outline. The outline comes from the declared regions, so gaps between regions stay outside the property even when its overall plan encloses them. The map also shows one block beyond the regions on every side, so the walls, floor and ceiling around the rooms come along.
+The map shows the property built from its own blocks, drawn the way your game draws them, as a turning diorama or a **Floor plan** that looks straight down with north at the top. A line in the property's colour traces its outline. The outline comes from the declared regions, so gaps between regions stay outside the property even when its overall plan encloses them. The map also shows one block beyond the regions on every side, so the walls, floor and ceiling around the rooms come along.
 
-| Control | Effect |
-| --- | --- |
-| Drag | Turns the diorama; moves the plan. |
-| Shift-drag | Moves the diorama. |
-| Mouse wheel | Zooms towards the pointer. |
-| Double-click or **Frame** | Fits the whole property in view again. |
-| Floor buttons | Beside the map, pick the floor to show when the property has more than one. |
-| Hover | Names the block under the pointer and its position below the map. |
+Floor buttons in the bar below the view pick the floor to show when the property has more than one, up to 6. Everything above the chosen floor is lifted away, and so is the ceiling over each spot of it, so the rooms show from above. A column that is solid from top to bottom is a wall and stays whole. Hovering names the block under the pointer and its position in the bar. Left alone for a few seconds, the diorama turns slowly.
 
-Everything above the chosen floor is lifted away, and so is the ceiling over each spot of it, so the rooms show from above. A column that is solid from top to bottom is a wall and stays whole. Left alone for a few seconds, the diorama turns slowly.
-
-The map can only show what your client has loaded. Stand in the property's realm, near enough for its chunks to load, and its blocks fill in; floor that has never been loaded shows as blueprint tiles, and while none of the property has been seen, a note above the map says how to fill it in. A new look only replaces what it could see, and the map keeps what it has seen until you disconnect, so a home seen while standing in it can be viewed from far away later. A block that cannot be drawn, usually because of another mod, is shown as a plain cube in its map colour.
+The map can only show what your client has loaded. Stand in the property's realm, near enough for its chunks to load, and its blocks fill in; floor that has never been loaded shows as blueprint tiles, and while none of the property has been seen, the bar says how to fill it in. A new look only replaces what it could see, and the map keeps what it has seen until you disconnect, so a home seen while standing in it can be viewed from far away later. A block that cannot be drawn, usually because of another mod, is shown as a plain cube in its map colour.
 
 Regions whose heights overlap form one floor. A two-storey house with separate regions per storey gets one floor button per storey. Your own position is marked with a facing arrow; when you are outside the view, an arrow at the edge points to you with your distance. The plan adds a scale bar in blocks.
 
@@ -91,7 +168,7 @@ The pictures in the property list show each ground floor in the same way, from t
 
 ### Hearth and household pages
 
-The **Hearth** page shows your standing, the time left on a rental and the resident count. For a permanent home it adds the coziness dial, the coziness needed for the next Hearthbound tier and every furniture category with the points it already earns. Hover a category to see which furniture counts, how many points each piece gives and how many pieces count. The rest section lists the Rested and Hearthbound bonuses you would wake with tonight.
+The **Hearth** page shows your standing, the time left on a rental, the resident count and the size. A deed plot adds its deed and **Relinquish plot**. For a permanent home it adds the coziness dial, the coziness needed for the next Hearthbound tier and every furniture category with the points it already earns. Hover a category to see which furniture counts, how many points each piece gives and how many pieces count. The rest section lists the Rested and Hearthbound bonuses you would wake with tonight.
 
 The **Household** page lists the current residents: owners, and renters with the time left on their contracts. Permanent residents also see the access ledger described below.
 

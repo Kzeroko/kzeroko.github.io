@@ -3,7 +3,7 @@ title: "状态效果"
 description: "完整注册效果目录、清除规则、持续伤害和法术易伤的实际行为。"
 category: combat
 order: 15
-updated: 2026-12-03
+updated: 2026-12-09
 ---
 
 状态效果可以修改属性、限制动作、保存战斗层数，或执行自身更新。清除规则与增益同样重要：牛奶、有害效果净化和自然到期并不采用同一种约定。
@@ -20,6 +20,9 @@ updated: 2026-12-03
 
 | 效果与 ID | 可用牛奶清除 | 等级 I 的修饰符与行为 |
 | --- | --- | --- |
+| 裂封刑诏 · `isekaiexpansion:exposed_writ` | 否 | 被点名者获得三层刑诏。辅助队员每完成一次净化，消去一层。 |
+| 王怒 · `isekaiexpansion:sovereign_wrath` | 否 | 破诏失败后，摄政王的攻击伤害提高 35%，落下的审判光柱也受此加成，持续至本场战斗结束。 |
+| 骸骨圣盾 · `isekaiexpansion:ossuary_aegis` | 否 | 处决试炼失败后，摄政王受到的所有伤害降低 25%，持续至本场战斗结束。 |
 | 灵力缠身 · `isekaiexpansion:spirit_mantle` | 是 | 以太能量 +20% 总量乘算; 攻击伤害 +15% 总量乘算; 攻击速度 +10% 总量乘算; 移动速度 +10% 总量乘算; 韧性 +20; 星能回复速率 -50% 总量乘算. 固定强度姿态：修饰符不随放大器缩放。 |
 | 天咒 · `isekaiexpansion:tenju` | 否 | 攻击速度 +0.05; 攻击伤害 +0.5; 击退抗性 +0.25; 护甲韧性 +0.5; 护甲 +1. 服务端玩家双手均未持折纸武器时移除。 |
 | 潘朵拉之视 · `isekaiexpansion:pandoras_vision` | 是 | 移动速度 +0.03. 成对潘朵拉武器根据此状态选择命中分支。 |
@@ -49,7 +52,7 @@ updated: 2026-12-03
 | 魔域 · `isekaiexpansion:magic_field` | 是 | 星能回复速率 +0.2; 最大星界能量 +20 |
 | 沉默 · `isekaiexpansion:silence` | 否 | 应用已注册的沉默动作限制。 |
 | 破甲 · `isekaiexpansion:armor_break` | 是 | 护甲 -10% 总量乘算 |
-| 呼吸反转 · `isekaiexpansion:inversed_breathing` | 是 | 允许水下呼吸；陆地上消耗玩家空气，耗尽时造成按比例计算的伤害。 |
+| 呼吸反转 · `isekaiexpansion:inversed_breathing` | 是 | 可以在水下呼吸。在陆地上会消耗空气，耗尽时受到按比例计算的伤害。机械种的构装躯壳免疫这种空气流失。 |
 | 灼烧 · `isekaiexpansion:burning` | 是 | 周期火焰伤害；详见持续伤害表。 |
 | 流血 · `isekaiexpansion:bleeding` | 是 | 周期通常伤害；详见持续伤害表。 |
 | 中毒 · `isekaiexpansion:poisoned` | 是 | 周期魔法伤害；详见持续伤害表。 |
@@ -72,30 +75,30 @@ updated: 2026-12-03
 
 | 效果与 ID | 可用牛奶清除 | 等级 I 的修饰符与行为 |
 | --- | --- | --- |
-| 绝境求生 · `isekaiexpansion:human_brink_of_survival` | 是 | 韧性 +45; 背水 +10; 护盾强效 +10; 移动速度 +25% 总量乘算 |
-| 英雄轨迹 · `isekaiexpansion:human_heroic_trail` | 是 | 奥义伤害 +15 |
+| 绝境求生 · `isekaiexpansion:human_brink_of_survival` | 是 | 韧性 +45，背水 +20，护盾吸收量 +25%，移动速度 +25%。 |
+| 英雄轨迹 · `isekaiexpansion:human_heroic_trail` | 是 | 每层提供爆发伤害 +8、技能增幅 +4%。 |
 | 魔能过载 · `isekaiexpansion:demon_energy_overload` | 否 | 显示魔族回路逐步上升的+20%、+30%、+40%魔法伤害阶段。魔法咏唱时间×0.80；引导不变。标记本身不提供属性。 |
 | 余魔 · `isekaiexpansion:demon_residual_energy` | 否 | 显示可用于回收或魔导皮肤的魔族储能，抵伤与回收消耗同一份储备。 |
 | 魔血回流 · `isekaiexpansion:demon_ancient_blood_recovery` | 否 | 显示已进入返还的余魔，在60刻（3秒）内回收，支付新施法耗能不会中断。见[魔族](/zh-cn/wiki/demon/)。 |
-| 岩石架势 · `isekaiexpansion:dwarf_stone_form` | 否 | 移动速度 -55% 总量乘算; 击退抗性 +1. 还会阻止开始疾跑。 |
-| 酣战沸血 · `isekaiexpansion:dwarf_drunken_battle_blood` | 是 | 韧性 +45 |
-| 磐石之怒 · `isekaiexpansion:dwarf_stone_rage` | 是 | 攻击伤害 +3% 总量乘算; 土属性法强 +4% 总量乘算 |
-| 精灵风引 · `isekaiexpansion:elf_wind_guidance` | 否 | 移动速度 +25% 基础乘算 |
-| 灵魂迟滞 · `isekaiexpansion:kitsune_soul_snare` | 是 | 移动速度 -35% 总量乘算. 至少 2 层时，符合条件的移除会施加失神，持续 40 ticks（2 秒），增加放大器 + 1 层，上限 5 层；仅 1 层时只有减速。 |
+| 岩石架势 · `isekaiexpansion:dwarf_stone_form` | 否 | 伤害减免 +35%，韧性 +35，击退抗性 +1。移动速度降低 15%，仍可疾跑。 |
+| 酣战沸血 · `isekaiexpansion:dwarf_drunken_battle_blood` | 是 | 韧性 +45，护盾吸收量 +25%，护甲与魔法抗性各 +15%。 |
+| 磐石之怒 · `isekaiexpansion:dwarf_stone_rage` | 是 | 每层提供攻击力 +5%、土属性法强 +6%、伤害减免 +3%。 |
+| 精灵风引 · `isekaiexpansion:elf_wind_guidance` | 否 | 基础移动速度 +25%，远程与魔法暴击率各提高 15 个百分点。 |
+| 灵魂迟滞 · `isekaiexpansion:kitsune_soul_snare` | 是 | 移动速度降低 35%。第三次狐火命中会清除叠层并造成 2 秒失神。免控首领改为受到灵魂爆伤，魔法抗性降低 15%，持续 6 秒。 |
 | 失神 · `isekaiexpansion:kitsune_loss_of_spirit` | 是 | 移动速度 -100% 总量乘算. 注册高级沉默。玩家会踉跄，并在 40 ticks（2 秒）内无法使用物品、移动或跳跃；该动作限制本身仍允许攻击。 |
-| 残像余波 · `isekaiexpansion:kitsune_afterimage_wound` | 是 | 有害攻击类别标记；此定义未附加属性修饰符或周期更新。 |
-| 空蝉灵步 · `isekaiexpansion:kitsune_spiritual_step_haste` | 是 | 施法急速 +15% 基础乘算 |
-| 彼岸杀意 · `isekaiexpansion:kitsune_soul_burn` | 是 | 魔法贯通 +3; 法术暴击伤害 +0.06；均按层数计算。 |
-| 遁影 · `isekaiexpansion:feline_umbral_stealth` | 是 | 隐蔽效能 +80; 移动速度 +30% 总量乘算. 渲染透明度为 0.35；效果本身不强制隐身，也不完全阻止侦测。 |
-| 影刃 · `isekaiexpansion:feline_shadow_contract` | 是 | 全能吸血 +2 |
-| 罗刹 · `isekaiexpansion:oni_rakshasa_form` | 是 | 攻击速度 +20% 总量乘算 |
-| 渴血战狂 · `isekaiexpansion:oni_bloodthirst_war_madness` | 是 | 罗刹战斗使用的层数资源；起源处理器限制为 8 层，并沿用形态的剩余时间。 |
-| 鬼神体魄 · `isekaiexpansion:oni_kishin_physique` | 是 | 近战暴击伤害 +0.15; 全能吸血 +20 |
-| 潮汐复苏 · `isekaiexpansion:mermaid_tidal_rejuvenation` | 是 | 生命增幅 +100. 另每 40 ticks（2 秒）恢复 max(0.1, 最大生命的 1.5%)，随后受生命增幅影响。 |
-| 退潮庇护 · `isekaiexpansion:mermaid_tidal_escape` | 是 | 韧性 +25; 移动速度 +20% 总量乘算 |
-| 高压酸液 · `isekaiexpansion:slime_acid_pressure` | 是 | 护甲贯通 +50; 异常命中率 +200; 伤害追加等级 +2 |
-| 史莱姆强酸 · `isekaiexpansion:slime_strong_acid` | 否 | 每 20 ticks（1 秒）造成 2 + 1.2 × 放大器的处决伤害，并使每件可损耗的已装备物品失去 2 + 放大器耐久。 |
-| 天羽 · `isekaiexpansion:wingedspirit_celestial_feather` | 是 | 闪避率 +0.25; 技能急速 +65. 另免疫摔落伤害。 |
+| 残像余波 · `isekaiexpansion:kitsune_afterimage_wound` | 是 | 目标在 6 秒内受到的火焰与灵魂伤害提高 18%。狐火可消耗余波触发魂收。 |
+| 空蝉灵步 · `isekaiexpansion:kitsune_spiritual_step_haste` | 是 | 基础施法速度 +20%，移动速度 +15%。 |
+| 彼岸杀意 · `isekaiexpansion:kitsune_soul_burn` | 是 | 每层提供魔法贯通 +4、魔法暴击伤害 +8%、魔法暴击率 +2.5 个百分点，最多 6 层。 |
+| 遁影 · `isekaiexpansion:feline_umbral_stealth` | 是 | 隐蔽效能 +100，移动速度 +35%。角色外观的不透明度降至 35%。 |
+| 影刃 · `isekaiexpansion:feline_shadow_contract` | 是 | 全能吸血 +4，近战与远程暴击率各提高 6 个百分点，攻击速度 +8%。 |
+| 罗刹 · `isekaiexpansion:oni_rakshasa_form` | 是 | 20 秒内攻击速度 +25%、移动速度 +15%。近战命中施加流血。 |
+| 渴血战狂 · `isekaiexpansion:oni_bloodthirst_war_madness` | 是 | 每层提供攻击力 +4%、攻击速度 +3%、血属性法强 +4、护甲贯通 +2。常态战斗可叠至 8 层，持续 12 秒后开始逐层消退。 |
+| 鬼神体魄 · `isekaiexpansion:oni_kishin_physique` | 是 | 8 秒内近战暴击伤害 +30%、全能吸血 +15、韧性 +40、技能增幅 +15%。 |
+| 潮汐复苏 · `isekaiexpansion:mermaid_tidal_rejuvenation` | 是 | 受疗量 +30%，星能回复速度 +25%。每 2 秒恢复最大生命的 2.5% 加施加者治疗法强的 25%，再结算治疗加成。 |
+| 退潮庇护 · `isekaiexpansion:mermaid_tidal_escape` | 是 | 伤害减免 +15%，韧性 +35，移动速度 +20%。 |
+| 高压酸液 · `isekaiexpansion:slime_acid_pressure` | 是 | I 级的护甲与魔法贯通各 +35，II 级各 +50。两个等级均提供弱体命中 +100、伤害等级 +2。 |
+| 史莱姆强酸 · `isekaiexpansion:slime_strong_acid` | 否 | 每层使护甲与魔法抗性下降 8%。每秒结算一次处决伤害，计算方式见下表。玩家对战时还会损耗装备耐久。 |
+| 天羽 · `isekaiexpansion:wingedspirit_celestial_feather` | 是 | 闪避率提高 20 个百分点，施法速度与攻击速度各 +15%，技能急速 +35，同时免疫摔落伤害。 |
 
 ### 家园效果
 
@@ -106,14 +109,14 @@ updated: 2026-12-03
 
 ## 持续伤害
 
-下列公式采用 `a = max(0, amplifier)`。普通周期更新不归属攻击者，并将伤害标记为周期性、无普通受击冷却。
+下列公式采用 `a = max(0, amplifier)`。周期伤害会记录施加者，并按其持续伤害加成结算每次伤害。低生命值的鬼族使自己施加的流血伤害翻倍。周期伤害跳过普通受击冷却。
 
 | 效果 | 每次伤害 | 间隔 |
 | --- | --- | --- |
 | 灼烧 | `1 + 0.5 × a`，火焰 | `max(10, 40 >> min(a, 4))` ticks |
 | 流血 | `1 + 0.35 × a`，通常 | `max(10, 40 >> min(a, 4))` ticks |
 | 中毒 | `1 + 0.4 × a`，魔法 | `max(12, 50 >> min(a, 4))` ticks |
-| 史莱姆强酸 | `2 + 1.2 × a`，处决；装备耐久损失 `2 + a` | 20 ticks（1 秒） |
+| 史莱姆强酸 | `(2 + 0.15 × max(攻击力, 元素法强)) × (1 + a)` 处决伤害。玩家对战时装备损失 `2 + a` 耐久 | 20 ticks（1 秒） |
 
 右移每次将基础间隔减半，再应用最小间隔。是否更新取决于剩余持续时间能否被间隔整除。中毒使用普通魔法伤害调用，没有实现“保留 1 点生命”的规则。
 

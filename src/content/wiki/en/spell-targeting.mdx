@@ -1,14 +1,14 @@
 ---
 title: "Combat targeting"
-description: "Lock onto a target with spells, bows or melee weapons, and switch between visible opponents."
+description: "Lock onto visible targets empty-handed or with any item, and switch between opponents."
 category: combat
 order: 27
-updated: 2026-12-03
+updated: 2026-12-09
 ---
 
-Press **Q** to lock onto a target with a readied aimed or beam spell, a bow, a crossbow or a Better Combat weapon. Press it again to release. A small white light marks the exposed point your camera follows.
+Press **Q** to lock onto a target while empty-handed or holding any item. Press it again to release. A small white light marks the exposed point your camera follows.
 
-Camera lock-on runs on your client and sends spell target messages and a short-lived aim hint for projectile launches. Harmful target eligibility and your acquisition mode are server-owned. The camera eases onto a new target and follows its visible hitbox as either character moves. Better Third Person gives up free look while a target is locked and restores it on release.
+While locked on, your client steers the camera and keeps the server updated on your aim. Casting sends the spell target. On a projectile launch, the server validates the aim hint and uses your acquisition mode to determine which targets you can harm. The camera eases onto a new target and follows its exposed hitbox as either character moves. Better Third Person gives up free look while a target is locked and restores it on release.
 
 During an Elf bowstep, the camera follows the foe for the duration of the flip. Landing or interruption returns control to free aim or restores the previous valid lock. See [Archery](/en/wiki/archery/).
 
@@ -27,7 +27,7 @@ During an Elf bowstep, the camera follows the foe for the duration of the flip. 
 
 With a visible lock, the target gesture keeps your item selected even when there is no second target. With no lock, ordinary scrolling changes hotbar slots. Changing slots releases the lock. If you use Q for lock-on, assign **Drop Selected Item** another key for gameplay.
 
-Open **Combat Lock-on** in client settings to disable tracking, swap the two wheel gestures or turn off mouse-flick switching. Rebinding the lock key in Controls also moves its Shift mining shortcut.
+Under **Combat Lock-on** in client settings, turn off **Lock on with any item or an empty hand** to require a bow, crossbow, Better Combat weapon or a readied spell that supports lock-on. You can also disable tracking, swap the wheel gestures or turn off mouse-flick switching. Rebinding the lock key in Controls also moves its Shift mining shortcut.
 
 ## Target-acquisition modes
 
@@ -46,13 +46,13 @@ Switching modes refreshes an active lock. An in-flight homing projectile drops a
 
 ## Choosing a target
 
-With a bow, crossbow, melee weapon or offensive aimed spell readied, you can lock onto a visible opposing player within range when server PvP is enabled. In Enemies only, you can keep that player in view before they attack. Your attacks can hit them once they hurt you and the retaliation window opens. Healing and buffs follow their own targeting rules. You cannot acquire yourself, your riding group or a target invisible to you through lock-on. A spell's self-target fallback still works without locking the camera.
+When server PvP is enabled, combat lock-on can track a visible opposing player within range. In Enemies only, you can keep that player in view before they attack. Your attacks can hit them once they hurt you and the retaliation window opens. Healing and buffs follow their own targeting rules. You cannot acquire yourself, your riding group or a target invisible to you through lock-on. A spell's self-target fallback still works without locking the camera.
 
 | Selection rule | Value |
 | --- | --- |
 | Initial assistance around the crosshair | 12° |
 | Switching region around your facing | 70° |
-| Maximum assistance and switching distance | 48 blocks for spells, bows, crossbows and melee weapons |
+| Maximum assistance and switching distance | 48 blocks with any combat lock |
 | Mouse flick | 18° of sensitivity-adjusted travel within 220 ms |
 | Minimum interval between switches | 250 ms |
 | Obstruction grace | 6 ticks (0.3 seconds) |

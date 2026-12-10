@@ -3,11 +3,11 @@ title: "保护区域"
 description: "地标、受保护建筑及其中住所共用的保护层：玩家规则、破坏防护与客户端预测。"
 category: systems
 order: 96
-updated: 2026-11-04
+updated: 2026-12-10
 tags: []
 ---
 
-所有受保护的地方共用`internal.protection`里的同一层：Atelier地标，以及`protectedStructures`选项列出的每一种建筑，比如冒险者公会。玩家的每次改动，服务器和客户端都用同一张判定表来回答。区域内的方块不会被生物、爆炸、火、流体、活塞或发射器改动，`doMobGriefing`游戏规则开着也一样。
+所有受保护的地方共用`internal.protection`里的同一层：Atelier地标、每块地契地块，以及`protectedStructures`选项列出的每一种建筑，比如冒险者公会。玩家的每次改动，服务器和客户端都用同一张判定表来回答。区域内的方块不会被生物、爆炸、火、流体、活塞或发射器改动，`doMobGriefing`游戏规则开着也一样。
 
 ## 它做什么
 
@@ -30,6 +30,7 @@ tags: []
 | --- | --- | --- | --- |
 | `LandmarkZoneSource` | `AtelierSystem.init` | 地标占地加留空区，覆盖整个高度 | 世界绑定地标后就不再变化 |
 | `StructureZoneSource` | `ProtectionSystem.init` | 列出建筑每个起点的边界，水平方向和下方各扩展`protectedStructureMargin`格，向上直到建筑高度上限 | 从第一个引用它的区块被扫描起，到世界卸载为止 |
+| `DeedTerritory` | `DeedService.init` | 每块已认领的地契地块，不留边距 | 从认领起，到放弃地块或世界卸载为止；见[结构空间](/zh-cn/dev/structure-spaces/) |
 
 建筑来源会把每个已加载区块扫描一次，找出对列出建筑的引用。区块加载先排队，在世界刻末尾统一处理，这时可以按原版方式加载区块来读取被引用的起点。在这之间的查询只扫描自己所在的区块，从不加载区块。修改任一选项都会重建所有区域，并重新扫描已加载区块。列表里没有注册为建筑的ID会记一条警告，然后跳过。
 

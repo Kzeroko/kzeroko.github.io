@@ -3,7 +3,7 @@ title: "Quest Data"
 description: "Define quest identity, prerequisites, selection conditions and resolution cooldowns."
 category: data
 order: 90
-updated: 2026-10-25
+updated: 2026-12-09
 ---
 
 A quest definition combines objectives, rewards and rules for when a player or team may accept it. Definitions reload as one validated catalogue: a broken prerequisite graph or invalid definition keeps the previous catalogue intact.
@@ -43,6 +43,7 @@ This is the visit-location objective shape used by the demonstration fixtures, r
 | --- | --- | --- | --- |
 | `id` | `identifier` | File resource ID | Overrides quest identity; malformed identifiers reject the definition. |
 | `scope` | `string` | Required | personal or team; trimmed and case-insensitive. Missing, blank or unknown values reject. Bounty requires team. |
+| `team_owner_pick_only` | `boolean` | `false` | When true, only the team owner can accept while in a party; unteamed players can still accept unless `has_team` is also required. Requires team scope. All members can contribute once accepted. |
 | `tier` | `string` | Required | Selects the tier below; blank or unknown values reject the definition. |
 | `chapter` | `identifier` | isekaiexpansion:side_stories for misc, bounty and side_story; isekaiexpansion:prologue otherwise | Grouping ID. Trimmed; blank rejects. Unqualified names use isekaiexpansion. No separate chapter-registration check. |
 | `prerequisites` | `array<object>` | Required | All listed completion requirements must hold. Empty accepts no prerequisite. |
@@ -72,7 +73,7 @@ Tier and pool names trim whitespace, ignore case and replace spaces/hyphens with
 
 The removed `mainstory_progress` field is rejected; it has no alias or conversion. Milestones are personal facts, even when the quest uses a team ledger. Eligibility checks the player accepting the quest.
 
-Personal quests belong to one player and can be accepted by that player while in any team. Team quests share the current team ledger and require a solo player or team owner to accept. Joining, leaving or switching teams never copies personal progress into a shared ledger. It rejects already-active quests and unmet prerequisites, then checks cooldowns and pick conditions. Main-story selection uses the first eligible definition ordered by `story_order`, then quest ID. Misc selection uses relative weights among eligible candidates in the requested pool and optional chapter; weight does not bypass eligibility. A completed misc quest must remain unlocked for repetition.
+Personal quests belong to one player and can be accepted by that player while in any team. Any eligible member can accept a team quest for the current team. Joining, leaving or switching teams never copies personal progress into a shared ledger. It rejects already-active quests and unmet prerequisites, then checks cooldowns and pick conditions. Main-story selection uses the first eligible definition ordered by `story_order`, then quest ID. Misc selection uses relative weights among eligible candidates in the requested pool and optional chapter; weight does not bypass eligibility. A completed misc quest must remain unlocked for repetition.
 
 ### Prerequisites, objectives and rewards
 
