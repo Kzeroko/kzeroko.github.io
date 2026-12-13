@@ -3,7 +3,7 @@ title: "Bounty Data"
 description: "Author weighted guild commissions using native quest objectives, rewards and board policies."
 category: data
 order: 93
-updated: 2026-11-26
+updated: 2026-12-13
 ---
 
 A bounty is a quest with `tier: bounty` and a `bounty` metadata object. Its objectives, conditions, cooldowns and rewards use the [ordinary quest format](/en/wiki/quest-data/); a board supplies unsigned notices, and a guild receptionist confirms signatures and reports.
@@ -67,13 +67,25 @@ For this tier, `client_visible` defaults to `true` and cannot be `false`. The de
 | `offers` | `integer` | `6` | Maximum distinct postings, `1–6`. Fewer candidates leave slots empty. |
 | `restock_min_ticks` | `integer` | `1200` | Minimum random restock delay, `200–24000` ticks (`10–1200` seconds). Default `60` seconds. |
 | `restock_max_ticks` | `integer` | `2400` | Maximum random restock delay, from `restock_min_ticks` through `24000` ticks (`1200` seconds). Default `120` seconds. |
-| `daily_limit` | `integer` | `5` | Signatures per `24000` elapsed-world-tick day (`1200` seconds), `1–20`. |
-| `active_limit` | `integer` | `2` | Outstanding contracts per signer or party, `1–6`, across pools. |
-| `signing_cooldown_ticks` | `integer` | `1200` | Delay between signatures, `0–24000` ticks (`0–1200` seconds). Default `60` seconds. |
-| `notice_limit` | `integer` | `2` | Unsigned reservations per reader or party, `1–6`. |
+| `daily_limit` | `integer` | `5` | Base signatures per `24000` elapsed-world-tick day (`1200` seconds), `1–20`. |
+| `active_limit` | `integer` | `2` | Base outstanding contracts per signer or party across pools, `1–6`. |
+| `signing_cooldown_ticks` | `integer` | `1200` | Base delay between signatures, `0–24000` ticks (`0–1200` seconds). Default `60` seconds. |
+| `notice_limit` | `integer` | `2` | Base unsigned reservations per reader or party, `1–6`. |
 | `notice_duration_ticks` | `integer` | `12000` | Reservation lifetime, `1200–24000` ticks (`60–1200` seconds). Default `600` seconds. |
-| `notice_daily_limit` | `integer` | `6` | Papers taken per guild day; from `notice_limit` through `40`. Returns do not refund it. |
+| `notice_daily_limit` | `integer` | `6` | Base papers taken per guild day, from `notice_limit` through `40`. Returns do not refund it. |
 | `notice_pick_cooldown_ticks` | `integer` | `200` | Delay between taking papers, `0–1200` ticks (`0–60` seconds). Default `10` seconds. |
+
+The guild counts distinct online party members across dimensions, excluding spectators. For `n` eligible players (minimum `1`), the multiplier is `m = min(6, ceil(2 × sqrt(n)) / 2)`. The board recalculates it when a player takes a notice. The receptionist checks again at signing.
+
+| Field | Effective value |
+| --- | --- |
+| `active_limit` | Multiply by `m`, round up and cap at `12` active contracts. |
+| `notice_limit` | Multiply by `m`, round up and cap at `12` reservations. |
+| `daily_limit` | Multiply by `m`, round up and cap at `30`. |
+| `notice_daily_limit` | Multiply by `m`, round up and cap at `40`. |
+| `signing_cooldown_ticks` | Divide by `m` and round up to whole ticks. The delay runs from the last signature. |
+
+All other fields stay fixed. A lower limit blocks further use at or above that limit. Existing notices and contracts keep their deadlines.
 
 Taking and signing use separate world-global counters for the player and original party. The board policy supplies taking limits; the desk policy supplies signing limits. Counters persist across board replacement, dimension travel, return, withdrawal and party changes. Random restocks fill up to 2 vacancies, or replace 1 posting on a full board. A complete refresh occurs each 24000-tick (1200-second) guild day. Weighted selection avoids duplicates on the same board and prefers commissions absent from up to 64 loaded, coplanar, connected boards of the same facing and pool.
 

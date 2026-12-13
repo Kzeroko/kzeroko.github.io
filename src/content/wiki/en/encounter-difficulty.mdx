@@ -3,7 +3,7 @@ title: "Encounter difficulty"
 description: "Set recommended levels and tune enemies, arrows, spawners and multiplayer encounters with bounded formulas."
 category: data
 order: 86
-updated: 2026-12-09
+updated: 2026-12-12
 ---
 
 An area level is the recommended player level. The Great Plains starts at level 1, the Mourning Vault is tuned for level 32 and the strongest shipped zone reaches level 100. Packs may assign higher positive levels.
@@ -112,12 +112,14 @@ The Mourning Vault fields one Ossuary Regent. Players 2 through 4 each add 6,500
 
 Exalted bosses have 1.3× the maximum HP calculated for their current party and followers. When someone joins or leaves, the boss keeps the same percentage of health. PlayerEx caps the final health attribute at 2,000,000 HP.
 
-| Players | Regent HP, no followers | Exalted HP, no followers | Melee attack | Damage reduction |
+| Players | Regent HP, no followers | Exalted HP, no followers | Normal melee attack | Damage reduction |
 | ---: | ---: | ---: | ---: | ---: |
 | 1 | 14,000 | 18,200 | 19.5 | 45% |
 | 2 | 20,500 | 26,650 | 21.18 | 45% |
 | 4 | 33,500 | 43,550 | 24.54 | 45% |
 | 8 | 71,500 | 92,950 | 31.26 | 75% |
+
+On Exalted difficulty, multiply the listed melee attack by 1.60 for solo play. Add 0.02 to the multiplier for each additional player, up to 1.74. A block costs 2.15 times the usual gauge for the incoming damage. Existing staggers last 50% longer, up to 8 extra ticks. The gap between signature rites shortens by 20 ticks. Keep room to move during Rain of Souls and Sepulchral Sanctuary.
 
 The Regent has 14 armour and 6 armour toughness. It guards less often against a lone player. As more players enter the run, it uses its signature rites more frequently. At 12% health, Lacrimosa gives the party 900 ticks (45 seconds) to finish the fight before Eschaton begins. Solo orbs hit less hard and give 8 extra ticks of warning. In groups, scattered orbs also fall between the later aimed strikes.
 

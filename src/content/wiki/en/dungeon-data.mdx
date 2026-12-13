@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-12-09
+updated: 2026-12-12
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -16,11 +16,11 @@ You can enter the grounds of Mourning Abbey from any side. Follow the bell walk 
 
 Place an unlit Vigil Brazier (`isekaiexpansion:vigil_brazier`) in each exploration room that should count toward Extreme difficulty. The party must light every brazier in its generated layout before the final boss appears. A brazier counts once for the whole party. The last one rings for the party and announces the change. A layout with no braziers stays at its ordinary difficulty.
 
-At 82% health, the Ash-Crowned Regent gives the party 12 seconds to apply or refresh four different harmful effects and deal damage equal to 3% of his maximum health. Elemental Vulnerability effects do not count. Failure strikes the room and gives the Regent Sovereign Wrath, increasing his attack damage by 35% for the rest of the fight. His falling judgment beams also hit 35% harder.
+At 82% health, the Ash-Crowned Regent gives the party 12 seconds to apply or refresh four different harmful effects and deal damage equal to 3% of his maximum health. Elemental Vulnerability effects do not count. Failure strikes the room and gives the Regent Sovereign Wrath, increasing his attack damage by 35% for the rest of the fight. His falling beams also hit 35% harder. In this fight, Day of Wrath follows the slam with three waves of Sepulchral Sanctuary strikes. Each wave marks the floor 26 ticks before impact. Move clear of the next mark as the first one lands.
 
 At 48%, the Regent marks a bearer for execution in 20 seconds. A guard must face the Regent and block within 3 blocks of the bearer for 1.5 uninterrupted seconds. The bearer can guard. Another raider must heal the bearer past full health for a total of 50% of the bearer's maximum health when marked. A 40 HP bearer needs 20 HP of overhealing. Each server tick can supply up to half the requirement from the same healer.
 
-Once both objectives are met, three stacks of Exposed Writ appear on the bearer. The other support players must land a protective blessing and finish three cleanses on the bearer. Each cleanse removes one stack, including Purifying Litany. Clearing the trial cancels the sentence. Failure strikes the room, sentences the bearer to death and gives the Regent Ossuary Aegis, reducing all incoming damage by 25%. Both failure effects can remain active together through a save and reload. They last until the encounter resets or the Regent dies.
+Once both objectives are met, three stacks of Exposed Writ appear on the bearer. A teammate other than the guard or healer must give the bearer a protective blessing and perform three cleanses. If nobody else can help, the healer can do both. This covers a duo where the bearer guards and a trio with a separate guard. Each cleanse removes one stack, including Purifying Litany. Clearing the trial cancels the sentence. Failure strikes the room, sentences the bearer to death and gives the Regent Ossuary Aegis, reducing all incoming damage by 25%. When more than one player is fighting, rolling cannot avoid either trial’s failure strike or the execution. Both failure effects can remain active together through a save and reload. They last until the encounter resets or the Regent dies.
 
 ## Minimal example
 
@@ -197,7 +197,7 @@ In rogue-like mode, a two-wave encounter must have at least 7 monsters across bo
 
 A return portal lets the group leave early when the mode allows it. Once `complete` starts extraction, touching the gold portal completes the run for the party. The countdown also completes it with a participant present. Timed dungeons still apply their original deadline.
 
-Before entering a `must_complete` dungeon, you can buy a Rare Return Crystal from a VillagersPlus occultist. Each occultist stocks one per restock at a base price of 1200 bronze. Hold the crystal for 60 ticks (3 seconds) to return to your entrance with your followers. A successful escape consumes the crystal in survival and forfeits your clear reward. Other party members can stay and finish the run.
+Before entering a `must_complete` dungeon, you can buy a Rare Return Crystal from a VillagersPlus occultist. Each occultist stocks 64 per restock at a base price of 1200 bronze each. Hold the crystal for 60 ticks (3 seconds) to return to your entrance with your followers. A successful escape consumes the crystal in survival and forfeits your clear reward. Other party members can stay and finish the run.
 
 A ward resolves `unlock_gate` from its linked frame. A script trigger block uses its own position and world axes. Session-level events use the instance origin. `message` sends the translated message to online participants. `offer_powerup` requires `rogue_like` and a populated pool.
 

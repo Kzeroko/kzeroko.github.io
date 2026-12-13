@@ -3,7 +3,7 @@ title: "Combat attributes and status runtime"
 description: "Attribute metadata, damage stages, energy and shield storage, status application and lifecycle contracts."
 category: systems
 order: 35
-updated: 2026-12-10
+updated: 2026-12-12
 ---
 
 This subsystem connects registered attributes, Data Attributes mappings, PlayerEx damage functions and status-effect lifecycle hooks. Its helpers are internal implementation surfaces; the [player attribute guide](/en/wiki/attributes-and-effects/) and [effect catalogue](/en/wiki/status-effects/) cover gameplay outcomes.
@@ -151,7 +151,7 @@ After player attributes settle, energy accrues `regen / 20` per tick and whole p
 
 Shield capacity is `max(0, round(max_shield_gauge + guardCapacity))`. The guard capacity is the IsekaiCore shield statistic of the shield in use, else of the off-hand shield, else of the main-hand one, and 0 without a shield. The gauge refills by `regen / 20` per tick up to capacity; every absorbed hit pauses the refill for 40 ticks.
 
-`ShieldGauge.absorb` prices a facing block at `damage / (resistance × shieldPowerMultiplier)`. Full payment returns zero health damage. Exhaustion breaks the guard and applies partial deflection to any overflow. During `recovery_ticks` (at least 1 tick), the shield deflects `0.5` times its resistance. Recovery restores at least `0.25` of capacity.
+`ShieldGauge.absorb` starts from `damage / (resistance × shieldPowerMultiplier)` for a facing block. Multiply the cost by 1.15 for classes outside Warrior, Heavy Warrior and Cleric, and by 2.15 for hits from the Exalted Regent. Full payment returns zero health damage. Exhaustion breaks the guard and applies partial deflection to any overflow. During `recovery_ticks` (at least 1 tick), the shield deflects `0.5` times its resistance. Recovery restores at least `0.25` of capacity.
 
 The gauge itself is `ShieldGauge`, shared by every entity that guards. `ShieldingComponent` hosts the player's copy, synchronises it and sends the break and recovery messages; a summoned clone holds a silent copy through `ShieldGuards.Holder`. `ShieldGuards.applyGuard` runs in the should-damage stage for any living entity: it asks IsekaiCore's `ICShieldUtil.findBlock` whether a raised shield faces the hit, lets the gauge settle the hit against the gauge, then calls `ICShieldUtil.confirmBlock` and records the prevented damage as protection in the combat session. Shield Break uses `isGuarding`, which holds only while a shield-like item is in use and the guard is not broken, so it applies to a guarding clone as well as a guarding player and stops once the guard breaks. The break sound plays in the guarding entity's own sound category.
 
@@ -177,7 +177,7 @@ Element classification first resolves a registered spell school; other damage us
 | Environmental resistance | Damage × `1 - clamp(N(resistance), 0, 0.95)`; excludes no-cooldown sources. |
 | Positive healing | Heal amount × (1 + healer’s outgoing bonus) × (1 + recipient’s healing amplification). Healing without an attributed source uses only the recipient’s multiplier. |
 | Shield Power | `max(0.1, 1 + max(0, N(shieldPower)))`. |
-| Aggro multiplier | `max(0, 1 + N(aggroGeneration))`. |
+| Aggro multiplier | `max(0, 1 + N(aggroGeneration))`. Apply it to damage threat, the Provoke lead and 3 times the damage prevented by an intact guard. The last provoking player earns double damage threat while actively engaged. A challenger needs 20% more threat within 4.5 blocks or 35% more at range, with a minimum lead of 6. Bosses also score proximity. |
 | Energy Leech | Eligible player hits restore `max(1, round(maxEnergy × max(0, N(leech))))` when the ratio is positive. |
 | Omnivamp | HP removed × the higher eligible rate × 0.25. Further hits by that attacker in the same tick also multiply by 0.20. |
 | Dodge-effect counter | Living attacker within 8 blocks; damage `max(1, attackDamage × max(0, N(counter)))`, with melee/no-cooldown flags. A player attacker receives a 12-tick (0.6-second) root restricting item use, attacking, movement and jumping. |

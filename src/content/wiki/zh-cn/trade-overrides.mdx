@@ -3,7 +3,7 @@ title: "商人交易覆盖"
 description: "职业目录、报价选取、物品堆叠与严格重载校验。"
 category: data
 order: 20
-updated: 2026-11-26
+updated: 2026-12-12
 ---
 
 交易覆盖接管一个商人职业的完整目录。初次来访时，就会从所有货品层级选出库存。村民与NPC共用这套定义；每位玩家的生意交情单独决定照拂服务。
@@ -180,7 +180,7 @@ REI预览读取内置目录，不读取服务端重载后的覆盖表。它按�
 
 内置目录生成器把 `guild_loot` 中的物品留给公会柜台收购。校验器会对照这些鉴价文件检查商人的收付款物品。详见[悬赏数据](/zh-cn/wiki/bounty-data/)。
 
-神秘学家（`villagersplus:occultist`）首次交易便会出售回城水晶（`isekaiexpansion:return_crystal`）。这笔交易属于第 2 档，编号为 `sell_return_crystal`，固定入选，每次补货一枚，基础售价 1200 铜币。用法见[地下城数据与场景编写](/zh-cn/wiki/dungeon-data/)。
+神秘学家（`villagersplus:occultist`）首次交易便会出售回城水晶（`isekaiexpansion:return_crystal`）。这笔交易属于第 2 档，编号为 `sell_return_crystal`，固定入选，每次补货 64 枚，每枚基础售价 1200 铜币。即使神秘学家无法到达工作站，进入下一个 24,000 刻周期后再打开商店，这笔交易也会补货。用法见[地下城数据与场景编写](/zh-cn/wiki/dungeon-data/)。
 
 ## 相关页面
 

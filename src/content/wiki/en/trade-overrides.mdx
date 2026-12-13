@@ -3,7 +3,7 @@ title: "Trade overrides"
 description: "Profession catalogues, offer selection, stacks and transactional reload validation."
 category: data
 order: 20
-updated: 2026-11-26
+updated: 2026-12-12
 ---
 
 A trade override owns a merchant profession's complete catalogue. Every tier contributes its selected stock on the first visit. The same definition can serve villagers and NPCs; personal Trade Rapport controls courtesies separately.
@@ -180,7 +180,7 @@ Command blocks, command-block minecarts and all music discs are forbidden in cos
 
 The bundled generator reserves items listed under `guild_loot` for the receptionist. The catalogue validator checks merchant costs and results against those appraisal files. See [Bounty Data](/en/wiki/bounty-data/).
 
-The tier 2 `sell_return_crystal` offer at `villagersplus:occultist` guarantees one `isekaiexpansion:return_crystal` per restock for a base price of 1200 bronze. It is available on the first visit. See [Dungeon data](/en/wiki/dungeon-data/).
+The tier 2 `sell_return_crystal` offer at `villagersplus:occultist` always appears on the first visit. Each restock supplies 64 purchases of one `isekaiexpansion:return_crystal` at a base price of 1200 bronze each. If the occultist cannot reach a workstation, opening the shop in the next 24,000-tick period replenishes this offer. See [Dungeon data](/en/wiki/dungeon-data/).
 
 ## Related
 

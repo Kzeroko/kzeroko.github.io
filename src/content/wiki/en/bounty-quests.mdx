@@ -3,7 +3,7 @@ title: "Guild Bounties"
 description: "Take a notice, confirm with the guild receptionist, and report your work for payment."
 category: world
 order: 110
-updated: 2026-12-09
+updated: 2026-12-13
 ---
 
 The guild board offers work; its receptionist records your signature and pays the reward. Stand within 2 blocks of the board's front and point at a paper to read it. Take the notice, then speak to a guild receptionist. Board interactions never settle commissions.
@@ -15,16 +15,27 @@ The guild board offers work; its receptionist records your signature and pays th
 | Notices on one board | 6 |
 | Random restock interval | 1200–2400 ticks (60–120 seconds) |
 | Restock | Up to 2 vacancies filled; 1 posting replaced if full |
-| Unsigned reservations | 2 per player or party, valid for 12000 ticks (600 seconds) |
-| Notice-taking allowance | 6 per guild day; returns do not refund it |
+| Unsigned reservation lifetime | 12000 ticks (600 seconds) |
 | Delay between taking notices | 200 ticks (10 seconds) |
-| Signing allowance | 5 per guild day |
 | Guild day and complete board refresh | 24000 ticks (1200 seconds) of elapsed world time |
-| Outstanding contracts | 2 |
-| Delay between signatures | 1200 ticks (60 seconds) |
 | Repeat delay for bundled quests | No additional delay after the previous contract closes |
 
-Taking and signing have separate allowances; each applies to both the player and quest party across every board and dimension. Changing party does not restore your personal allowance. Sleeping and changing the daylight clock do not advance guild days. Time passes while the server world runs, including while you are offline.
+### Party size and daily limits
+
+The guild counts online party members across dimensions, including you. Offline members and spectators add no slots. If you are the only one online in a party of 32, use the first row. The receptionist shows your current limits even when the ledger is empty.
+
+| Online | Active contracts | Signatures per day | Unsigned notices | Notices taken per day | Signing delay |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 2 | 5 | 2 | 6 | 1200 ticks (60 seconds) |
+| 2 | 3 | 8 | 3 | 9 | 800 ticks (40 seconds) |
+| 4 | 4 | 10 | 4 | 12 | 600 ticks (30 seconds) |
+| 8 | 6 | 15 | 6 | 18 | 400 ticks (20 seconds) |
+| 16 | 8 | 20 | 8 | 24 | 300 ticks (15 seconds) |
+| 32 | 12 | 30 | 12 | 36 | 200 ticks (10 seconds) |
+
+The guild checks again when you take a notice or confirm a signature. If someone logs out, you keep your reservations, progress and deadlines. You can still report work above the new limit. New signatures require space under both the active and daily limits, plus the current delay since the last signature.
+
+Taking and signing have separate counters for you and your party across all boards. Returning a notice, withdrawing a contract or changing parties never refunds personal use. Guild days follow elapsed world time, including time you spend offline while the server runs. Sleeping or changing the daylight clock leaves the reset time unchanged.
 
 ## Read, confirm and report
 

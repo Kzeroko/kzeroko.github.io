@@ -3,7 +3,7 @@ title: "法术集成"
 description: "注册、投递约定、星界能量扣费、物品数据与依赖衔接。"
 category: systems
 order: 30
-updated: 2026-12-09
+updated: 2026-12-12
 ---
 
 法术集成使用 Spell Engine 的世界注册表与自定义投递处理器。异界扩展的 `spell` 及 `internal.spell` 类型属于内部集成入口，不是公开 API 门面；数据包编写见[法术数据](/zh-cn/wiki/spell-data/)。
@@ -52,7 +52,7 @@ updated: 2026-12-09
 
 成功释放时，即使进度仅为 0.30，也要付费，并按实际消耗修习星能量。此逻辑接收引擎的成功事件；自定义投递后不要再手动发出一次本地事件。
 
-`SpellParametersMixin` 包装 `getCastTimeDetails` 与 `getCastDuration`：前者为实际施法过程计时，后者供提示与 HUD 读取。两者从 `SpellCastTiming` 取同一倍率：玩家施放原始时长为正的非引导法术时，为天赋 × 种族急速能力 × 编织术式的吟唱倍率。施法过程至少保留 1 刻，动画速度按同一倍率放慢。`getCooldownDuration` 以术式冷却为基础，再应用施法者的冷却减免与急速。瞬发法术沿用原有计时。牧师习得圣歌大司祭后，神术引导时长增加35%，射程增加4格。构建器 `channel(duration, deliveryCount)` 分别接收秒数及总投递次数，次数至少为 1。
+`SpellParametersMixin` 包装 `getCastTimeDetails` 与 `getCastDuration`：前者为实际施法过程计时，后者供提示与 HUD 读取。两者都使用 `SpellCastTiming`。玩家施放原始时长为正的非引导法术时，天赋、种族急速、编织术式、职业和研习共同决定吟唱倍率。实际时长四舍五入后至少保留 1 刻。动作速度乘以原始刻数与最终刻数之比，因此「祝圣共鸣·圣歌双重奏」让吟唱倍率归零时也不会出现除零。`getCooldownDuration` 以术式冷却为基础，再应用施法者的冷却减免与急速。瞬发法术沿用原有计时。牧师习得圣歌大司祭后，神术引导时长增加35%，射程增加4格。构建器 `channel(duration, deliveryCount)` 分别接收秒数及总投递次数，次数至少为 1。
 
 ### 施法移动
 
