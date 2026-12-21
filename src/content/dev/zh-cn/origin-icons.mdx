@@ -3,7 +3,7 @@ title: "起源图标资源"
 description: "种族精灵图发现、职业与专业物品图标，以及头像渲染。"
 category: assets
 order: 150
-updated: 2026-11-29
+updated: 2026-12-17
 ---
 
 种族图标与职业、专业图标使用不同资源路径。添加图片前先确认起源层：种族精灵图在资源重载时发现，物品图标则需要注册物品，并为物品渲染界面提供模型。
@@ -29,7 +29,7 @@ updated: 2026-11-29
 | 分组 | `isekaiexpansion` 下的路径 |
 | --- | --- |
 | 职业 | `classicon_warrior`、`classicon_ranger`、`classicon_magic_caster`、`classicon_cleric`、`classicon_priest`、`classicon_heavy_warrior`、`classicon_hunter` |
-| 专业 | `professionicon_blacksmith`、`professionicon_cook`、`professionicon_alchemist` |
+| 技艺 | `professionicon_blacksmith`、`professionicon_cook`、`professionicon_alchemist`、`professionicon_miner`、`professionicon_lumberjack` |
 
 ## 步骤
 
@@ -52,9 +52,9 @@ updated: 2026-11-29
 | `OriginIconView` | 平面图片按比例适配。任一源尺寸大于视图时使用线性采样，否则使用最近邻。缓存图片关闭后重新解析。 |
 | Origins 选择器 | 精灵图描述符使用 `OriginIconView`；物品描述符使用实时 `OriginItemStackView`，包括第三方任意展示物品、随机选项及其候选池中的命途。 |
 | `TriggerSkillPortraitView` | 带内边距适配图片，并按源尺寸与视图尺寸选择采样。 |
-| 进阶星图、详情徽章与玩家 HUD 头像 | 使用 `ModernUiRoundImage`，居中裁剪并填满圆形；裁剪缩放比例低于 1 时使用线性采样，否则使用最近邻。最外圈像素至少 92% 透明的进阶图像视为剪影，以头像半径的 1.46× 完整绘制。 |
+| 进阶星图与详情徽章 | 使用 `ModernUiRoundImage`，居中裁剪并填满圆形；裁剪缩放比例低于 1 时使用线性采样，否则使用最近邻。最外圈像素至少 92% 透明的进阶图像视为剪影，以头像半径的 1.46× 完整绘制。 |
 
-圆形图片辅助对象保留图片着色器，直到图片或绘制矩形发生变化。拥有它的视图脱离窗口或图片资源失效时应调用 `release()`。HUD 在资源代际变化与脱离窗口时释放；进阶星图、详情徽章与条件条目在脱离窗口时释放，并在图片关闭后重新加载。`ProgressionPortraits` 在每次客户端资源重载后解析一次各节点贴图是否存在及其构图方式，因此缺失的进阶图像不会进入图片缓存，而是在节点外框中显示奥术法印。
+圆形图片辅助对象保留图片着色器，直到图片或绘制矩形发生变化。拥有它的视图脱离窗口或图片资源失效时应调用 `release()`。玩家 HUD 用 `HeadPortraitView` 显示头像。进阶星图、详情徽章与条件条目在脱离窗口时释放，并在图片关闭后重新加载。`ProgressionPortraits` 在每次客户端资源重载后解析一次各节点贴图是否存在及其构图方式，因此缺失的进阶图像不会进入图片缓存，而是在节点外框中显示奥术法印。
 
 ### 主动技能的后续阶段图标
 

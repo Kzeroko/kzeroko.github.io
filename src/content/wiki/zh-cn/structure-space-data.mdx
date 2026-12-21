@@ -3,7 +3,7 @@ title: "结构空间数据"
 description: "用锚点 NBT 定义房产区域，并用家具规则计算家园温馨度。"
 category: data
 order: 82
-updated: 2026-12-10
+updated: 2026-12-20
 ---
 
 结构空间锚点定义房产区域、住户名额与契约价格。家具 JSON 是独立的服务器数据格式，用来决定永久家园中哪些方块可以贡献温馨度。
@@ -13,6 +13,10 @@ updated: 2026-12-10
 家具规则从 `data/<namespace>/home_furniture/*.json` 加载，命名空间与相对文件路径组成规则 ID。通过数据包资源选择覆盖同一资源 ID 即可替换规则；不同 ID 仍是独立规则。加载器按选中的 ID 排序，只处理前 256 个资源，无效资源也占用这个数量。
 
 锚点数据存放在 `isekaiexpansion:structure_space_block` 的方块实体中，也可随该方块保存到结构模板。它使用 NBT，并非另一类家具 JSON。生成模板通过 `isekaiexpansion:structure_space_processor` 将锚点转换为运行时房产。
+
+整栋住宅只放一个标记，在 `Regions` 内用多个含端点的长方体拼出地界。把外墙、楼板、房间和改建需要的空间圈进去。留出公共通道、相邻建筑和地下标记。澄晶镇使用 `GroupId` = `isekaiexpansion:lucentrystel_homes`、`Capacity` = `1`、`AllowBuy` = `true`、`AllowRent` = `false`、`RentPrice` = `0`。只有 30 栋待售住宅使用该分组，另 11 栋居民住宅不登记出售。每栋待售住宅都需要独立的 `RoomId`。将售价换算成铜币填入 `BuyPrice`，再到[接待岗位](/zh-cn/wiki/bounty-data/)的**房产分组**填入同一个分组 ID。
+
+对于 Atelier 预留地标，服务端在校验结构包时检查地界，首个地标区块加载时登记全部住宅。用编辑器手动放置后仍须单独绑定。
 
 ## 最小示例
 
@@ -77,6 +81,8 @@ updated: 2026-12-10
 | `ShowBox` | `布尔字节` | `true` | 仅控制制作预览；生成注册忽略此项，运行时房产状态不保存此项。 |
 
 默认值列描述读入新锚点的情况。向已有对象读取数据时，缺失的房间或分组字段会保留对象当前值。虽然新放置的锚点初始包含相对原点处的单个方块，读取 NBT 时仍必须提供 Regions。
+
+下表适用于锚点划定的房产。[地契](/zh-cn/wiki/my-home/)只能划定一个方框，边长、占地和高度由地契等级决定。
 
 | 几何约束 | 限制 |
 | --- | --- |

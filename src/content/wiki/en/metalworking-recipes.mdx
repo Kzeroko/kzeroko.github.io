@@ -3,7 +3,7 @@ title: "Metalworking recipe data"
 description: "Material charges, pixel silhouettes and heat windows for physical part forging."
 category: data
 order: 184
-updated: 2026-11-26
+updated: 2026-12-15
 ---
 
 Each part recipe defines a silhouette cut from a full billet. A shared material profile governs its temperature and toughness.
@@ -113,7 +113,7 @@ Raw-ore and alloy recipes share the firing type. The plain iron recipe lives at 
   "inputs": [
     { "item": "isekaiexpansion:nightshade_alloy_ingot" },
     { "tag": "c:mythril_ingots" },
-    { "tag": "c:raw_stormyx_ores" }
+    { "item": "isekaiexpansion:phasestone_shard" }
   ],
   "strokes": 6,
   "melt_color": "655677",
@@ -150,7 +150,7 @@ Raw-ore and alloy recipes share the firing type. The plain iron recipe lives at 
 
 The first charge selects the recipe and fixes the number of lots. Each later charge must fit those same lots into four positions, and the whole firing can fill four dies. If first charges overlap, the match with more initial inputs wins, then the lexically first qualified recipe ID. Give alloys with different finishing steps distinct starting charges. Ignition locks the ingredients, stroke targets and output. See `data/isekaiexpansion/recipes/artisan/alloying/starshine_alloy.json` for a complete hot addition.
 
-In KTM2, KubeJS removes every recipe in the upstream `mythicmetals` namespace, including equipment upgrades. Put pack-authored kiln recipes in the `isekaiexpansion` namespace. Villager trades exclude Alloy Forgery controllers.
+Keep kiln recipes in the `isekaiexpansion` namespace. Raw Silver produces `magistuarmory:silver_ingot`. The bronze recipe accepts the tin ingot tag and produces `magistuarmory:bronze_ingot`.
 
 ## Validation
 

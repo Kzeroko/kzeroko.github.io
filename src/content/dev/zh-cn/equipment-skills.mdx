@@ -1,18 +1,18 @@
 ---
 title: "装备技能运行时"
-description: "物品模板、升级标志、觉醒、提示选择与手动技能宝石分发。"
+description: "工坊校验、武器技能存储、战技转发和技能宝石的手动触发。"
 category: systems
 order: 184
-updated: 2026-11-06
+updated: 2026-12-21
 ---
 
-装备技能模板由物品自行实现，解锁状态保存在各物品堆叠上。本文说明 `item.IUpgradable` 与 `util.item` 内的内部辅助逻辑；手动技能宝石仍走独立的 `internal.gem.proc.EquipmentSkillGemResolver` 路径。
+`UpgradeAPI`读取物品堆叠的升级进度，也能为服务端玩家打开工坊。武器通过`WeaponSkillProxy`提供自带战技。手动触发的技能宝石由`EquipmentSkillGemResolver`处理。
 
 ## 它做什么
 
-`IsekaiSkillTemplate` 定义 `APPP`、`APPL`、`APLL`、`ALLL`、`PPPP`、`AP`、`AL`、`PP`、`LL`。名称长度决定 2 或 4 个槽位。模板不注册可执行技能；各物品在使用或命中钩子中自行检查解锁标志。
+`IsekaiSkillTemplate`按顺序记录主动、被动和联动技能。共有10种布局，即`A`、`AP`、`AL`、`PP`、`LL`、`APPP`、`APPL`、`APLL`、`ALLL`和`PPPP`。槽位序号从1开始。`W`、`A`、`S`和`D`分别显示对应技能的说明。
 
-`Raven` 提供 `APPP`、升级材料数组及自身的主动与被动实现。`ItemTooltipUtil` 将字母映射到主动、被动、联动标签，并将 W/A/S/D 映射到槽位 1/2/3/4。玩家操作见[装备技能](/zh-cn/wiki/equipment-skills/)。
+`Raven`的`APPP`蓝图列出4个技能各自的费用，觉醒每级花费相同。`FlamescionItem`和`TidalSwordItem`分别提供`A`和`AP`的技能说明，无须工坊蓝图。操作和材料见[装备技能](/zh-cn/wiki/equipment-skills/)。
 
 ## 运行时模型
 
@@ -20,27 +20,19 @@ updated: 2026-11-06
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `ise_upgradable` | `list<compound>` | 缺省：全部锁定 | 仅可升级物品生成槽位视图；模板名称长度决定槽数。 |
-| `ise_upgradable[].skill_<n>` | `boolean` | false | 从 1 开始的槽标志，从 `skill_1` 到模板长度。读取器遍历整个列表，后出现的重复标志覆盖前值。 |
-| `ise_quality` | `list<compound>` | 缺省：计数为 0 | 升级质量计数，独立于解锁状态。 |
-| `ise_quality[].raw` | `int` | 0 | 光标升级增加粗制计数。读取第一个类型正确的匹配项，不限制范围。 |
-| `ise_quality[].refined` | `int` | 0 | 锻造台产物注入增加精制计数，读取规则同样取首个匹配项。 |
-| `ise_awaken` | `int` | 0 | 独立觉醒等级。设置要求物品已注册修正且当前为 0，只限制上限 5，不拦截负输入。 |
+| `ise_upgrade` | `compound` | 缺省 | 读取时保留原有堆叠，首次升级时才写入。 |
+| `ise_upgrade.skills` | `byte` | `0` | 按无符号位掩码读取。第`n`个技能使用第`n − 1`位。 |
+| `ise_upgrade.awakening` | `byte` | `0` | 当前觉醒等级，独立于技能掩码。 |
 
+`UpgradeAPI.isUnlocked`检查序号1–8对应的位。调用前应先确认蓝图中有这个槽位。`UpgradeRules`按已解封的技能数计算淬炼效果。每个技能使耐久上限增加基础值的7%，最后四舍五入到整数。每个技能还会使免除耐久损耗的概率提高10个百分点。
 
-`ItemUpgradeUtil.upgrade(stack, skill, quality)` 忽略不可升级物品。有效的从 1 开始的技能索引会修改首个匹配标志，或按键名字典顺序插入复合标签。质量处理随后独立执行：补齐两种质量条目，再增加所选质量的每个匹配项。因此，无效技能索引仍可能增加质量；直接重复调用也会为已解锁技能增加质量。调用方必须自行保证幂等性。
+### 工坊会话
 
-`isUnlocked(stack, skill)` 的上界检查存在缺口：它拒绝 `index > size`，而非 `index >= size`。对非空视图查询模板长度 + 1 时可能抛出异常。调用前应验证从 1 开始的合法范围。
+用匹配的材料或解封道具左键点击武器时，`WorkshopOpener`会为本次会话保管光标上的物品。没有打开其他菜单时，也可以调用`UpgradeAPI.openWorkshop`选中当前主手槽。
 
-### 背包与锻造台路径
+`WorkshopSession.perform`先检查能否继续取用原槽位的同一堆物品，再核对请求版本。目标已被替换时返回`NO_TARGET`，重复请求返回`STALE`。服务端先同步物品栏，再发送新版本。
 
-`IsekaiEvents` 在 `testAwakened` 之前注册 `CommonEventFactory.OnItemClicked.upgradableClicked`。升级点击消耗匹配的光标材料，并将首个对应未解锁槽升级为 `RAW`。`UpgradeOverrideItem` 解锁全部剩余槽，即使没有剩余槽也会消耗 1 个；此回调不豁免创造模式。
-
-`SmithingScreenHandlerMixin` 另行读取输入索引 0 与 1，构造输出副本并应用 `REFINED` 升级。取出判定允许普通锻造配方匹配，或输入 0 与输出的物品类型相同。这是向原版处理器的注入，不是自定义材料布局，也不保证任意物品能放入这些槽位。调整 Minecraft 锻造台集成时须区分这两层。
-
-觉醒点击在检查当前等级或注册资格**之前**扣除钻石块。因此，达到上限或不符合注册条件的物品可能消耗材料却不提升。设置器只接受 `WeaponModifiers.MODIFIERS` 内的物品；大于 0 且小于 5 的等级每次增加 1。这些是当前行为，不提供事务回滚保证。
-
-精制质量还由公共侧 `ItemStackMixin` 的耐久逻辑读取：最大耐久乘以 `1 + 0.07 * refined`，再截断为整数。可损坏物品由服务端玩家使用时，若随机值小于 `0.10 * refined`，整个耐久损耗调用会被取消。此概率没有显式上限限制。粗制质量不参与这两项检查。
+`UNLOCK`核对指定槽位并扣除对应材料。`UNLOCK_ALL`仅在仍有技能待解封时消耗1个解封道具。`AWAKEN`先检查觉醒路径、等级上限和下一级所需材料，再扣费。创造模式免收材料。关闭会话时只归还一次光标上的剩余物品，背包放不下时掉落在地。
 
 ### 觉醒修正
 
@@ -55,9 +47,25 @@ updated: 2026-11-06
 
 内置注册表包含渡鸦每层 +2 攻击伤害、+0.1 近战暴击率的加值，两者均禁用副手。修正 UUID 在注册时固定。没有合格物品时会移除全部已注册修正；直接在合格物品之间切换时，不会先清除所有旧注册项。添加条目必须考虑此生命周期。
 
+### 武器战技
+
+`MartialModule`读取主手可用的武器，调用`WeaponSkillProxy.unlocked`确认战技已解封。`proxyReady`核对战技ID、物品自身的发动条件和玩家冷却。服务端的`activateProxy`在调用`trigger`前会再次检查`mayStartProxy`。
+
+渡鸦要求已解封第1个技能、生命值已满且持有「渐入佳境」。`acceptsUseShortcut`返回`false`，玩家仍可通过战技键或法术快捷栏第一个按键发动。第2、3、4个技能由`postHit`处理。
+
+`BladeArts`记录薪炎大剑发动时和潮汐之剑蓄力时的主手堆叠。提前松手时，蓄力时长以服务端实际经过的刻数为上限。蓄力中断会进入冷却。蓄满2秒后产生持续4秒的水龙卷。
+
+### 天之圣杯爆发
+
+天之圣杯通过`EquipmentAPI.toggleBurst`切换爆发。HUD另行调用`EquipmentAPI.skillSlot`读取第一个符合条件的宝石。
+
+焰对应火属性，光对应光属性。`ElementalRemnantItem.bonusHit` 按本次近战攻击减伤前伤害的 30% 追加一次属性伤害，要求命中武器仍在主手且目标存活。训练假人即使生命值保持不变，也能承受这次追加伤害。被拒绝的攻击无法触发追加伤害。灵力缠身期间，`AegisSwordItem.convertHit` 在减伤前将原攻击转为对应属性的魔法伤害，只结算一次。
+
+`WeaponBurst` 在服务端跟踪主手的物品堆叠。开启后 40 刻内无法主动关闭，每 20 刻消耗 2 点星界能量，持续时间不限。主动关闭、更换堆叠、武器损坏或能量耗尽时，该玩家对应的技能 ID 开始冷却 160 刻。客户端在开启时收到技能 ID，结束时收到清除信号。
+
 ### 手动宝石分发
 
-`TriggerEquipmentSkillPacket` 无载荷，在服务端调用 `tryTriggerFirst`。选择顺序为 `MAINHAND → OFFHAND → HEAD → CHEST → LEGS → FEET`，再按有效配置槽数内的镶孔索引升序查找。要求镶孔为 `SKILL`、未锁定且未开裂、保存的宝石兼容，定义触发器为 `TRIGGERABLE`。
+空载荷的 `TriggerEquipmentSkillPacket` 在服务端调用 `EquipmentAPI.triggerSkill`。`EquipmentSkillGemResolver.tryTriggerFirst` 依次检查 `MAINHAND → OFFHAND → HEAD → CHEST → LEGS → FEET`，再按有效配置槽数内的镶孔索引升序查找。要求镶孔为 `SKILL`、未锁定且未开裂、保存的宝石兼容，定义触发器为 `TRIGGERABLE`。
 
 选择早于可用性判断。第一个合格宝石的绝对镶孔冷却尚未结束，或星界能量不足时，会阻止后续宝石被尝试。创造模式仅跳过能量费用。可用性检查通过后，先支付能量，再调用 `SkillPowerUtil.triggerSkill`，不等待执行结果，最后写入正冷却。
 
@@ -67,40 +75,40 @@ updated: 2026-11-06
 
 参数首位放冷却时间，后续参数按译文所需顺序传入。`SkillText.translated` 将参数标为浅蓝色，参数本身指定的颜色优先。`SkillText.appendWrapped` 用游戏字体测量富文本，再将各段样式随文字写入每行提示。背景故事和常规物品提示仍由各自的工具处理。
 
-- **物品数组须匹配模板**：显示槽位的调用方会索引材料数组。其长度必须与模板一致，技能索引也须验证。
-- **状态是可变物品 NBT**：游戏写入应位于所属背包的服务端路径。辅助方法不提供锁或事务，不应从渲染代码调用。
-- **质量是计数，不是通用伤害倍率**：保存 `raw` 或 `refined` 本身不会施加属性修正。
-- **觉醒独立保存**：`ise_awaken` 不设置 `ise_upgradable`，也不改变镶孔或经验状态。
+- `UpgradeBlueprint`要求每个槽位有一项费用，隐藏稀有度不能为负。
+- 通过`UpgradeAPI`查询进度。材料扣除与堆叠修改均在服务端执行。
+- 觉醒单独配置1–5级的费用。
 - **宝石触发负责费用，不负责成功回执**：所选技能内部失败时，不退还已付能量，也不取消解析器随后写入的冷却。
-- **客户端按键条件不等于服务端验证**：正常输入会被界面、NPC 指令控件或动作禁用拦截；数据包处理器自身仅委托宝石解析器。
+- **服务端验证**会拦截死亡、旁观模式或动作被禁用的玩家。客户端还会在打开界面或 NPC 指令控件时拦截按键。
 
-装备技能键默认未绑定。另一个 `OpenUpgradableScreenPacket` 检查主手可升级物品，打开携带物品堆叠的扩展处理器。其自定义界面的确认回调只关闭界面并写日志，处理器动作方法为空。旧开发按键入口已被注释。不能将该界面描述为可用的购买或升级事务。
+工坊和手动触发技能宝石的按键默认都未绑定。
 
 ## 扩展方式
 
-新物品实现 `IUpgradable`，选择模板并返回等长材料数组。每个实际能力都须使用有效的从 1 开始的索引检查解锁；模板不会自行执行技能。
+需要在工坊解封技能的武器应实现`IUpgradable`，返回共用的蓝图和与之匹配的`skillSpec()`。下例通过`UpgradeAPI`检查蓝图是否包含指定槽位，以及技能是否已经解封。
 
 ```java
-if (stack.getItem() instanceof IUpgradable item
-        && skill >= 1 && skill <= item.getTemplate().name().length()
-        && !ItemUpgradeUtil.isUnlocked(stack, skill)) {
-    ItemUpgradeUtil.upgrade(stack, skill, ItemUpgradeUtil.Quality.RAW);
+boolean hasSkill(ItemStack stack, int skill) {
+    var blueprint = UpgradeAPI.blueprint(stack);
+    return blueprint != null && blueprint.template().contains(skill)
+            && UpgradeAPI.isUnlocked(stack, skill);
 }
 ```
 
-此内部示例仅修改解锁状态；调用方须验证归属、支付材料并同步变更后的背包。新增宝石能力应扩展可触发技能注册表与宝石定义，而非增加模板字母。
+添加武器自带的主动技能时，实现`WeaponSkillProxy`并注册对应战技。`skillId()`须与战技ID一致，发动前检查当前堆叠。
 
 武器共用数值集中在[数值配置](/zh-cn/dev/balance-profiles/)中。渡鸦的能力检查、计时与提示从同一份配置读取。
 
 ## 验证
 
-- 检查全部 9 种模板与槽数，将提示选择键与物品实际使用、命中钩子对照。
-- 用对应材料逐一解锁渡鸦槽位；验证部分解锁、全部解锁及创造模式下的水晶消耗。
-- 覆盖缺失、重复、格式错误的升级与质量 NBT，明确测试索引边界及无效索引增加质量的行为。
-- 觉醒至 1–5 级，再测试满级点击的材料消耗。持有、移除并检查修正清理；新增注册武器时还须测试直接切换。
+- 检查全部10种布局，核对提示框按键与实际槽位。
+- 先用钻石解封渡鸦的第一个技能，再用帝王水晶解封其余技能。分别测试全部解封、觉醒5级和创造模式。被拒绝时材料应保留。
+- 重发旧版本请求，并尝试在确认前换掉目标武器。检查光标物品是否只归还一次。
+- 满血时分别在有无「渐入佳境」的情况下测试渡鸦。检查战技键、右键和冷却期间换用另一把渡鸦的结果。
+- 分别为两把剑补充能量以维持爆发，再耗尽能量并在冷却期间换上同款剑。确认命中时只追加对应属性的伤害，关闭后停止扣除能量。
 - 双手与护甲同时装入可触发宝石，验证槽位顺序、锁定与裂纹跳过，以及首个宝石不可用时不会回退。
 - 检查能量不足、创造模式、技能拒绝与冷却缩放至 0。保存重载并取出再镶入，确认镶孔冷却保留。
-- 将锻造台槽位接受规则与自定义界面作为独立集成检查；出现输出或按钮不等于事务已经完成。
+- 「薪炎王剑的凯旋」生效时切换武器，再测试中断潮汐之剑的蓄力。核对效果是否结束、冷却是否仍在。
 
 ## 相关页面
 

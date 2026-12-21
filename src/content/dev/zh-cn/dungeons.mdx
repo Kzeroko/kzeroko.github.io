@@ -3,12 +3,12 @@ title: "地下城运行时"
 description: "原生会话生命周期、结构放置、重启恢复、聚合 NBT 与内部扩展约定。"
 category: systems
 order: 174
-updated: 2026-12-09
+updated: 2026-12-16
 ---
 
 原生地下城运行时在服务端管理会话成员、实例放置、遭遇进度与临时强化。主世界聚合存档管理会话进度，每个副本分别保存原始布局。
 
-地下城赐福选择与职业行囊共用 `client.screen.reward` 中的客户端奖励界面组件。`RewardScreenFragment` 负责选中、领取与退出；`RewardLight` 依据每个选项的边界与光照权重，在界面下方绘制 `reward_sky` 核心着色器，在界面上方绘制 `reward_aura`。赐福选择另含稀有度色调、阶级标签、已携带赐福与返程倒计时；行囊则列出每套行装的物品堆与通用补给。
+赐福界面使用 `client.screen.reward` 中的 `RewardScreenFragment` 和 `RewardLight`，底层绘制 `reward_sky`，上层绘制 `reward_aura`。职业补给袋通过 `AstralScreen` 承载 `SatchelFragment`。`SatchelFrame` 的填充、描边和流光共用两个对角切口。物品列表单独滚动，选项和领取按钮固定。
 
 ## 它做什么
 
@@ -38,9 +38,9 @@ updated: 2026-12-09
 
 ### 刻更新、危险遭遇与完成
 
-截止时间以主世界游戏刻计算。空会话或已结算的会话会在队员离开副本后释放布局。离线队员仍保留活跃会话。定义缺失或原定时限到期会令活跃会话失败。
+截止时间以主世界游戏刻计算。空会话和已结算的会话在最后一名队员离开后释放布局。离线队员仍保留活跃会话。定义缺失会令会话失败。原时限只在开始撤离前生效。
 
-危险遭遇和每二十刻执行一次的脚本均需要副本内有在线队员。撤离期间暂停两者。触碰金色传送门可立即为全队结算，有队员在场时撤离倒计时结束也会结算。
+危险遭遇和每二十刻一次的脚本需要副本内有在线队员，撤离阶段暂停两者。`completionDeadline` 前，金色传送门逐个检查 `DungeonLayoutSnapshot` 索引的 `/treasury` 宝箱。每个仍绑定的 UUID 都必须领完每个宝箱，离线队员也算。缺箱、区块未加载、索引为空或仍在发奖都会阻止提前结算。到时只要有队员在场即可结算，无需领完。
 
 危险遭遇的传送门在开启时面朝触发它的玩家。如果玩家正好站在门心的正上方或正下方，门便朝向玩家视线的反方向。重新生成传送门实体时仍使用保存的朝向。每场遭遇保存加权怪物表、变换后的偏移、波次上限和生成进度。每次更新最多发起四次生成尝试，遵守存活上限，并在放置失败后重试。怪物初始化后才应用预设装备与属性。每次搜索从批次中心周围半径 1.25 格的圆环开始。
 
@@ -110,7 +110,7 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 | `Instance.StructurePlaced` | `boolean` | false | 布局放置标记；进入时重新检查到达点安全性。 |
 | `Instance.Released` | `boolean` | false | 实例槽位已完成重置。中断后会从头比对。 |
 | `Timing` | `compound` | 必填 | 服务端主世界游戏刻，并非实际时间戳。 |
-| `Timing.StartedAt, Timing.Deadline` | `long` | 0 | 读取时不钳制。Deadline > 0 时，当前时间达到该值即到期。 |
+| `Timing.StartedAt, Timing.Deadline` | `long` | 0 | 原样读取。正数截止时间只在进入撤离前生效。 |
 | `Timing.CompletionStartedAt, Timing.CompletionDeadline` | `long` | 0 | 负数钳制为 0；完成截止时间为正表示正在撤离。 |
 | `Vigil` | 复合标签 | 必填 | 本次会话内守夜手炉的点燃进度。 |
 | `Vigil.Total` | int | 0 | 布局中的不同位置总数。总数小于剩余位置数时拒绝读取该会话。 |
@@ -160,7 +160,7 @@ HUD 数据包发送标题、难度、会话身份及会话与撤离时间段，�
 | `Hazards[].PartySize, Hazards[].Emitted` | `int` | 1 / 0 | 最近更新的在线队伍人数，以及当前批次成功生成的数量。 |
 | `Hazards[].OfferPowerupOnClear` | `byte` | 取自脚本动作 | 保存本场遭遇的强化奖励设置，重启后仍生效。 |
 | `Hazards[].Gates` | `list<compound>` | [] | 最多八组门。每组保存世界坐标 Anchor、相对坐标 Targets、Motion、MotionTicks 和 PlaySounds。解除占用时使用开战时的快照。 |
-| `Hazards[].SealAt` | `long` | 有门时保存 | 开始检查集结的绝对世界刻，−1 表示已反锁。时间到后每 10 刻检查一次队伍和门口，波次独立推进。 |
+| `Hazards[].SealAt` | `long` | 有门时保存 | 集结期限的绝对刻数，封门后为 −1。到期后每 10 刻检查一次，房间内有存活队员即可封门。刷怪波次独立运行。 |
 | `Hazards[].Room` | `compound` | 反锁遭遇 | `Script` 保存机关脚本 ID，`Ward` 保存机关的打包世界坐标。`Volumes` 保存1–4个范围，各项以 `Min` 和 `Max` 记录包含边界的打包世界坐标。 |
 | `Hazards[].Boss` | `UUID` | 最终首领出现时 | 将遭遇关联到首领贡献记录，波次切换时仍保留。 |
 | `Hazards[].ClearGate` | `long` | 无 | 经过坐标变换的控制器世界坐标。 |

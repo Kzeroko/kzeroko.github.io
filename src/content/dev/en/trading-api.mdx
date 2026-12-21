@@ -3,7 +3,7 @@ title: "Trading API"
 description: "Open authoritative merchant catalogues and query personal trade rapport inside an active dialogue."
 category: api
 order: 145
-updated: 2026-12-08
+updated: 2026-12-20
 ---
 
 `TradingAPI` opens a merchant catalogue in an active Blabber conversation and exposes personal rapport ranks. Villagers and NPCs share catalogue generation, payment, stock ledgers and courtesies. Player rules are in [Trading](/en/wiki/trading/).
@@ -110,13 +110,15 @@ Call gameplay methods on the server thread; opening off-thread throws. Each merc
 
 A purchase checks the live offer object and the quote shown in the catalogue, then the live limit, before payment; a shortfall returns to the counter with the reason. Blabber consumes its reply token before dispatch. Lifecycle dismissals do not reopen panels. Villager restock and forward NPC day transitions clear bargaining and stock uses; refresh only rotates selection. Rapport persists through both. The day bucket uses overworld elapsed time divided by 24000 ticks (1200 seconds at 20 ticks per second).
 
+After a barter, the server sends the final contents of every consumed inventory slot before replacing the dialogue catalogue. This keeps **Owned** current even when payment came from a backpack slot or delivery reused it. Test this with 16 glass bottles at the Lucentrystel Alchemist. Check the new count while the counter is still open.
+
 ## Verifying
 
 Run `./gradlew.bat compileJava processResources`. Check catalogue, dialogue and bilingual-text resources together when changing a profession.
 
 ### Evelina's curated catalogue
 
-The Evelina catalogue generator combines the registered spell export with school and tier tags, spell energy costs and equipment definitions. It prices a scroll from its tier anchor and the spell’s capabilities. Tiers 6 and 8 now stock scrolls, with Glacial Nova in tier 6 and Magma Rift and Meteor Strike in tier 8. Tiers 10, 12 and 13 have no registered spells. Players can find the current price ranges in [Trading](/en/wiki/trading/).
+The Evelina catalogue generator combines the registered spell export with school and tier tags, spell energy costs and equipment definitions. It prices a scroll from its tier anchor and the spell’s capabilities. Tier 6 includes Glacial Nova. Tier 8 includes Magma Rift and Meteor Strike. Tiers 10, 12 and 13 have no registered spells. Players can find the current price ranges in [Trading](/en/wiki/trading/).
 
 The generator evaluates every registered spellbook. `exclusion_reason` removes unique relics and books granting at least 20 flat power to any single school, including healing and Aether Power. `flat_powers` keeps each school separate and rejects percentage school-power modifiers for review. Eligible books receive individual valuations from `vessel_quote`.
 

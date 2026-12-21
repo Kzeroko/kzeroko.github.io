@@ -3,7 +3,7 @@ title: "任务运行时"
 description: "团队档案、目标事件、持久化、同步与内部任务扩展入口。"
 category: systems
 order: 170
-updated: 2026-12-13
+updated: 2026-12-21
 ---
 
 任务运行时在服务端档案中保存权威进度，将玩法事件分发给进行中的目标，再向客户端发送筛选后的视图。本页介绍内部实现及其失败边界；数据包作者应先阅读[任务数据](/zh-cn/wiki/quest-data/)。
@@ -13,6 +13,8 @@ updated: 2026-12-13
 实现位于 `internal.quest`；这些注册表、选择器、事件与状态类属于内部入口，并非公开的 `QuestAPI` 门面。`QuestSystemInit.initCommon()` 注册连接同步、团队成员变更监听、玩法回调和服务端逐刻处理。`QuestClientSystem.init()` 负责缓存、断开连接与 HUD 初始化。
 
 定义与进度各有自己的生命周期。`QuestLoader` 重载成功后替换整套定义索引并增加修订号；重载失败则保留原索引。进行中的进度仍保存在持久化档案中。定义消失后，其任务不再进入活动触发器索引和客户端投影，但已保存的记录不会因此删除。
+
+修订号为 `0` 时，若解析错误仅来自标记为 `bounty` 的任务，且仍有主线任务、任务 ID 无重复，`QuestLoader` 会移除整个悬赏层，再校验其余任务的前置关系。校验通过后即可加载开场主线。运行期间重载失败会保留上次成功加载的索引。服务器关闭时清空索引和修订号，避免单人游戏切换存档时沿用旧数据。
 
 ## 运行时模型
 
@@ -75,17 +77,19 @@ updated: 2026-12-13
 
 取阅告示、打开委托簿和确认签约时，`BountyCapacity.current`都会查询当时的在线队员，按UUID去重并排除旁观者，再计算[任务池的实际名额](/zh-cn/wiki/bounty-data/)。名额变化不会改写已用次数、时间戳或在办契约。
 
-`RequestPickBountyPacket` 携带方块坐标与所见告示 UUID。`BountyService.takeNotice` 复核已加载告示板、保护权限、`2` 格正面射线、当前排布和精确告示身份。移除纸张前检查重复预留、在办任务、配置冷却和任务要求。取阅只移除一份告示，建立独立预留并插入新物品，不替换已有告示；默认预留期限为 `12000` 刻。签约另行检查阶级、副手自有铭牌、任务所需的接取权限、次数与原生资格，再移除对应预留，以新的契约 UUID 激活原生任务。原队伍的现任成员均可在柜台查看待签记录。签约时服务端复核有效预留 UUID、队伍键与接取权限。签约前由领取人办理退回和补发。新契约与原生任务均记录实际签约人。契约固定签约人、原队伍、任务、任务池、开始刻、期限、轮次与声望奖励。
+`RequestPickBountyPacket` 携带方块坐标与所见告示 UUID。`BountyService.takeNotice` 复核已加载告示板、保护权限、`2` 格正面射线、当前排布和精确告示身份。移除纸张前检查重复预留、在办任务、配置冷却和任务要求。取阅只移除一份告示，建立独立预留并插入新物品，不替换已有告示；默认预留期限为 `12000` 刻。
+
+确认签约时，服务端调用`GuildCardSlot.equippedBy`读取`misc/guild_card`的第`0`号槽位。槽内须有且仅有一张已登记的铭牌，持有人的UUID须与签约人一致。只把铭牌拿在手里无法通过检查。服务端还会核对阶级、接取权限、剩余次数和原生任务资格。签约成功后移除对应预留，以新的契约UUID激活任务。原队伍的现任成员均可在柜台查看待签记录。签约时服务端复核有效预留 UUID、队伍键与接取权限。签约前由领取人办理退回和补发。新契约与原生任务均记录实际签约人。契约固定签约人、原队伍、任务、任务池、开始刻、期限、轮次与声望奖励。
 
 普通及手动进度事件均检查 `(team, quest)` 契约索引，目标完成后仍保持活动，直到接待员办理汇报。每 `20` 刻的扫描也会处理离线契约过期。服务端启动与成功重载时清理失去契约的悬赏进度，不构造替代权限。删除任务、任务池、悬赏元数据、改变任务所属池，或永久解散归属队伍，都会关闭受影响的契约并归还待签告示。
 
-汇报先校验接待会话、契约、签发池及汇报者当前的原队伍成员资格。`BountyDeliveryObjectiveLogic` 仅能在服务建立的 `ThreadLocal` 提交作用域中扣物，并在 `finally` 中清理；单独手动触发不会交付。条件上下文使用 `INTERACT_ENTITY`，目标实体为接待员。分批交付会保留进度。结算先移除权限并记录完成，再发放 Core 声望与原生奖励，沿用奖励执行器的部分失败语义，不对不同存档文件增加崩溃事务。冒险者声望与普通奖励共用同一个`QuestRewardContext`，先通过`QuestRewardRecipients.resolve`的`TEAM_ONLINE`分配，再调用普通奖励执行器。当前在线且队伍键匹配契约原队伍的每位成员，都通过`ICRankUtil.get(recipient).onCompleteBounty`获得契约固定数值，不限制距离、不平分，也不排队补发。普通奖励仍按各自数据分配，包括仅给签约人的阵营声望。
+汇报先校验接待会话、契约、结算池资格（`deskPolicy.settles(desk.pool(), contract.pool())`）及汇报者当前的原队伍成员资格；若委托仍有未完成的非交付目标（`hasPendingNonDeliveryObjective`），则先返回未完成提示而不扣物。`BountyDeliveryObjectiveLogic` 仅能在服务建立的 `ThreadLocal` 提交作用域中扣物，并在 `finally` 中清理；单独手动触发不会交付。对 `PlayerInventory` 仅扫描主背包槽位（`0–35`），优先提交无损、无附魔、无镶嵌／未强化（未要求对应条件时）且工艺更高的堆叠，并通过 `BountyService.recordDeliveredStacks` 将已交付的手工作品指标持久化到 `BountyLedger`。条件上下文使用 `INTERACT_ENTITY`，目标实体为接待员。分批交付会保留进度。结算先取出累计的验货指标、移除权限并记录完成，再发放 Core 声望与原生奖励，沿用奖励执行器的部分失败语义，不对不同存档文件增加崩溃事务。`BountyAppraisal.evaluate` 按累计工艺、超额词缀阶位与超额大成功层数计算封顶附加铜币与附加声望。冒险者声望与普通奖励共用同一个`QuestRewardContext`，先通过`QuestRewardRecipients.resolve`的`TEAM_ONLINE`分配，再调用普通奖励执行器，随后由 `grantAppraisalMoney` 发放验货附加铜币。当前在线且队伍键匹配契约原队伍的每位成员，都通过`ICRankUtil.get(recipient).onCompleteBounty`获得契约固定声望与验货附加声望之和，不限制距离、不平分，也不排队补发。普通奖励仍按各自数据分配，包括仅给签约人的阵营声望。
 
 补发、归还待签告示和撤回已签契约均按服务端委托簿 UUID 定位，不依赖手持物品。归还待签告示先移除预留权限与匹配的随身副本，再加入归还队列。原告示板可将其放回自身或相连板的空位，并生成新的告示 UUID，不覆盖其他纸张。满榜或区块未加载时等待，公会日结束后丢弃队列中的旧告示。告示板身份、源坐标、维度与任务池校验可防止重新放置的告示板接收旧归还。待签预留过期也走同一流程。撤回已签契约仅结案，不重新张贴，也不退次数或已交物资。汇报要求原队伍与签发池，但不要求纸质副本。
 
-每块告示板每 `20` 刻检查主世界累计时钟。保存的 `nextRestock` 使用任务池范围内的随机间隔；普通补榜填补至多 `2` 个空位，满榜时更换 `1` 份告示。每个 `24000` 刻公会日清空全部槽位并重选排布。按权重抽取时优先选择相连墙面未张贴的任务，再退回仅要求本板未张贴的候选。重载只校验当前告示，不强制重抽。替换告示板与换日均不更改玩家簿中已有的预留。
+每块告示板每 `20` 刻检查主世界累计时钟。保存的 `nextRestock` 使用任务池范围内的随机间隔；普通补榜填补至多 `2` 个空位，满榜时通过 `selectRetiringSlot` 更换 `1` 份告示，并优先挑选不破坏 `BountyPool.slotGuarantees` 保底数量的弹性槽位。每个 `24000` 刻公会日清空全部槽位并重选排布。按权重抽取时按 `BountySpec.belongsToPool` 过滤、优先补足缺失的 `slotGuarantees`，再优先选择相连墙面未张贴的任务，最后退回仅要求本板未张贴的候选。重载只校验当前告示，不强制重抽。替换告示板与换日均不更改玩家簿中已有的预留。
 
-告示板存档字段为 `Pool`（标识符）、`Board`（UUID）、`GuildDay` 与 `NextRestock`（长整数）、`Variant`（字节）、`Position`（打包方块坐标）、`Dimension`（标识符）及 `Offers`（包含 `Slot`、`Posting` UUID 和 `Quest` 的复合列表）。仅 `Pool` 用于配置。源坐标或维度变化会重新生成告示板身份。委托簿的 `notices` 与 `returns` 保存 `id`、`reader`、`team`、`quest`、`pool`、`expires_at`、`dimension`、`source`、`board`、`slot` 与 `guild_day`；`contracts` 保存已签记录，`quotas` / `take_quotas` 按键保存 `day`、`count` 和 `last`。队员代为结算且签约人离线时，`pending_seals` 保存 `signer`、`contract` 两个 UUID 及最终的 `progress` 复合标签。签约人登录时，为背包中契约 UUID 相符的文书盖章，随后清除此条记录。归还队列按告示板 UUID 索引，换日时清理。这些原型存档结构不提供旧版迁移。
+告示板存档字段为 `Pool`（标识符）、`Board`（UUID）、`GuildDay` 与 `NextRestock`（长整数）、`Variant`（字节）、`Position`（打包方块坐标）、`Dimension`（标识符）及 `Offers`（包含 `Slot`、`Posting` UUID 和 `Quest` 的复合列表）。仅 `Pool` 用于配置。源坐标或维度变化会重新生成告示板身份。委托簿的 `notices` 与 `returns` 保存 `id`、`reader`、`team`、`quest`、`pool`、`expires_at`、`dimension`、`source`、`board`、`slot` 与 `guild_day`；`contracts` 保存已签记录，`appraisals` 保存按契约索引的 `BountyAppraisal.DeliveryMetrics`（`count`、`workmanship_sum`、`affix_steps_sum`、`great_success_sum`，移除契约时一并清理），`quotas` / `take_quotas` 按键保存 `day`、`count` 和 `last`。队员代为结算且签约人离线时，`pending_seals` 保存 `signer`、`contract` 两个 UUID 及最终的 `progress` 复合标签。签约人登录时，为背包中契约 UUID 相符的文书盖章，随后清除此条记录。归还队列按告示板 UUID 索引，换日时清理。这些原型存档结构不提供旧版迁移。
 
 验证悬赏结算时，覆盖独行签约人、身处其他维度的在线队友、离线队友和已离队成员。只有签约人与当前在线队友领取固定声望，并受Core阶级限制；重复汇报不得再次发放。
 
@@ -110,7 +114,9 @@ Blabber 动作 `isekaiexpansion:open_guild_bounties` 为当前已登记的说话
 
 `BountyHudOverlay` 将不可变的本地化展示数据通过合并消息队列交给 ModernUI。`BountyAssets` 管理图集区域，`BountyTypeface` 将 MedievalSharp 与 LongCang 放在字体回退链前。仅此物品使用的提示组件与原版绘制钩子共用该浮层。正文溢出时每 `10` 秒翻页，四张纸共用有边界的排版区域。接取后可使用普通任务追踪 HUD；在空中使用有效委托书可切换追踪。
 
-纸张在ModernUI线程按需创建独立持有的图集图像。资源重载和视图卸载时关闭图像，下次绘制重新创建；清空ModernUI共享图像缓存不会使该图像失效。每次重载最多尝试加载3次，间隔1秒，失败时仍在文字后绘制羊皮纸色底。排版保持300 × 450设计空间，并适配当前视口。`checkCinematicUi`在从1024 × 768到3840 × 2160的七种视口中渲染全部四张纸，包括竖屏和超宽屏，同时检查资源生命周期与像素一致性；这不能代替受影响硬件上的游戏测试。
+纸张在ModernUI线程按需创建独立持有的图集图像。资源重载和视图卸载时关闭图像，下次绘制重新创建。清空ModernUI共享图像缓存不会使该图像失效。每次重载最多尝试加载3次，间隔1秒，失败时仍在文字后绘制羊皮纸色底。排版保持300 × 450设计空间，并适配当前视口。`checkCinematicUi`在从1024 × 768到3840 × 2160的七种视口中渲染全部四张纸，包括竖屏和超宽屏，同时检查资源生命周期与像素一致性；这不能代替受影响硬件上的游戏测试。
+
+`QuestClientDefinition` 随任务同步 `BountySpec.preview` 的命名空间 ID。`BountySheetView` 通过 `ModernUiImages.Texture` 借用插画。更换 ID、清空图像缓存或重载资源后，下次绘制时会重新查找。纸张只关闭自己持有的图集。给 `checkBountyUi` 传入 `-PkubejsDir`，可以用已安装的插画检查同一份委托换图时的显示效果。
 
 编写格式见[悬赏数据](/zh-cn/wiki/bounty-data/)，玩家流程见[公会悬赏](/zh-cn/wiki/bounty-quests/)。
 

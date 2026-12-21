@@ -3,7 +3,7 @@ title: "任务目标"
 description: "目标参数、谓词、交付规则、内容触发器与生成动作的完整字段。"
 category: data
 order: 91
-updated: 2026-10-28
+updated: 2026-12-19
 ---
 
 任务目标将符合条件的服务端事件转为数值进度或完成标志。类型自身的检查先于事件过滤树执行；任务中的全部目标完成后才会发放奖励。悬赏任务还需向接待员确认汇报后结算，见[悬赏数据](/zh-cn/wiki/bounty-data/)。
@@ -107,7 +107,23 @@ updated: 2026-10-28
 | `entity_type_tag` / `entity_type_tags` | `string / array<string>` | [] | 实体谓词：合并不带 # 的类型标签，与类型 ID 为或关系。 |
 | `entity_tag` / `entity_tags` | `string / array<string>` | [] | 实体谓词：命令标签，要求全部存在；与实体类型标签不同。 |
 | `item` / `items` | `string / array<string>` | [] | 物品谓词：合并物品 ID；未注册物品被拒绝。 |
-| `item_tag` / `item_tags` | `string / array<string>` | [] | 物品谓词：合并不带 # 的物品标签，与物品 ID 为或关系；至少提供一个 ID 或标签。 |
+| `item_tag` / `item_tags` | `string / array<string>` | [] | 物品谓词：合并不带 # 的物品标签，与物品 ID 为或关系；至少提供一项 `item`、`item_tag`、`forgery_equipment`、`equipment_family` 或 `forgery_material` 过滤条件。 |
+| `forgery_equipment` | `boolean / string` | 不过滤 | 物品谓词：`true` / `any`、`weapon`、`armor` 或 `shield`，按已加载的锻造组装配方池匹配。 |
+| `equipment_family` / `equipment_families` | `string / array<string>` | [] | 物品谓词：合并锻造装备族（`sword`、`greatsword`、`dagger`、`polearm`、`axe`、`blunt`、`ranged`、`shield`、`helmet`、`chestplate`、`leggings`、`boots`）。 |
+| `forgery_material` / `forgery_materials` | `string / array<string>` | [] | 物品谓词：合并小写主材标记，按锻造配方部件、物品前缀或金属原料解析（如 `copper`、`bronze`、`iron`、`silver`、`gold`、`steel`、`diamond`、`netherite`）。 |
+| `exclude_crude` | `boolean` | false | 物品谓词：排除木、石、革、锁链以及 `rusted*`、`corrupted*` 粗制锻造成品。 |
+| `require_crafted` | `boolean` | false | 物品谓词：要求物品带有 `ise_craft` 工艺标记；配置 `min_workmanship`、`tanning_recipe` 或 `tanning_tone` 时自动生效。 |
+| `min_workmanship` | `number` | 0.0 | 物品谓词：`0.0–1.0` 范围内的有限最低 `ise_craft.quality` 工艺分。 |
+| `min_affix_rarity` | `string` | 不过滤 | 物品谓词：最低装备词缀稀有度（`common`、`uncommon`、`rare`、`epic`、`legendary`、`unique`）。 |
+| `min_item_level` | `integer` | 0 | 物品谓词：通过 `ItemLevelingBridge` 读取的非负最低装备等级。 |
+| `min_great_success` | `integer` | 0 | 物品谓词：非负最低锻造石大成功累计层数。 |
+| `min_socketed_gems` | `integer` | 0 | 物品谓词：未锁定、无裂纹且兼容插槽内的非负最低生效宝石数量。 |
+| `socketed_gem_attribute` / `socketed_gem_attributes` | `identifier / array<identifier>` | [] | 物品谓词：要求至少有一颗生效的镶嵌宝石提供所列实体属性 ID 之一。 |
+| `socketed_gem_domain` / `socketed_gem_domains` | `string / array<string>` | [] | 物品谓词：要求至少有一颗生效的随机或固定宝石属于所列属性域之一（`base`、`offense`、`defense`、`resource`、`utility`）。 |
+| `socketed_gem_element` / `socketed_gem_elements` | `string / array<string>` | [] | 物品谓词：要求至少有一颗生效的元素宝石匹配所列法术学派路径或完整 ID 之一（如 `fire`、`magic_earth`、`lightning`、`magic_wind`）。 |
+| `tanning_recipe` / `tanning_recipes` | `identifier / array<identifier>` | [] | 物品谓词：合并鞣革配方 ID，匹配 `ise_craft.recipe`。 |
+| `tanning_tone` / `tanning_tones` | `string / array<string>` | [] | 物品谓词：合并鞣革色调（`fawn`、`honey`、`amber`、`russet`），匹配 `ise_craft.tone`。 |
+| `min_well_made` | `integer` | 0 | 物品谓词：非负最低精制料理品质分数。 |
 | `block` / `blocks` | `string / array<string>` | [] | 方块谓词：合并方块 ID；未注册方块被拒绝。 |
 | `block_tag` / `block_tags` | `string / array<string>` | [] | 方块谓词：合并不带 # 的方块标签，与方块 ID 为或关系；至少提供一个 ID 或标签。 |
 | `state` | `object` | {} | 方块谓词：属性名到字符串的映射；每项属性必须存在，值忽略大小写比较。 |
@@ -117,7 +133,7 @@ updated: 2026-10-28
 
 实体身份匹配任一类型 ID 或类型标签后，还须满足全部命令标签及 NBT 过滤。空实体谓词用作目标时，仍要求实体存在且未移除。空物品或方块谓词在加载时被拒绝。未知标签通常无法匹配；与显式物品、方块、实体 ID 不同，谓词解析器不检查这些标签引用是否存在。
 
-NBT 过滤分别对比实体数据、物品堆叠自身 NBT 或方块实体数据，使用下文的类型化 NBT JSON 对象，不接受 SNBT 字符串。
+NBT 过滤分别对比实体数据、物品堆叠自身 NBT 或方块实体数据，使用下文的类型化 NBT JSON 对象，不接受 SNBT 字符串。宝石镶嵌过滤会按各插槽的实际有效类型（包含经幻变灵泥改类的插槽）扫描全部未锁定、无裂纹且兼容的插槽，不绑定具体孔位编号。
 
 ### 位置与 NPC 身份
 

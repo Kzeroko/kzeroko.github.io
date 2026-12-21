@@ -3,7 +3,7 @@ title: "Equipment catalog runtime"
 description: "Define equipment once and derive registration, default resources and reloadable balance from the catalog."
 category: systems
 order: 100
-updated: 2026-10-23
+updated: 2026-12-19
 tags: []
 ---
 
@@ -13,7 +13,7 @@ The equipment catalog owns item identity, kind, rarity, icon and default balance
 
 `EquipmentAPI` in `net.kzeroko.isekaiexpansion.api` delegates to the implementation under `internal.equipment`. The implementation types are internal contracts, not extension APIs for other mods.
 
-Collections feed registration, slot tags, default item models, focus low-resolution models and combat-parent resources. No equipment datagen step is required. Recipes remain separately authored. Wands and staves use shared primary models and optional animation profiles.
+Collections feed registration, slot tags, default item models, low-resolution models for weapons and shields and combat-parent resources. No equipment datagen step is required. Recipes remain separately authored. Wands and staves use shared primary models and optional animation profiles.
 
 ## Runtime model
 
@@ -22,7 +22,7 @@ Collections feed registration, slot tags, default item models, focus low-resolut
 | `EquipmentCatalog` | Loads `equipment/catalog.json`, reads its ordered collections and validates definitions before registration. |
 | `EquipmentRegistry` | Registers immutable item identities and selects the common implementation from kind and concealment data. |
 | `EquipmentResources` / `EquipmentResourcePack` | Build cached default resource bytes and prepend them below ordinary packs. Explicit pack resources take precedence; tags merge unless replaced. |
-| `EquipmentRuntime` | Resolves immutable balance snapshots, caches attribute lookups and focus modifiers, and replaces equipped modifiers on successful reload. |
+| `EquipmentRuntime` | Resolves immutable balance snapshots, caches attribute lookups and held modifiers, and replaces equipped modifiers on successful reload. |
 | `EquipmentStorage` / `SpellStoragePolicy` | Normalise container limits without rewriting inscriptions, and check binding, formula replacement and casting. |
 | `EquipmentNetworking` / `ClientEquipmentAPI` | Synchronise server balance on join and reload; restore local defaults after leaving a remote server. |
 | `EquipmentLightCompat` | Registers catalog light declarations through LambDynamicLights' item-source event on the client. The optional dependency owns light updates. |
@@ -31,9 +31,12 @@ There is no per-item file read during equipment ticks. Reload preparation resolv
 
 ## Contracts
 
-- New item IDs, item kinds, rarity, texture paths, base weapon values, light declarations and concealment traits require a restart. Matching catalog content must ship on both sides.
-- Only bonuses and vessel limits use the reloadable format. Missing overrides start from bundled defaults each time. Failed datapack reloads do not publish staged balance.
-- Every focus receives a `models/lowres/` icon model. Wands and staves also receive a shared `models/item/` parent; explicit resources override these defaults. [Focus model profiles](/en/dev/focus-models/) select geometry, textures and optional clips, with safe missing-resource fallback.
+- New item IDs, item kinds, rarity, texture paths, base weapon values, shield types and durability, light declarations and concealment traits require a restart. Matching catalog content must ship on both sides.
+- Equipment overrides accept only bonuses and vessel limits. Missing overrides start from bundled defaults each time. Failed datapack reloads do not publish staged balance.
+- Each weapon and shield receives a `models/lowres/` icon model. Wands and staves also receive a shared `models/item/` parent; explicit resources override these defaults. [Focus model profiles](/en/dev/focus-models/) select geometry, textures and optional clips, with safe missing-resource fallback.
+- The `valiant_remnant` collection uses `ValiantRemnantItem` for melee weapons. Supply a held model and texture alongside the inventory icon. The registry assigns [equipment skills](/en/dev/equipment-skills/) to the two Aegis swords by ID.
+- `aegis_remnant` uses `AegisRemnantItem`, a subclass of `ICShieldItem`. You can block with either hand. The `stats` bonuses apply only in the off hand.
+- IsekaiCore reads guard values from `data/isekaiexpansion/shield_stats/<id>.json`. To override the defaults, supply all four keys in that file. Include `shield_res`, `shield_magic_res`, `guard_capacity` and `recovery_ticks` at the top level.
 - `RelicItem.canEquip` prevents another copy of the same item from being equipped. Subclasses use `canEquipRelic` for extra restrictions.
 - `hand/relic` supplies `2` custom relic slots. Different relics can occupy both slots; the duplicate-item rule still applies.
 - Catalog bonuses use the UUID of the complete Trinkets slot. Gem, curse and item-mastery modifiers use the same slot identity as their seed, including the slot group and index, so repeated slot names do not overwrite enhancements.
@@ -90,13 +93,25 @@ A complete ring entry looks like this:
 | `id` | string | required | Unique catalog path matching `[a-z0-9_]+`; registered in `isekaiexpansion`. |
 | `rarity` | enum | required | IsekaiCore values: `COMMON`, `UNCOMMON`, `RARE`, `EPIC`, `LEGENDARY`, `UNIQUE`. The last two make the item fireproof. |
 | `role` | enum | required | Design metadata: `VANGUARD`, `BULWARK`, `MARKSMAN`, `HUNTER`, `ARCANIST`, `CLERIC`, `PRIEST`, `UTILITY`. Does not impose a profession requirement. |
-| `kind` | enum | required | `RING`, `PENDANT`, `BELT`, `RELIC`, `SPELLBOOK`, `WAND`, `STAFF`, `MACE`, `HAMMER`. The last four are focuses. |
+| `kind` | enum | required | Accessories and books use `RING`, `PENDANT`, `BELT`, `RELIC` or `SPELLBOOK`. Focuses use `WAND`, `STAFF`, `MACE` or `HAMMER`. Shields use `SHIELD`. Melee weapons use `SWORD`, `RAPIER`, `AXE`, `SCYTHE`, `GREATSWORD`, `GLAIVE`, `HALBERD`, `LANCE` or `SPEAR`. Ranged weapons use `BOW` or `CROSSBOW`. |
 | `icon` | object | required | Texture declaration used by the default model and asset checks. |
 | `icon.texture` | identifier | required | Namespaced texture without `.png`, resolved under `assets/<namespace>/textures/`. Parent traversal is rejected. |
-| `icon.size` | integer | required | Declared square texture size, `16–256` pixels. Current batches use `50`; resource tests check the actual image. |
-| `weapon` | object | Absent | Required only for focuses, prohibited for other kinds. |
-| `weapon.damage` | integer | required | Non-negative attack-damage constructor input for the common focus item. |
+| `icon.size` | integer | required | Square texture size in pixels, `16–256`. Valiant Remnant and Aegis Remnant use `64`. |
+| `weapon` | object | Absent | Required for focuses and melee weapons. Omit for other kinds. |
+| `weapon.damage` | integer | required | Non-negative constructor bonus to attack damage. |
 | `weapon.speed` | number | required | Finite attack-speed modifier above `-4`. |
+| `ranged` | object | Absent | Required only for `BOW` and `CROSSBOW`. |
+| `ranged.damage` | number | required | Positive finite base damage. |
+| `ranged.draw_ticks` | integer | required | Draw time in ticks, 1–1200. |
+| `ranged.velocity` | number | required | Positive finite launch speed. |
+| `ranged.durability` | integer | required | At least 1 durability point. |
+| `shield` | object | Absent | Required for `SHIELD`. Omit for other kinds. |
+| `shield.type` | enum | required | Shield size. Use `SMALL`, `MEDIUM` or `LARGE`. |
+| `shield.durability` | integer | required | Maximum durability, at least 2 points. |
+| `shield.shield_res` | number | required | Physical resistance. Higher values spend less guard per hit. Greater than 0 and less than 1. |
+| `shield.shield_magic_res` | number | required | Resistance to blockable magic. Higher values spend less guard per hit. Greater than 0 and less than 1. |
+| `shield.guard_capacity` | integer | required | Guard added to the bearer’s gauge, at least 1 point. |
+| `shield.recovery_ticks` | integer | required | Time to recover from a guard break, at least 1 tick. |
 | `vessel` | object | Absent | Required for focuses and `SPELLBOOK`, prohibited for other kinds. Its complete field contract is in the balance-data page. |
 | `light` | object | Absent | Optional client light declaration. Absence registers no item light; requires LambDynamicLights. This is startup catalog data, not a balance override. |
 | `light.luminance` | integer | required | Light level `0–15`; `0` registers no source. Values outside the range or fractional values fail startup. |
@@ -113,11 +128,13 @@ For a luminous staff, add `"light": { "luminance": 12, "water_sensitive": false 
 
 LambDynamicLights uses the brightest matching item source. A resource pack may add another source, but a dimmer source does not reduce the catalog light. Change the startup catalog declaration to lower or remove that registered source.
 
-Install the transparent PNG at the declared texture path. Add item names through `language_assemble/categories/item_trinkets/` and lore through `language_assemble/categories/weapon_tooltips/`, then run `./gradlew.bat assembleLanguageFiles`. Existing catalog implementations supply storage information and the shared lore flow.
+Install the transparent PNG at the declared texture path. Add melee weapon and shield names through `language_assemble/categories/item_weapons/`, trinket names through `language_assemble/categories/item_trinkets/` and lore through `language_assemble/categories/weapon_tooltips/`, then run `./gradlew.bat assembleLanguageFiles`. Existing catalog implementations supply storage information and the shared lore flow.
 
 The `expedition_relics` and `expedition_grimoires` collections use the same registration, slot-tag, model and lore flow. Their art handoff is `tools/art/equipment_expansion_20261023/design_cards.json`; it records construction, palette, intended playstyle and the difference from an existing neighbour. The runtime reads only the equipment collections.
 
 ## Verifying
+
+Run `./gradlew.bat -I tools/aegis/verify.gradle runAegisClient` to check both hands on a player and an Adventurer. Repeat with `-PaegisVanilla` to check blocking without Punchy. Review the frames in `build/aegis-review/`.
 
 Run `./gradlew.bat compileJava assembleLanguageFiles`. Check every new catalog texture exists at its declared size, each item has a name and lore in both languages, and the complete catalog has unique IDs. Equip two different relics with the same gem attribute and confirm both enhancements apply; remove either and confirm the other remains. Check mastery bonuses and matching curse downsides the same way. Confirm a second copy of either relic is rejected. With LambDynamicLights enabled, hold a luminous staff in either hand, switch to a non-luminous item and check that the light follows the held item. Repeat in water for a water-sensitive declaration and with the optional mod absent.
 

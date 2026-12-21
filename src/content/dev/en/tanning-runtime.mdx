@@ -3,7 +3,7 @@ title: "Tanning runtime"
 description: "Persistent hide geometry, workstation ownership and server-authoritative contact."
 category: systems
 order: 183
-updated: 2026-11-01
+updated: 2026-12-19
 ---
 
 Tanning is a persistent world workflow. `HideWork` is the pure material state machine, `HideWorkpiece` stores it on the portable item, and `TanningStationOperations` applies authoritative workstation interactions.
@@ -16,7 +16,7 @@ The vat commits water, agent and raw hides at insertion. Beam contact removes re
 
 ## Runtime model
 
-`ise_hidework` stores recipe ID, maker, tone, stage, intact/residue bitmasks, four ties, fault count, completed edge count (`finished_sides`), wax and drying progress. A 64-bit grid represents an 8×8 surface. `SOAK`, `FLESH`, `STRETCH`, `FINISH`, `DONE` and `RUINED` are explicit stages. Invalid stored geometry becomes ruined rather than restoring material.
+`ise_hidework` stores recipe ID, maker, tone, stage, intact/residue bitmasks, four ties, fault count, completed edge count (`finished_sides`), wax and drying progress. A 64-bit grid represents an 8×8 surface. `SOAK`, `FLESH`, `STRETCH`, `FINISH`, `DONE` and `RUINED` are explicit stages. Invalid stored geometry becomes ruined rather than restoring material. `HideWorkpiece.finish` writes `quality`, `recipe`, `tone` (and `maker` when present) into `ise_craft` on the finished leather, and `PartCraftingRecipe` copies uniform `maker`, `recipe` and `tone` from tanned leather inputs onto crafted leather parts.
 
 Station state owns soak time and stroke timing. Portable state owns permanent damage and drying. Changing stations cannot duplicate material or erase faults. Soaking and drying advance only while loaded; no catch-up tick silently finishes or destroys an absent hide.
 

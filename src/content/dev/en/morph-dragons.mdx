@@ -3,7 +3,7 @@ title: "Saints Dragons morph bridge"
 description: "Native species simulation, rider bindings, damage scaling, transport and replicated presentation for dragon forms."
 category: systems
 order: 116
-updated: 2026-10-06
+updated: 2026-12-17
 ---
 
 The Saints Dragons bridge runs selected native controllers on the unspawned morph form while the player remains the world entity. This page describes the integration in this repository, checked against the pinned dependency `maven.modrinth:saints-dragons:4LGtJIwV`; native ability timings, seat offsets, variants and flight configuration remain owned by Saints Dragons.
@@ -80,16 +80,16 @@ Held form skills schedule release using `native_hold_ticks`, default 30 ticks (1
 
 Native direct, spawned-projectile and ray damage resolve back to the player and originating species/ability. Resolution prefers captured ray/projectile origin before the currently active form ability. Moving native sounds are also redirected to the host entity ID and UUID for tracking viewers and the host.
 
-For positive incoming damage, the bridge computes:
+For each positive hit, `SaintsDragonMorphOffense` samples the strongest of melee attack, ranged damage, elemental power and noncritical offensive school power. Healing is excluded. The winning stat supplies its own critical pair. The species still determines the element.
 
 ```text
-total = nativeAmount × nativeFactor + flatBonus
-      + meleePower × meleeFactor + spellPower × spellFactor
+attunement = 1.08 + 0.06 × clamp(level - 1, 0, 99) / 99
+damage = max(nativeAmount, (base + coefficient × max(0, power)) × attunement)
 ```
 
-Nonpositive totals become zero. Exact identity scaling returns the original amount without an added critical roll. Other scaling uses the host's normalised magic critical attributes when spell factor is strictly greater than melee factor, otherwise melee critical attributes. Critical damage multiplies by `1 + max(0, normalisedBonus)`.
+Utility entries marked `NATIVE` keep their original output and skip critical rolls. Other entries roll per target with `ConstellationCombat.criticalRoll` and multiply critical hits by `1 + max(0, bonus)`.
 
-Spell power uses the noncritical value of the explicit scaling school, otherwise the species school. Melee power uses live attack damage plus positive additive main-hand item damage suppressed by modular equipment handling. When that item contribution is positive, the current implementation multiplies the **whole sum** by live attack damage divided by base-plus-additive attack damage; a nonpositive denominator/scale falls back to 1. This can apply proportional scaling again to the live portion.
+The server caches one snapshot per wearer per tick. `AttributeSnapshotProjector.withInventoryHands` supplies missing modifiers from both inventory hands by UUID and removes only those additions in a `finally` block. Parent attributes and multipliers resolve once.
 
 | Species | School |
 | --- | --- |
@@ -102,59 +102,59 @@ Spell power uses the noncritical value of the explicit scaling school, otherwise
 | Stegonaut | `IsekaiSpellSchools.EARTH` |
 | Raevyx | `SpellSchools.LIGHTNING` |
 
-Unlisted abilities use native factor 1, flat bonus 0, melee factor 0.5 and spell factor 0. The table lists local bridge coefficients per native damage call, including repeated beam/breath calls; native damage amounts and hit cadence are external.
+Unlisted abilities use `FLURRY`. Values apply per native damage call, including each beam or breath tick. Saints Dragons controls the hit cadence and native floor. Categories below apply to unlabelled sources.
 
-| Native ability constant | Native factor | Flat bonus | Melee factor | Spell factor |
+| Native ability | Profile | Category | Base | Coefficient |
 | --- | --- | --- | --- | --- |
-| `NULLJAW_BITE` | 1.0 | 0.0 | 1.1 | 0 |
-| `NULLJAW_FORWARD_TELEPORT` | 1.0 | 0 | 0 | 0 |
-| `CINDERVANE_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `CINDERVANE_SLASH_GRAB` | 1.0 | 0.0 | 1.2 | 0 |
-| `CINDERVANE_DOUBLE_BITE` | 1.0 | 0.0 | 0.6 | 0 |
-| `CINDERVANE_MAGMA_VOLLEY` | 1.0 | 4.0 | 0 | 1.1 |
-| `CINDERVANE_FIRE_BODY` | 1.0 | 0.4 | 0 | 0.1 |
-| `VOLITANS_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `VOLITANS_CLAW` | 1.0 | 0.0 | 0.95 | 0 |
-| `VOLITANS_HORN_GORE` | 1.0 | 0.0 | 1.3 | 0 |
-| `VOLITANS_BURROW` | 1.0 | 0.0 | 1.4 | 0 |
-| `VOLITANS_ROAR` | 1.0 | 2.0 | 0 | 0.5 |
-| `VOLITANS_POISON_BALL` | 1.0 | 5.0 | 0 | 1.15 |
-| `VOLITANS_BREATH` | 1.0 | 0.5 | 0 | 0.12 |
-| `VOLITANS_ULTIMATE` | 1.0 | 6.0 | 0.6 | 1.5 |
-| `VARASUCHUS_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `VARASUCHUS_BITE2` | 1.0 | 0.0 | 1.3 | 0 |
-| `VARASUCHUS_CLAW` | 1.0 | 0.0 | 0.95 | 0 |
-| `VARASUCHUS_HORN_GORE` | 1.0 | 0.0 | 1.25 | 0 |
-| `VARASUCHUS_TAIL_ATTACK` | 1.0 | 0.0 | 1.1 | 0 |
-| `VARASUCHUS_SLASH_BARRAGE` | 1.0 | 0.0 | 0.55 | 0 |
-| `VARASUCHUS_TAILGUARD` | 1.0 | 0 | 0 | 0 |
-| `VARASUCHUS_PHASE_SHIFT` | 1.0 | 0 | 0 | 0 |
-| `IGNIVORUS_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `IGNIVORUS_BODY_SLAM` | 1.0 | 0.0 | 1.5 | 0 |
-| `IGNIVORUS_WING_SWIPE` | 1.0 | 0.0 | 1.1 | 0 |
-| `IGNIVORUS_STOMP` | 1.0 | 0.0 | 1.35 | 0 |
-| `IGNIVORUS_ROAR` | 1.0 | 2.0 | 0 | 0.5 |
-| `IGNIVORUS_FIRE_BREATH` | 1.0 | 0.6 | 0 | 0.12 |
-| `IGNIVORUS_FIREBALL` | 1.0 | 6.0 | 0 | 1.25 |
-| `IGNIVORUS_ULTIMATE` | 1.0 | 14.0 | 0 | 2.6 |
-| `ATROXIIA_SLAM` | 1.0 | 0.0 | 1.4 | 0 |
-| `ATROXIIA_SWIPE` | 1.0 | 0.0 | 1.05 | 0 |
-| `ATROXIIA_UNDERWATER_BITE` | 1.0 | 0.0 | 1.15 | 0 |
-| `ATROXIIA_DEVASTATING_SWEEP` | 1.0 | 0.0 | 1.5 | 0 |
-| `ATROXIIA_PRECISE_STRIKE` | 1.0 | 0.0 | 0.55 | 0 |
-| `ATROXIIA_GUNGNIR_STAB` | 1.0 | 3.0 | 1.2 | 0.5 |
-| `ATROXIIA_HELHEIM_QUAKE` | 1.0 | 5.0 | 0 | 1.6 |
-| `ATROXIIA_SLITHER` | 1.0 | 0 | 0 | 0 |
-| `STEGONAUT_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `STEGONAUT_CHIN_SLAM` | 1.0 | 0.0 | 1.3 | 0 |
-| `STEGONAUT_GROUND_SLAM` | 1.0 | 3.0 | 0.8 | 1.0 |
-| `STEGONAUT_GROUND_EATING` | 1.0 | 2.0 | 0.8 | 0.8 |
-| `RAEVYX_BITE` | 1.0 | 0.0 | 0.9 | 0 |
-| `RAEVYX_HORN_GORE` | 1.0 | 0.0 | 1.35 | 0 |
-| `RAEVYX_GROUND_REND` | 1.0 | 0.0 | 0.9 | 0.45 |
-| `RAEVYX_ROAR` | 1.0 | 2.0 | 0 | 0.5 |
-| `RAEVYX_SUMMON_STORM` | 1.0 | 3.0 | 0 | 1.4 |
-| `RAEVYX_LIGHTNING_BEAM` | 1.0 | 0.5 | 0 | 0.12 |
+| `NULLJAW_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `NULLJAW_FORWARD_TELEPORT` | `NATIVE` | — | 0 | 0 |
+| `CINDERVANE_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `CINDERVANE_SLASH_GRAB` | `SWEEP` | MELEE | 5 | 1.5 |
+| `CINDERVANE_DOUBLE_BITE` | `DOUBLE_BITE` | MELEE | 2.5 | .8 |
+| `CINDERVANE_MAGMA_VOLLEY` | `VOLLEY` | MAGIC | 1.25 | .6 |
+| `CINDERVANE_FIRE_BODY` | `AURA` | MAGIC | 1.25 | .14 |
+| `VOLITANS_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `VOLITANS_CLAW` | `QUICK` | MELEE | 2.5 | 1.2 |
+| `VOLITANS_HORN_GORE` | `SLAM` | MELEE | 5 | 1.6 |
+| `VOLITANS_BURROW` | `SLAM` | MELEE | 5 | 1.6 |
+| `VOLITANS_ROAR` | `ROAR` | MAGIC | 3.75 | .55 |
+| `VOLITANS_POISON_BALL` | `BOULDER` | MAGIC | 5 | 1.5 |
+| `VOLITANS_BREATH` | `CHANNEL` | MAGIC | 2.5 | .28 |
+| `VOLITANS_ULTIMATE` | `VENOM_BURST` | MAGIC | 10 | 2.4 |
+| `VARASUCHUS_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `VARASUCHUS_BITE2` | `SLAM` | MELEE | 5 | 1.6 |
+| `VARASUCHUS_CLAW` | `QUICK` | MELEE | 2.5 | 1.2 |
+| `VARASUCHUS_HORN_GORE` | `SLAM` | MELEE | 5 | 1.6 |
+| `VARASUCHUS_TAIL_ATTACK` | `SWEEP` | MELEE | 5 | 1.5 |
+| `VARASUCHUS_SLASH_BARRAGE` | `FLURRY` | MELEE | 1.25 | .6 |
+| `VARASUCHUS_TAILGUARD` | `NATIVE` | — | 0 | 0 |
+| `VARASUCHUS_PHASE_SHIFT` | `NATIVE` | — | 0 | 0 |
+| `IGNIVORUS_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `IGNIVORUS_BODY_SLAM` | `SLAM` | MELEE | 5 | 1.6 |
+| `IGNIVORUS_WING_SWIPE` | `SWEEP` | MELEE | 5 | 1.5 |
+| `IGNIVORUS_STOMP` | `SLAM` | MELEE | 5 | 1.6 |
+| `IGNIVORUS_ROAR` | `ROAR` | MAGIC | 3.75 | .55 |
+| `IGNIVORUS_FIRE_BREATH` | `CHANNEL` | MAGIC | 2.5 | .28 |
+| `IGNIVORUS_FIREBALL` | `BLAST` | MAGIC | 5 | 1.6 |
+| `IGNIVORUS_ULTIMATE` | `DETONATION` | MAGIC | 10 | 3.2 |
+| `ATROXIIA_SLAM` | `SLAM` | MELEE | 5 | 1.6 |
+| `ATROXIIA_SWIPE` | `SWEEP` | MELEE | 5 | 1.5 |
+| `ATROXIIA_UNDERWATER_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `ATROXIIA_DEVASTATING_SWEEP` | `SLAM` | MELEE | 5 | 1.6 |
+| `ATROXIIA_PRECISE_STRIKE` | `FLURRY` | MELEE | 1.25 | .6 |
+| `ATROXIIA_GUNGNIR_STAB` | `IMPALE` | MELEE | 7.5 | 1.85 |
+| `ATROXIIA_HELHEIM_QUAKE` | `QUAKE` | MAGIC | 7.5 | 1.85 |
+| `ATROXIIA_SLITHER` | `NATIVE` | — | 0 | 0 |
+| `STEGONAUT_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `STEGONAUT_CHIN_SLAM` | `SLAM` | MELEE | 5 | 1.6 |
+| `STEGONAUT_GROUND_SLAM` | `QUAKE` | MAGIC | 7.5 | 1.85 |
+| `STEGONAUT_GROUND_EATING` | `BOULDER` | MAGIC | 5 | 1.5 |
+| `RAEVYX_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `RAEVYX_HORN_GORE` | `SLAM` | MELEE | 5 | 1.6 |
+| `RAEVYX_GROUND_REND` | `QUAKE` | MAGIC | 7.5 | 1.85 |
+| `RAEVYX_ROAR` | `ROAR` | MAGIC | 3.75 | .55 |
+| `RAEVYX_SUMMON_STORM` | `STORM` | MAGIC | 1.25 | .7 |
+| `RAEVYX_LIGHTNING_BEAM` | `CHANNEL` | MAGIC | 2.5 | .28 |
 
 ### Upkeep and muzzle origin
 

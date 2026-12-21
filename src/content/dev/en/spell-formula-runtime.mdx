@@ -3,7 +3,7 @@ title: "Spell formula runtime"
 description: "Formula schemas, forms and fusion, formation staging, rating, the stability guard, item storage and how a woven cast runs through Spell Engine."
 category: systems
 order: 32
-updated: 2026-12-12
+updated: 2026-12-17
 tags: ["Spells", "Formulas", "Spell Engine"]
 ---
 
@@ -69,7 +69,7 @@ A fused cast resolves its contents with `SpellFusion.contents(this, tuning, Inte
 
 ### Rating and the guard
 
-`FormulaRater.rate` is pure arithmetic over `FormulaCatalog.Entry` records: tier, cast, cooldown, deliveries and authored energy from the world's spell registry, plus the cached schema. An infusion lends its first compatible shape at the host’s notches and the form’s fusion share. `LinkNotches` reads a link's notches once: `ratio` multiplies every notch weight, `intensity` every weight except the counts, and `quantity` each count notch's value over its knob's base value (`KnobKind.counted()`, true only for `MULTIPLICITY`). `FormulaResources` prices each component against its authored Style. A weight `w` climbs `t = 2 log₂ w` tiers (`SpellTiers.steps`). Energy multiplies the Style's energy by `max(0.75, quantity × s)`, where `s = 1.21^t` for the intensity's tiers above neutral and `max(0.75, 1 + 0.06 × t)` below it, so every body is paid in full and stacked notches compound. Cooldown follows the tiers of the whole ratio, counts included: `1 + 0.20 × t` above neutral and at least 0.6 seconds more per tier, `max(0.7, 1 + 0.06 × t)` below it. Energy includes the full highest cost, 35% of the second highest and 15% of each remaining component. Recovery is the longest component cooldown plus 10% of the second longest. `FormulaGuard.validate` checks structure first, then content, then the rated weave, and returns every issue it finds with the rating.
+`FormulaRater.rate` is pure arithmetic over `FormulaCatalog.Entry` records: tier, cast, cooldown, deliveries and authored energy from the world's spell registry, plus the cached schema. An infusion lends its first compatible shape at the host’s notches and the form’s fusion share. `LinkNotches` reads a link's notches once: `ratio` multiplies every notch weight, `intensity` every weight except the counts, and `quantity` each count notch's value over its knob's base value (`KnobKind.counted()`, true only for `MULTIPLICITY`). `FormulaResources` prices each component against its authored Style. A weight `w` climbs `t = 2 log₂ w` tiers (`SpellTiers.steps`). Energy multiplies the Style's energy by `max(0.75, quantity × s)`, where `s = 1.21^t` for the intensity's tiers above neutral and `max(0.75, 1 + 0.06 × t)` below it, so every body is paid in full and stacked notches compound. Cooldown follows the tiers of the whole ratio, counts included: `1 + 0.20 × t` above neutral and at least 0.6 seconds more per tier, `max(0.7, 1 + 0.06 × t)` below it. Sum the adjusted costs using share 1 for a full link and the fusion share for each infusion. Multiply by `1 + 0.05 × max(0, load − 1)`, where load is the sum of those shares. Recovery is the longest component cooldown plus 10% of the second longest. `FormulaGuard.validate` checks structure first, then content, then the rated weave, and returns every issue it finds with the rating.
 
 `SpellTiers` defines tiers 1–13, weight `2^((tier - 1) / 2)` and the inverse `1 + floor(2 × log₂(weight))`. `FormulaRules` delegates tier arithmetic to it. Values above tier 13 remain above the limit so the guard can reject overload. Each follower independently allows 0–60 ticks; there is no separate total-delay cap.
 
@@ -79,6 +79,8 @@ A fused cast resolves its contents with `SpellFusion.contents(this, tuning, Inte
 | `MAX_FOLLOWERS` | 4 |
 | `MAX_CONTENTS` | 2 |
 | `MAX_DIRECT` | 1 |
+| `MAX_PROJECTILE_SPELLS` | 3 distinct projectile families. `FormulaGuard` normalises the `_attach` suffix and rejects any repeat across direct, summon and prepared links, including infusions and delays. |
+| `MAX_PROJECTILES` | 6 total. Each link contributes multiplicity times its content count. A trinity contributes 3. |
 | `MAX_TIER` | 13 (`SpellTiers.MAX`) |
 | `MAX_DELAY_TICKS` | 60 |
 | `STRAIN_LIMIT` | 100 by default, 115 with Blue Shift |
@@ -87,7 +89,7 @@ A fused cast resolves its contents with `SpellFusion.contents(this, tuning, Inte
 | `WEAVE_STRAIN` | 1.1 |
 | `HARMONY` | 0.9 |
 | `MAJOR_REACTION` / `MINOR_REACTION` / `RESONANCE_LIMIT` | 1.12 / 1.06 / 1.3 |
-| `ENERGY_GROWTH_PER_TIER` / `ENERGY_REFUND_PER_TIER` / `ENERGY_FLOOR` / `SECOND_ENERGY_SHARE` / `OTHER_ENERGY_SHARE` | 1.21 / 0.06 / 0.75 / 0.35 / 0.15 |
+| `ENERGY_GROWTH_PER_TIER` / `ENERGY_REFUND_PER_TIER` / `ENERGY_FLOOR` / `WEAVE_OVERHEAD` | 1.21 / 0.06 / 0.75 / 0.05 |
 | `CAST_TOGETHER` / `CAST_DELAYED` / `CAST_LIMIT` | 0.35 / 0.25 / 2.5 |
 | `COOLDOWN_PER_TIER` / `COOLDOWN_REFUND_PER_TIER` / `COOLDOWN_FLOOR` / `EXTRA_COOLDOWN_SHARE` | 0.20 / 0.06 / 0.70 / 0.10 |
 | `RECOVERY_SECONDS_PER_TIER` | 0.6 |

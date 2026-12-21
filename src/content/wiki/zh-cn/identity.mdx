@@ -3,7 +3,7 @@ title: "身份与进阶"
 description: "种族进化、职业晋升、技艺进阶，以及重返已解锁身份。"
 category: core
 order: 40
-updated: 2026-10-22
+updated: 2026-12-17
 ---
 
 种族、职业与技艺分别占据独立的身份层。进阶系统记录各层中已解锁的身份，让你重返旧身份时不必再次支付其条件消耗。
@@ -14,21 +14,30 @@ updated: 2026-10-22
 | --- | --- | --- |
 | 种族 | `origins:origin` | 进化：11 个基础身份与 7 个进阶龙分支。 |
 | 职业 | `origins-classes:class` | 晋升：7 个互不连接的基础身份。 |
-| 技艺 | `isekaiprofessions:profession` | 晋升：3 个互不连接的基础身份。 |
+| 技艺 | `isekaiprofessions:profession` | 5 种互相独立的初始技艺。|
 
 种族图中只有龙系组成连通分支。其他基础种族均为独立节点；职业与技艺图当前没有可沿连接切换的身份。界面只显示当前身份所在的连通分支。
 
-从 `isekaiorigins:dragon` 出发，内置分支通向：
+初始技艺有铁匠、厨师、炼金术士、矿工和伐木工。生存模式下，饥饿值高于 6 点时可以连锁采集。潜行可单独开采一格，也能中止连锁。换工具、离起点超过 8 格、遇到受保护的方块或工具只剩 1 点耐久时，连锁也会停止。
 
-| 目标身份 | 额外条件 |
-| --- | --- |
-| `isekaiorigins:raevyx` | 无 |
-| `isekaiorigins:stegonaut` | 无 |
-| `isekaiorigins:cindervane` | 无 |
-| `isekaiorigins:varasuchus` | 无 |
-| `isekaiorigins:ignivorus` | 无 |
-| `isekaiorigins:volitans` | 无 |
-| `isekaiorigins:atroxiia` | 无 |
+| 技艺 | 触发方式 | 初始上限 | 玩家每升 25 级 | 冷却 |
+| --- | --- | --- | --- | --- |
+| 矿工 | 用合适的镐开采相连的同种矿石。| 8 块矿石 | +4 块矿石 | 4 秒 |
+| 伐木工 | 用斧头砍下扎根树干最下方或倒数第 2 段原木，同时清理由树干支撑的天然树叶。| 24 段原木及 96 格树叶 | +16 段原木及 +32 格树叶 | 8 秒 |
+
+矿工开采天然岩石的速度提高 25%。不用精准采集时，原有矿石副产品的掉落概率提高 2 个百分点。伐木工砍原木的速度提高 20%，连锁伐木每清理 8 格树叶消耗 1 点斧头耐久。额外采集会消耗饥饿值。
+
+龙族有三条进化路线。首次解锁还要消耗[该形态的材料](/zh-cn/wiki/progression-data/)。初次击败对应的龙，可从狩猎进度一次领齐材料。
+
+| 当前形态 | 下一形态 | 玩家等级 |
+| --- | --- | --- |
+| `isekaiorigins:dragon` | `isekaiorigins:stegonaut` | 20 |
+| `isekaiorigins:stegonaut` | `isekaiorigins:varasuchus` | 30 |
+| `isekaiorigins:varasuchus` | `isekaiorigins:raevyx` | 50 |
+| `isekaiorigins:dragon` | `isekaiorigins:cindervane` | 30 |
+| `isekaiorigins:cindervane` | `isekaiorigins:ignivorus` | 75 |
+| `isekaiorigins:dragon` | `isekaiorigins:volitans` | 20 |
+| `isekaiorigins:volitans` | `isekaiorigins:atroxiia` | 40 |
 
 以上是内置图的定义。服务器数据包可替换它们并增加条件，因此确认前应查看所在服务器的节点详情。
 

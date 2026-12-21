@@ -3,7 +3,7 @@ title: "Progression runtime"
 description: "Level storage, reward routing, player callbacks and exact equipment growth formulas."
 category: systems
 order: 34
-updated: 2026-12-10
+updated: 2026-12-21
 ---
 
 IsekaiCore owns level curves and storage; Expansion's internal item-level helpers and event handlers connect those values to gameplay. This page describes those internal contracts and their dependency boundary, rather than introducing a new public facade.
@@ -12,7 +12,7 @@ IsekaiCore owns level curves and storage; Expansion's internal item-level helper
 
 `ItemLevelingBridge` checks item eligibility and delegates to Core's `ITEM_LEVELER`. Player rewards use Core's `PLAYER_LEVELER`; NPC favour uses its per-player identity storage. The [player guide](/en/wiki/leveling/) contains complete level and rank threshold tables.
 
-Dependency behaviour was checked in the local IsekaiCore source checkout for the configured `0.4.0-build60`. This verifies the source reviewed, not equivalence with the resolved binary.
+The following contracts use IsekaiCore `0.4.0-build86` and its local source checkout.
 
 ## Runtime model
 
@@ -48,9 +48,9 @@ NPC favour uses `NpcFavorTarget` and an NPC identity rather than the item's NBT.
 
 ### Reward routes and callbacks
 
-Core's combat and loot grant routes run reward modifiers, clamp against the remaining category budget, mutate levels and publish the granted amount. Its quest route has no daily category budget. Expansion’s scripted quest XP and Level Potion·Beta use `PlayerExperienceAPI.grantFixed`. The potion has a base value of 300 XP. Both apply the recipient’s Sanity Fracture before crediting the level handler directly.
+Core runs grant modifiers before applying combat and loot budgets. `XpRewardLogic` calls `PlayerExpFormula.quest` separately for each recipient and passes the result through `PlayerExpGrant.quest` without a daily budget. `LootChestBlockEntity.beginClaim` records the claimant before granting `LOOT` for a nonempty personal roll. Dungeon Sanity Fracture also applies to scripted awards through `PlayerExperienceAPI.grantFixed`.
 
-The server delegates level changes to `PlayerLevelRewards`. Every gained level adds one point to `isekaiskills:main` under `isekaiexpansion:auto`. `ClassMastery` sets the selected class's `isekaiexpansion:class_mastery` source to half the current level rounded down, up to 50. Puffish supplies the 2 starting points. Reversion refunds the Wheel and refunds the selected mastery build if its cost exceeds the new budget or a purchased node exceeds the new level. A full level reset erases the Wheel and every class category. XP notifications travel separately.
+`PlayerLevelRewards` adds each level gained to `isekaiskills:main` under `isekaiexpansion:auto`. Reversion refunds the Wheel and recalculates that source. `ClassMastery` publishes the selected class’s saved rank through `isekaiexpansion:class_mastery`. The Hero shares one rank across class trees. Other classes publish their rank only to their own tree. Level changes preserve that rank. On reversion, `ClassMastery.restore` refunds a class build if any purchased node now exceeds the player's level. A full level reset erases the Wheel, every class category and all saved mastery XP. XP notifications travel separately.
 
 `PlayerLevelGrowth` applies one persistent additive modifier per standard attribute. Each level above 1 contributes 0.2 to `minecraft:generic.max_health`, 0.003 to `playerex:health_regeneration` and 0.05 to `isekaiexpansion:heal_amplification`. Level transitions, login and respawn reconcile those modifiers against the resulting level. The stable IDs let a reset remove only the level contribution.
 
@@ -70,7 +70,15 @@ Level notifications immediately apply active class modifiers for `max(0, playerL
 
 ### Daily budgets and repeated kills
 
-Budget ratios interpolate with `clamp((L - 1) / 60, 0, 1)`: combat 0.95 to 0.80 and loot 0.25 to 0.20. Each budget is the rounded current level requirement times its ratio. Level changes do not recompute stored budgets. The wake hook resets players captured as sleeping before night skip; the spawn-item grant path and a nonpositive loaded cap also reset them.
+IsekaiCore uses `n = clamp(level, 1, 100) - 1`. Combat uses encounter level, loot uses player level and quests use authored level. The experience bar does not enter the reward calculation.
+
+| Source | Base XP | Adjustment |
+| --- | --- | --- |
+| Combat | `12 + round(0.4 × n)` | Full level factor within 3 levels. Solo health relative to `30 + 2.25 × n`, clamped to 0.75–2.25. |
+| Loot | `26 + round(0.65 × n)` | Multiply by filled stacks divided by 6, clamped to 0.70–1.60. Empty rolls give 0. |
+| Main story, side story, bounty, miscellaneous | `220 + 6n`, `140 + 4n`, `100 + 3n`, `80 + 2n` | Full level factor within 5 levels. Round before multiplying by effort, then round again. |
+
+At reset the player level sets the combat budget to 100 base kills and the loot budget to 16 base chests. Level changes preserve both. Sleeping through a night skip, a successful pending spawn-item grant or loading a nonpositive budget resets them.
 
 Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent.
 
@@ -197,9 +205,11 @@ Use Core's level handlers for actual transitions and Expansion's existing reward
 
 For a class level-bonus power, follow the existing `isekaiclasses` power definitions and `LevelUpBonusPower` registration; see [identity data](/en/wiki/identity/) for the data boundary. Keep server reward mutation separate from client presentation.
 
+Combat NPCs save CombatLevel and CombatExperience. NpcExperience uses the same XP caps, PlayerLevelGrowth and class level powers as players. On a hostile kill, eligible combatants within 28 blocks each receive XP based on the victim’s health and their own level. Excess XP carries to the next level.
+
 ## Verifying
 
-Check a reward crossing several levels, maximum-level overflow, downward transitions and reset; compare main-tree points and notifications. Test direct quest/potion rewards separately from Core combat and loot rewards.
+Check a reward crossing several levels, maximum-level overflow, downward transitions and reset; compare main-tree points and notifications. Test quest rewards and fixed awards separately from combat and loot XP.
 
 For each equipment profile, compare level 1 and 100, no level keys, positive additive bases, negative attack speed and multiplicative bases. Confirm trinkets are processed once, slot changes remove the old modifiers, and gems do not inflate the level-growth base. Compare a great-success count of 0 and positive counts independently of item level.
 

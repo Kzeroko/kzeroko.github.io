@@ -3,7 +3,7 @@ title: "鞣革运行时"
 description: "持续保存的皮革几何、工作站持有与服务端接触判定。"
 category: systems
 order: 183
-updated: 2026-11-01
+updated: 2026-12-19
 ---
 
 鞣革采用持续保存的世界加工流程。`HideWork` 是纯材料状态机，`HideWorkpiece` 将其保存到随身物品，`TanningStationOperations` 执行服务端工作站操作。
@@ -16,7 +16,7 @@ updated: 2026-11-01
 
 ## 运行时模型
 
-`ise_hidework` 保存配方 ID、制作者、色调、阶段、完好与残膜位图、四角张力、缺陷次数、已完成的边段数（`finished_sides`）、涂蜡与晾干进度。64 位网格表示 8×8 皮面。`SOAK`、`FLESH`、`STRETCH`、`FINISH`、`DONE`、`RUINED` 是显式阶段。无效存档几何会判为报废，不会恢复材料。
+`ise_hidework` 保存配方 ID、制作者、色调、阶段、完好与残膜位图、四角张力、缺陷次数、已完成的边段数（`finished_sides`）、涂蜡与晾干进度。64 位网格表示 8×8 皮面。`SOAK`、`FLESH`、`STRETCH`、`FINISH`、`DONE`、`RUINED` 是显式阶段。无效存档几何会判为报废，不会恢复材料。`HideWorkpiece.finish` 将 `quality`、`recipe`、`tone`（以及存在时的 `maker`）写入成品皮革的 `ise_craft`；`PartCraftingRecipe` 则会将鞣革原料中一致的 `maker`、`recipe` 与 `tone` 一并写入裁制出的皮革部件。
 
 工作站状态保存浸泡时间和操作节奏，随身状态保存永久损伤和晾干进度。转移不能复制材料或清除缺陷。浸泡和晾干仅在加载时推进，不会通过离线补算悄悄完成或损坏皮革。
 

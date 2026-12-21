@@ -3,7 +3,7 @@ title: "Structure-space Runtime"
 description: "Property identity, acquisition, access checks, furniture surveys, persistence and client snapshots."
 category: systems
 order: 82
-updated: 2026-12-10
+updated: 2026-12-20
 ---
 
 `net.kzeroko.isekaiexpansion.api.structurespace.StructureSpaceAPI` is the public facade for server-owned homes. It delegates to `internal.structurespace.StructureSpaceService`; storage is package-private, while `SpaceShape`, `SpaceEntry` and `HomePermission` are internal types exposed by the facade's current signatures.
@@ -12,13 +12,21 @@ updated: 2026-12-10
 
 The subsystem owns property geometry, resident contracts, shared permissions, rest rewards and derived furniture surveys. Read [My Home](/en/wiki/my-home/) for gameplay and [structure-space data](/en/wiki/structure-space-data/) for every authoring field.
 
-The Property Registry UI exists, but this checkout opens it through `/ise dev structurespace`, an operator-level 2 command. It is not currently connected to a registrar NPC. `/ise home` is a player command and the status screen also opens the personal ledger. An integration opening the catalogue calls internal `OpenSpacesScreenPacket.send(player, group, delivery, notice)`; there is no catalogue-opening method on the public facade. Both kinds open the same client estate screen.
+Players open their ledger with `/ise home` or through the status screen. The level 2 operator command `/ise dev structurespace` opens the estate catalogue. Internally both use `OpenSpacesScreenPacket.send(player, group, delivery, notice)`. A staffed property counter opens its own dialogue through `LodgingAPI` and uses the same server-side space contracts.
 
 ## Runtime model
 
 ### Identity and geometry
 
-Each `ServerWorld` has a cached `StructureSpaceStorage`. A `SpaceKey` contains structure ID, group ID, immutable anchor position and room ID; the dimension is supplied separately by the world or snapshot. Room IDs match `[a-z0-9_./-]{1,64}`. `SpaceShape` defensively copies its boxes and exposes a union of inclusive regions, with limits of 16 regions, 128 blocks per envelope axis and 262144 summed region blocks. Its equality compares ordered coordinates, so reordering otherwise equivalent regions changes equality.
+Each `ServerWorld` has a cached `StructureSpaceStorage`. A `SpaceKey` contains structure ID, group ID, immutable anchor position and room ID; the dimension is supplied separately by the world or snapshot. Room IDs match `[a-z0-9_./-]{1,64}`. `SpaceShape` defensively copies its boxes and exposes a union of inclusive regions, with a limit of 16 regions for authored spaces. Their envelope spans up to 128 blocks per axis and their regions total at most 262144 blocks. A deed accepts exactly one box within its tier limits on claim, load and client preview. Its equality compares ordered coordinates, so reordering otherwise equivalent regions changes equality.
+
+### Whole houses in a landmark
+
+Author a small union of inclusive boxes. Cover the foundation, enclosed rooms, exterior and usable air above the roof. Step the lower boxes back at public paving, planted edges and passageways. A single box can span many floors. Leave the registration anchor below the editable foundation and keep neighbouring plots disjoint.
+
+In Lucentrystel, 30 sale markers use 177 boxes covering 88,954 unique cells. The 11 occupied homes have no sale marker. Each has its own [town district](/en/dev/npc/). Herbarium House (`residence-09`) uses 8 boxes and costs 27 gold. Its marker is at local `348, 8, 142`. The registration pass translates each relative box from its own marker. A conflict or a box beyond the landmark aborts validation. On the first in-bounds chunk load the server registers all contracts without loading distant houses.
+
+Set the receptionist's **Property group** to `isekaiexpansion:lucentrystel_homes`. The marker stores `LodgingGroup`. The resolver calls `LodgingAPI.Broker.registry(group)`, which sets `wholeHomes` and requires a group. In a reserved landmark the clerk serves its structure ID and bounds. Listings require the matching group, capacity 1, purchase enabled and rental disabled. The server checks the current room and quote again before charging. Leave the field blank at the guild dispatch counter.
 
 The chunk index covers the declared regions. Point queries confirm actual region membership; gaps in the envelope are not property. Registration rejects intersections with another property's regions. Querying homes for a containing structure instead filters matching structure ID and envelope intersection with that structure; it is a catalogue query, not a point permission check. Outside a structure, that query falls back to the home containing the supplied position.
 
@@ -68,8 +76,8 @@ When history is consulted, a current spawn that differs from the recorded select
 
 | Survey scheduling | Behaviour |
 | --- | --- |
-| Shared world budget | 2048 visited positions per tick. |
-| Job slice | Up to 256 positions per turn. |
+| Shared world budget | 2048 units per tick. Each visited block costs 1. Checking a chunk section uses up to 16 units from the current slice. |
+| Job slice | Up to 256 units per turn. Skip empty sections and palettes with no matching furniture. |
 | Turns | Up to max(8, initial queue size), also bounded by the shared budget. |
 | Missing chunk | Reset cursor and remove from queue; a later request must requeue it. No chunk loads. |
 | Overlap | Repeated positions consume scan budget but do not score twice. |
@@ -92,7 +100,7 @@ Before `ServerWorld.wakeSleepingPlayers`, eligible sleeping residents are checke
 | Survey check | Rule |
 | --- | --- |
 | Tier limits | `DeedTier.fault`: sides, footprint and height. |
-| Oversized plot | More than 64 blocks on any axis returns the tier fault alone, before any world query. |
+| Invalid dimensions | Any tier fault returns immediately before the first world query. |
 | Dimension and limit | `deedDimensions`; `deedsPerPlayer` clamped to 1–8 and counted across worlds from `DeedTerritory`. |
 | Reach | Horizontal distance from the surveyor to the plot at most `DeedSurvey.REACH`, 48 blocks. |
 | World | Build height and world border. |
@@ -177,7 +185,7 @@ Storage uses `IsekaiPersistData.key("structure", "spaces", 2)`: `data/isekaiexpa
 | `Spaces[].StructureId`, `Spaces[].GroupId` | `string` | Invalid if absent | Parsed identifiers. |
 | `Spaces[].AnchorPos` | `long` | 0 | Packed absolute block position. |
 | `Spaces[].RoomId` | `string` | Invalid if absent | Validated room ID. |
-| `Spaces[].Regions` | `list<compound>` | Invalid if absent/empty | Absolute regions; same shape limits as authoring. |
+| `Spaces[].Regions` | `list<compound>` | Invalid if absent/empty | Absolute regions. Validate deed plots against `Spaces[].Deed` and other spaces against the authoring limits. |
 | `Spaces[].Regions[].Box` | `int[6]` | Invalid | Inclusive minimum XYZ, maximum XYZ. |
 | `Spaces[].Capacity` | `int` | 1 | Nonpositive reads become 1; above 64 rejects. |
 | `Spaces[].AllowRent`, `Spaces[].AllowBuy` | `boolean` | false | Runtime save defaults differ from anchor rent default. |
@@ -241,7 +249,9 @@ On the client, `EstateScreens.deliver` runs on the Minecraft thread. A HOMES rea
 
 The estate screens film a property live with `client.screen.structurespace.orbit.PropertyOrbit` while `PropertyOrbit.filmable` holds: same dimension, centre within (clamped view distance − 1) × 16 blocks horizontally, and every chunk of the box loaded on the client. Otherwise they show the map below. The screens reach the game only through the package-private `EstateGame` seam, which `ClientEstateGame` implements in the game; offline checks install a scripted one.
 
-The screen's map is a client-only preview built on the reusable `client.render.preview` package; no server code is involved. `EstateScenes` reads a property on the Minecraft thread through `PreviewCapture`, which copies block states, block-entity data and biomes from loaded chunks only into an immutable `PreviewScene` covering the declared regions grown by one block. Each reading is laid over the last, so cells it could not see keep what was seen before. Records and their 96-pixel thumbnails last for the connection, at most 288, and a property is not read again within 4000 ms unless the player refreshes; the scenes themselves share a budget of 16,777,216 cells, the least recently read giving theirs up first. `PreviewModel` builds static vertex buffers on the render thread in 4 ms slices per frame through the game's own block, fluid and block-entity renderers, so resource packs and Fabric Rendering API models draw unchanged. A block whose renderer throws restarts the build without it and is drawn as a plain cube in its map colour; after 32 restarts every remaining model block stands in, and a block entity that throws while drawing is retired the same way. `PreviewRenderer` draws through vanilla programs into an offscreen target, holding Accelerated Rendering on its vanilla pipeline while block entities draw, and `PreviewSurfaceView` composites the result into the ModernUI layout with its perspective orbit camera, block picking and build-up. `PreviewFilter.cutaway` hides everything above the focused floor's ceiling layer and, in each column, the run of collision blocks at the top; a column solid from top to bottom stays as wall. Thumbnails render the ground floor under the same cut through `PreviewThumbnails`, which builds 3 ms per client tick. The guide action lights the single `RoomMarkRenderer` lamp for 600 ticks and is offered only within its 128-block drawing range; lodging brokers light it for 1800 ticks through `LodgingRoomMarkPacket` when they show or settle a room. The lamp's time only runs while no screen is open. Facing the room for 0.9 seconds, walls included, marks it noticed and fades it over 2.4 seconds; entering it settles it within 1.2 seconds; a realm change, or 15 seconds beyond 128 blocks, puts it out. While it is unnoticed and the room is outside the view cone, a HUD pointer circles the crosshair.
+The screen's map is a client-only preview built on the reusable `client.render.preview` package; no server code is involved. `EstateScenes` reads a property on the Minecraft thread through `PreviewCapture`, which copies block states, block-entity data and biomes from loaded chunks only into an immutable `PreviewScene` covering the declared regions grown by one block. Each reading is laid over the last, so cells it could not see keep what was seen before. Records and their 96-pixel thumbnails last for the connection, at most 288, and a property is not read again within 4000 ms unless the player refreshes; the scenes themselves share a budget of 16,777,216 cells, the least recently read giving theirs up first. `PreviewModel` builds static vertex buffers on the render thread in 4 ms slices per frame through the game's own block, fluid and block-entity renderers, so resource packs and Fabric Rendering API models draw unchanged. A block whose renderer throws restarts the build without it and is drawn as a plain cube in its map colour; after 32 restarts every remaining model block stands in, and a block entity that throws while drawing is retired the same way. `PreviewRenderer` draws through vanilla programs into an offscreen target, holding Accelerated Rendering on its vanilla pipeline while block entities draw, and `PreviewSurfaceView` composites the result into the ModernUI layout with its perspective orbit camera, block picking and build-up. `PreviewFilter.cutaway` hides everything above the focused floor's ceiling layer and, in each column, the run of collision blocks at the top; a column solid from top to bottom stays as wall. Thumbnails render the ground floor under the same cut through `PreviewThumbnails`, which builds 3 ms per client tick.
+
+The ledger offers Guide within 128 blocks for 600 ticks. A broker sends `LodgingRoomMarkPacket` for 1800 ticks, or 3600 for a whole house. Time pauses with a screen open. The HUD shows an off-screen pointer or the distance to a distant target in view. `RoomMarkRenderer` draws the shape within 128 blocks. Once the player has reached that range, spending 15 seconds outside it cancels the lamp. A realm change cancels it immediately. Facing the property for 0.9 seconds within 32 blocks starts a 2.4-second fade. Entering a region settles it within 1.2 seconds.
 
 ### Threading and protection scope
 

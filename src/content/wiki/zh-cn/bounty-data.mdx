@@ -3,16 +3,16 @@ title: "悬赏数据"
 description: "使用原生任务目标、奖励与告示板规则，编写按权重张贴的公会委托。"
 category: data
 order: 93
-updated: 2026-12-13
+updated: 2026-12-20
 ---
 
 悬赏任务使用 `tier: bounty`，并带有 `bounty` 元数据对象。目标、条件、冷却与奖励均采用[普通任务格式](/zh-cn/wiki/quest-data/)，告示板提供待签告示，签约与汇报由公会接待员办理。
 
 ## 文件放在哪里
 
-委托写在 `data/<namespace>/quests/**/*.json`，告示板规则写在 `data/<namespace>/bounty_pools/**/*.json`。规则文件的资源 ID 就是任务池 ID，同一路径遵循普通数据包优先级。任务通过 `bounty.pool` 引用规则文件，规则文件不需要列出任务。
+委托写在 `data/<namespace>/quests/**/*.json`，告示板规则写在 `data/<namespace>/bounty_pools/**/*.json`。规则文件的资源 ID 就是任务池 ID，同一路径遵循普通数据包优先级。任务通过 `bounty.pools` 引用一个或多个规则文件，规则文件不需要列出任务。
 
-告示板方块及物品为 `isekaiexpansion:bounty_board`，签约凭据为 `isekaiexpansion:bounty`。告示板可配置的方块实体 NBT 键 `Pool` 是字符串标识符，缺失或语法错误时使用 `isekaiexpansion:guild`，可通过普通方块数据命令设置。它决定张贴告示的任务池，其余告示板 NBT 属于服务端存档状态。接待员须服务于该池，才能办理对应委托的签约与结算。
+告示板方块及物品为 `isekaiexpansion:bounty_board`，签约凭据为 `isekaiexpansion:bounty`。告示板可配置的方块实体 NBT 键 `Pool` 是字符串标识符，缺失或语法错误时使用 `isekaiexpansion:guild`，可通过普通方块数据命令设置。它决定张贴告示的任务池，其余告示板 NBT 属于服务端存档状态。接待员可以办理自身所属池以及该池 `settles_pools` 中所列附加池的委托签约与结算。
 
 ## 最小示例
 
@@ -23,7 +23,7 @@ updated: 2026-12-13
   "scope": "team",
   "tier": "bounty",
   "prerequisites": [],
-  "bounty": {"pool": "isekaiexpansion:guild", "kind": "supply", "grade": 1},
+  "bounty": {"pools": ["isekaiexpansion:guild"], "preview": "example:bread", "grade": 1},
   "objectives": [{
     "id": "bread", "progress_type": "numeric", "required": 16,
     "type": "isekaiexpansion:bounty_delivery", "data": {"item": {"item": "minecraft:bread"}}
@@ -40,12 +40,20 @@ updated: 2026-12-13
 | `tier` | `string` | 必填 | 使用 `bounty`；可重复，任务簿「公会委托」类别仅供查看，签约须由接待员办理。 |
 | `prerequisites` | `array<object>` | 必填 | 原生前置任务要求；`[]` 不附加要求。 |
 | `bounty` | `object` | 必填 | 仅 `bounty` 层级必须填写；其他层级填写会被拒绝。 |
-| `bounty.pool` | `identifier` | 必填 | 告示板规则的精确 ID；规则缺失时不张贴任务。 |
-| `bounty.kind` | `string` | 必填 | 下述图标类别，忽略大小写。 |
+| `bounty.pools` | `array<identifier>` | 必填 | 非空且去重的告示板规则 ID 列表；缺失的规则不张贴任务。 |
+| `bounty.preview` | `identifier` | 必填 | 客户端委托插画 ID，含命名空间在内最多 160 个字符。资源路径见下文。 |
+| `bounty.category` | `string` | `""` | 告示板用这个小写`[a-z0-9_]+`标签匹配`slot_guarantees`，例如`forgery`、`tanning`、`alchemy`和`cuisine`。 |
 | `bounty.grade` | `integer` | 必填 | `1–5`；最低冒险者阶级依次为 `1`、`2`、`4`、`6`、`7`。 |
 | `bounty.weight` | `integer` | `1` | 张贴的相对权重，`1–1000000`；不会绕过签约要求。 |
 | `bounty.duration_ticks` | `integer` | `48000` | 从签约到结算的期限，`1200–1680000` 刻（`60–84000` 秒）；默认为 `2400` 秒。 |
-| `bounty.reputation` | `integer` | `1` | 基础冒险者声望，`0–100`。每低于签约人可接取等级一级，减半并向下取整。签约时固定数值，结算时原任务队伍的每位在线成员各领全额；离线成员不补发。它与普通奖励各自的分配方式独立。 |
+| `bounty.reputation` | `integer` | `1` | 基础冒险者声望，`0–100`。每低于签约人可接取等级一级，减半并向下取整。签约时固定数值，结算时原任务队伍的每位在线成员各领该固定数值与验货附加声望之和；离线成员不补发。它与普通奖励各自的分配方式独立。 |
+| `bounty.appraisal` | `object` | 不启用 | 可选的工艺、词缀与大成功验货加价曲线，结算时按已交付的 `ise_craft` 物品计算额外奖励。 |
+| `bounty.appraisal.workmanship_floor` | `number` | `0.75` | 有限基准工艺下限，范围 `[0.0, 1.0)`，超出该值后按线性比例向 `1.0` 计算工艺加价。 |
+| `bounty.appraisal.max_workmanship_bonus` | `number` | `0.25` | 工艺超出 `workmanship_floor` 时可获得的有限货币加价上限，范围 `0.0–1.0`。 |
+| `bounty.appraisal.affix_step_bonus` | `number` | `0.0` | 平均词缀稀有度每高出目标 `min_affix_rarity` 一阶所增加的有限货币加价系数，范围 `0.0–0.5`。 |
+| `bounty.appraisal.great_success_step_bonus` | `number` | `0.0` | 平均锻造石大成功层数每高出目标 `min_great_success` 一层所增加的有限货币加价系数，范围 `0.0–0.25`。 |
+| `bounty.appraisal.max_money_bonus` | `number` | `0.45` | 工艺、词缀与大成功合计的有限货币加价封顶比例，范围 `0.0–1.0`，作用于委托基础货币奖励。 |
+| `bounty.appraisal.max_reputation_bonus` | `integer` | `0` | 基础声望为正时，按 `effective_bonus / max_money_bonus` 换算的额外冒险者声望上限，`0–10`。 |
 | `objectives` | `array<object>` | 必填 | 非空原生目标列表。 |
 | `objectives[].id` | `string` | 必填 | 唯一且非空白的目标 ID。 |
 | `objectives[].progress_type` | `string` | 必填 | `bounty_delivery` 必须使用 `numeric`。 |
@@ -56,9 +64,11 @@ updated: 2026-12-13
 | `objectives[].data.item.item` | `item id` | 本例必填 | 按注册 ID 匹配面包；显式物品 ID 未注册时拒绝重载。 |
 | `rewards` | `array<object>` | 必填 | 原生奖励列表；`[]` 仅发放配置的冒险者声望。 |
 
-图标类别为 `hunt`、`cull`、`supply`、`expedition`、`gather`、`defense`、`track`、`scout`、`research`。类别只决定外观，实际玩法由目标决定。
+把面包插画放在每个客户端的 `assets/example/textures/gui/screen/bounty/preview/bread.png`。服务端随任务下发 `example:bread`，图片由客户端读取。委托书将整张图等比缩放到 54 × 54 的区域内。使用透明背景可以透出羊皮纸纹理。
 
-此层级的 `client_visible` 默认为 `true`，不能设为 `false`。默认章节为 `isekaiexpansion:side_stories`，拒绝 `misc_picker_weight`、`misc_pools`、`story_order`。具名 `story_requirements`、原生前置任务、领取条件和完成冷却仍可使用。交付仅在接待员确认汇报的过程中授权，不要求手持或携带文书。每个目标按剩余需求扣除匹配物资，分批进度会保留；实体条件以接待员为目标。
+ID 按 `namespace:path` 填写，省略扩展名。每段可用小写英文字母、数字、`_` 和 `-`。命名空间用点号分段，路径用斜杠分段，不能留空段。比如 `example:hunt/wolf` 对应 `assets/example/textures/gui/screen/bounty/preview/hunt/wolf.png`。多份委托可以共用一张图。更换 ID 后重载服务端数据，更换图片后重载客户端资源。
+
+此层级的 `client_visible` 默认为 `true`，不能设为 `false`。默认章节为 `isekaiexpansion:side_stories`，拒绝 `misc_picker_weight`、`misc_pools`、`story_order`。具名 `story_requirements`、原生前置任务、领取条件和完成冷却仍可使用。交付仅在接待员确认汇报的过程中授权，不要求手持或携带文书；若同一委托仍有尚未完成的非交付目标，汇报会先拒绝扣除交付物资，直至前置战斗或外勤目标完成。对玩家背包仅扫描主背包槽位（`0–35`），跳过已穿戴护甲与副手，并优先消耗无损、无附魔、无镶嵌（未要求宝石时）、未强化等级（未要求装备等级时）且工艺更高的匹配堆叠，分批进度与验货品质记录均会保留；实体条件以接待员为目标。
 
 ### 告示板规则
 
@@ -74,20 +84,24 @@ updated: 2026-12-13
 | `notice_duration_ticks` | `integer` | `12000` | 预留有效期，`1200–24000` 刻（`60–1200` 秒）；默认 `600` 秒。 |
 | `notice_daily_limit` | `integer` | `6` | 每公会日的基础取阅次数，下限为`notice_limit`，上限为`40`。归还告示不退次数。 |
 | `notice_pick_cooldown_ticks` | `integer` | `200` | 两次取阅的间隔，`0–1200` 刻（`0–60` 秒）；默认 `10` 秒。 |
+| `settles_pools` | `array<identifier>` | `[]` | 服务于此规则的柜台除自身任务池外，还可一并办理签约与结算的附加任务池 ID 列表。 |
+| `slot_guarantees` | `array<object>` | `[]` | 按 `bounty.category` 保底保留的告示槽位规则；全部条目的 `min_slots` 之和不得超过 `offers`。 |
+| `slot_guarantees[].categories` | `array<string>` | 必填 | 满足该保底项的非空小写 `[a-z0-9_]+` 分类列表。 |
+| `slot_guarantees[].min_slots` | `integer` | `1` | 保底槽位数，`1–6`；换榜与补榜时优先满足，满榜轮换时若存在非保底槽位则优先替换后者。 |
 
 公会统计各维度的在线队员，同一人只算一次，旁观者不计入。在线人数`n`最少按`1`人算，倍率为`m = min(6, ceil(2 × sqrt(n)) / 2)`。取阅告示时计算一次，柜台确认签约时再按当时的人数计算。
 
-| 字段 | 实际取值 |
-| --- | --- |
-| `active_limit` | 乘以`m`后向上取整，在办委托最多`12`份。 |
-| `notice_limit` | 乘以`m`后向上取整，待签预留最多`12`份。 |
-| `daily_limit` | 乘以`m`后向上取整，最多`30`次。 |
-| `notice_daily_limit` | 乘以`m`后向上取整，最多`40`次。 |
-| `signing_cooldown_ticks` | 除以`m`后向上取整到整刻，从上次签约时算起。 |
+| 字段 | 默认值 | 实际取值 |
+| --- | --- | --- |
+| `active_limit` | `2` | 乘以`m`后向上取整，在办委托最多`12`份。 |
+| `notice_limit` | `2` | 乘以`m`后向上取整，待签预留最多`12`份。 |
+| `daily_limit` | `5` | 乘以`m`后向上取整，最多`30`次。 |
+| `notice_daily_limit` | `6` | 乘以`m`后向上取整，最多`40`次。 |
+| `signing_cooldown_ticks` | `1200` | 除以`m`后向上取整到整刻，从上次签约时算起。 |
 
 其余字段保持原值。名额减少后，已用数量达到或超过新上限时，暂停相应的取阅或签约。已预留的告示和在办委托仍按原期限到期。
 
-取阅与签约分别使用世界共用计数，均记录玩家与原队伍。取阅采用告示板规则，签约采用接待处规则。重新放置告示板、跨维度、归还、撤回及换队都不重置次数。随机补榜会填补至多 2 个空位，满榜时更换 1 份；每个 24000 刻（1200 秒）的公会日完整换榜。按权重抽取时单板不重复，并优先选取相连告示板尚未张贴的任务；识别范围为最多 64 块已加载、同平面、同朝向且同池的告示板。
+取阅与签约分别使用世界共用计数，均记录玩家与原队伍。取阅采用告示板规则，签约采用接待处规则。重新放置告示板、跨维度、归还、撤回及换队都不重置次数。随机补榜会填补至多 2 个空位，满榜时更换 1 份（若存在不影响 `slot_guarantees` 保底数的弹性槽位，则优先替换弹性槽位）；每个 24000 刻（1200 秒）的公会日完整换榜，并先满足 `slot_guarantees` 再执行常规抽取。按权重抽取时单板不重复，并优先选取相连告示板尚未张贴的任务；识别范围为最多 64 块已加载、同平面、同朝向且同池的告示板。
 
 ### 公会战利品鉴价
 
@@ -109,7 +123,7 @@ updated: 2026-12-13
 
 ## 完整示例
 
-内置规则位于 `data/isekaiexpansion/bounty_pools/guild.json`，显式写出默认值：
+内置规则位于 `data/isekaiexpansion/bounty_pools/guild.json`，显式写出默认值，同时兼容结算 `isekaiexpansion:artisan` 池，并保底至少 `1` 个 `forgery` 或 `tanning` 槽位：
 
 ```json
 {
@@ -122,15 +136,31 @@ updated: 2026-12-13
   "notice_limit": 2,
   "notice_duration_ticks": 12000,
   "notice_daily_limit": 6,
-  "notice_pick_cooldown_ticks": 200
+  "notice_pick_cooldown_ticks": 200,
+  "settles_pools": [
+    "isekaiexpansion:artisan"
+  ],
+  "slot_guarantees": [
+    {
+      "categories": [
+        "forgery",
+        "tanning"
+      ],
+      "min_slots": 1
+    }
+  ]
 }
 ```
 
-十一份内置委托位于 `data/isekaiexpansion/quests/bounty/`。奖励列表通过普通奖励流程发放绿宝石、经验与阵营声望。内置任务采用公会名额限制，不另设同任务重复冷却；数据包仍可配置原生完成冷却。不读取或迁移 Bountiful 数据。
+工匠委托板读取`data/isekaiexpansion/bounty_pools/artisan.json`。有对应委托可选时，`slot_guarantees`在`6`个位置中为`forgery`预留`2`个、`tanning`预留`2`个、`alchemy`预留`1`个。剩下的位置从池内所有符合条件的委托中抽取。
+
+要求接单后现做一批时，把`isekaiexpansion:recipe_crafted`和`isekaiexpansion:bounty_delivery`配在一起。制作目标的`data.recipe_id`填配方ID，`data.source`填`isekaiexpansion:alchemy`。幻灵坩埚每完成一次配方，进度增加`1`批。交付目标的`data.item.item`填成品ID，`data.item.nbt.AlchemyRecipe`填同一个配方ID。另按瓶数或固体成品的件数设置交付数量。
 
 ## 校验
 
-必填元数据缺失、标识符语法错误、未知类别、数值越界、非悬赏任务使用交付目标，或交付进度不是数值型，都会拒绝整个任务目录的重载。规则数值无效时拒绝规则目录重载，两者分别保留上次有效目录。任务与告示板规则会忽略未知 JSON 字段，空规则对象使用默认值。同一路径遵循资源包优先级，显式任务 ID 重复会拒绝任务目录。
+缺少必填元数据、ID 格式有误、`bounty` 内有未知字段或数值越界，都会导致任务重载失败。交付目标只能用于悬赏，进度必须为数值型。显式任务 ID 不能重复。首次加载时，如果只有悬赏定义解析失败且仍有主线，服务端会移除全部悬赏，再检查其余任务的前置关系。运行中重载失败时保留上次有效的任务目录。
+
+任务根对象与告示板规则会忽略未知字段。空规则对象采用默认值。规则值无效时，重载失败并保留上次有效的规则目录。同路径的文件按资源包优先级选用。
 
 语法有效但不存在的任务池不会使任务加载失败，只是不生成委托。悬赏定义必须对客户端可见，以便阅读告示。管理员也不能通过普通调试领取器激活悬赏，必须先取下告示，再经接待员确认以创建有效契约。
 
@@ -145,10 +175,13 @@ updated: 2026-12-13
 | 字段 | 默认值 | 规则 |
 | --- | --- | --- |
 | 委托池 | `isekaiexpansion:guild` | 必须是存在的任务池标识符；格式错误或池不存在时拒绝保存。 |
+| 房产分组 | 留空 | 留空时办理公会委托。填入分组 ID 后改为房产登记岗位，仅出售该组中只可购买、容量为一人的住宅。 |
 | 朝向 | `0` 度 | 有限角度，归一化至通常的水平朝向范围；`0` 朝南，`90` 朝西。 |
 | 启用接待岗位 | 关闭 | 启用后保存会安排接待员，关闭后保存会撤去对应人员。 |
 
 标记不可见且没有碰撞，手持其物品或打开编辑器时显示开发者图形。保存设置须在 8 格以内。启用的标记每 40 刻（2 秒）检查一次，保留一个持久接待员，不会把未加载的实体当成缺失人员而重复生成。移除标记后，绑定的接待员会在该位置加载时离开。将标记复制到另一位置或维度会建立独立岗位。运行时实体 ID 不属于可编辑字段。
+
+登记岗位把房产分组保存在 `LodgingGroup` 中。澄晶镇北门登记处使用 `isekaiexpansion:lucentrystel_homes`。办理公会委托请另设一个岗位，房产分组留空。两处可以使用相同的委托池和公会制服。详见[结构空间数据](/zh-cn/wiki/structure-space-data/)。
 
 直接测试可用 `/ise dev npc receptionist spawn <pos> [pool]` 生成独立、持久的接待员，省略任务池时使用 `isekaiexpansion:guild`。位置须已加载且在世界边界内。`/ise dev npc receptionist edit <pos>` 可打开附近已有的岗位标记。三个命令均要求权限等级 2，编辑还要求创造模式。测试实体 ID 为 `isekaiexpansion:guild_receptionist`，使用默认人形外观。
 

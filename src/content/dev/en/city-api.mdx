@@ -3,12 +3,12 @@ title: "Settlement API"
 description: "Register persistent settlements, marked areas, routes and daily metadata, and resolve NPC settlement bindings."
 category: api
 order: 30
-updated: 2026-12-03
+updated: 2026-12-21
 ---
 
 Settlement data belongs to a server world. `SettlementAPI` stores settlement bounds, local areas and routes independently of loaded NPCs; an NPC keeps only its settlement, residence and optional route references.
 
-Every settlement declares `SettlementKind.CITY`, `SettlementKind.TOWN` or `SettlementKind.CAMP`. Use `getSettlementAt(world, pos, kind)` for a kind-specific lookup. Lucentrystel registers as a town. Builders enable population by placing district blocks.
+Every settlement declares `SettlementKind.CITY`, `SettlementKind.TOWN` or `SettlementKind.CAMP`. Use `getSettlementAt(world, pos, kind)` for a kind-specific lookup. Lucentrystel registers as a town. Its 425 district markers cover 22 districts. Of these, 7 serve the public streets, 4 organise the north and south watches and 11 each serve one [household](/en/dev/npc/). Another 42 emitters draw 211 background pedestrians. Count the residents and guards through the population system. Background pedestrians have no entry on the roster. The first loaded landmark chunk registers the settlement and its house contracts. The population system reads the district blocks as their chunks load.
 
 ## Entry point
 

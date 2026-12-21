@@ -3,45 +3,42 @@ title: "Talent runtime"
 description: "Talent registration, rolls, practice formulas, saved state, synchronisation and operator tools."
 category: systems
 order: 160
-updated: 2026-12-07
+updated: 2026-12-16
 ---
 
-Each player stores an innate rank, hidden potential, proficiency level and practice counter for every talent, plus a separate reveal component. Most bonuses read the effective rank after practice; Astral reserve effects read the innate rank and capacity level separately. Visibility is a presentation concern and does not gate bonuses or practice awards.
+`TalentsComponent` owns innate rank, potential, proficiency, practice and appraisal. The reveal component controls which ranks the player sees. The server banks practice until the first appraisal. Most bonuses use effective rank, while Astral reserve uses innate rank and capacity level separately.
 
 ## What it does
 
 The implementation is under `internal.talent`, with consumption helpers under `util.talents`. There is no `TalentAPI` facade and no talent JSON loader. These internal classes are for repository development, not a stable external API. [Talents](/en/wiki/talents/) contains the player-facing bonuses and catalogue.
 
-`isekaiexpansion:talent` and `isekaiexpansion:talent_reveal` are auto-synchronised player components, both registered with `ALWAYS_COPY` for respawn. `IsekaiTalents.init()` registers definitions and the server join hook. Join calls `patchData(0.0F)`; it does not automatically read the player's luck attribute.
+The `isekaiexpansion:talent` and `isekaiexpansion:talent_reveal` components use `ALWAYS_COPY` on respawn. `IsekaiTalents.init()` installs the registry and join hook. During `TALENTS`, `offerDraft()` uses `player.getLuck()` once for 3 candidate sets. `HumanoidCreationFlow.chooseTalents` checks creation permission, stage, token and index before advancing to `TRAIT`. The join hook leaves a pending choice intact.
 
 ## Runtime model
 
 ### Registry, initial rolls and families
 
-Ranks E/D/C/B/A/S correspond to 0/1/2/3/4/5 and S+ to 6. Rolls, stored innate ranks and `/ise talent set` stay within E–S, because `TalentRank.innate` clamps to 0–5; `fromLevel` clamps to 0–6. The current catalogue contains 36 talents: 18 melee weapon types, 4 ranged types, dual wielding, Astral Energy capacity, 6 common elements and 6 extended spell schools.
+Ranks E/D/C/B/A/S correspond to 0/1/2/3/4/5 and S+ to 6. Rolls, stored innate ranks and `/ise talent set` stay within E–S, because `TalentRank.innate` clamps to 0–5; `fromLevel` clamps to 0–6. The current catalogue contains 37 talents: 18 melee weapon types, 4 ranged types, dual wielding, Shield Mastery, Astral Energy capacity, 6 common elements and 6 extended spell schools.
 
 | Definition group | E / D / C / B / A / S weights | Luck strength |
 | --- | --- | --- |
-| Astral Energy capacity | 15 / 20 / 30 / 25 / 8 / 2 | 0.35 |
-| Dual wielding | 34 / 26 / 22 / 12 / 5 / 1 | 0.25 |
-| Common elements | 10 / 20 / 30 / 25 / 10 / 5 | 0.45 |
-| Extended spell schools | 30 / 25 / 25 / 12 / 5 / 3 | 0.20 |
-| Melee/ranged weapons | 17 / 23 / 30 / 17 / 10 / 3 | 0.30 |
+| Astral Energy capacity | 1600 / 3800 / 3650 / 831 / 115 / 4 | 0.35 |
+| Dual wielding | 3200 / 3800 / 2400 / 536 / 61 / 3 | 0.25 |
+| Common elements | 2200 / 4300 / 3000 / 440 / 58 / 2 | 0.25 |
+| Extended schools except Astral | 2700 / 4350 / 2500 / 397 / 50 / 3 | 0.25 |
+| Astral | 4358 / 3910 / 1370 / 235 / 95 / 32 | 0.25 |
+| Weapons and Shield Mastery | 2050 / 3840 / 3290 / 710 / 106 / 4 | 0.30 |
 | Builder fallback for a new definition | 60 / 25 / 10 / 4 / 1 / 0 | 0.30 |
 
-These are weights before rules, not final independent probabilities. For rank index r, adjusted weight is `max(0, round(base × (1 + luck × strength × r / 5)))`; zero base weight stays zero. If the adjusted total is nonpositive, the roller retries raw nonnegative weights, then returns E if still empty.
+`TalentVocation.draw` samples without replacement. Warrior, Ranger, Magic Caster, Cleric, Heavy Warrior, Hunter and Priest start with 24, 19, 9, 11, 16, 14 and 7 tickets. A stop ticket has weight 42 throughout. Luck is clamped to −4…4. Vocation weights start at ×`exp(0.15 × luck)` and shrink to 8.2% of their previous value after each draw. Each selection flags a specialty for a B–S roll. Other supported talents multiply their E/D/C/B/A/S weights by 0.35/0.85/1.45/1.8/1.8/1.8. Apply `exp(luck × strength × r / 5)` to each eligible rank r and sample without rounding.
 
-The random seed XORs both UUID halves, the server-world seed and a fresh `player.getRandom().nextLong()`. A reroll is not reproducible from UUID and world seed alone. All ranks roll first, then per-definition rules, then global rules. Rules repeat until unchanged or 16 passes; reaching the pass limit accepts the current result without proving convergence. The outer loop allows 24 attempts and an all-E fallback, but the supplied rule context has no exposed invalidation operation and current rules do not set its invalid flag.
+The seed combines both UUID halves, the world seed and a fresh `player.getRandom().nextLong()` using XOR. Before definition and global rules run, `supportBuild` sets these floors. Magic Caster and Priest get C capacity. Priest gets C in Light and Healing. Cleric gets D in all three. Heavy Warrior gets D in shields, Warrior D in dual wielding, and Ranger and Hunter D in both bow and crossbow. Rules run until stable or throw `IllegalStateException` after 16 passes.
 
 | Initial rule | Result |
 | --- | --- |
-| Any mapped elemental/extended school is S | Ensure base Astral Energy is at least B. |
-| Any mapped elemental/extended school is A | Ensure base Astral Energy is at least C. |
-| Light/healing or dark/arcane pair has S | Ensure the other is at least A. |
-| Light/healing or dark/arcane pair has A | Ensure the other is at least B. |
-| Melee family has A / S | Ensure all family members at least C / B. |
-| Bow/crossbow family has A / S | Ensure both at least B / A. |
-| Gun/magigun family has A / S | Ensure both at least A / A. |
+| School starts at A or S | Raise capacity to at least D. |
+| Light/Healing or Dark/Arcane has A or S | Raise the partner to at least D. |
+| Weapon family has A or S | Raise every member to at least D. |
 
 Melee families are blades (sword, rapier, katana, dagger, greatsword), polearms (spear, halberd, glaive, lance, scythe), impact (axe, mace, hammer, gauntlet), thrown (chakram, boomerang), and magic implements (wand, staff). Spell pairs and weapon families also share a potential roll with per-member variation. Element-to-capacity prerequisites do not create a family. A talent keeps the first affinity group assigned to it. Practice and operator rank changes do not rerun the initial synergy rules.
 
@@ -63,46 +60,46 @@ The step formula is:
 gift = clamp(p, 0, 99) / 99
 grind = 1.35 - (1.35 - 0.65) * gift
 toll = 1 + (1.5 ^ effectiveRankIndex - 1) * grind
-base = 90 * (max(0, L) + 1) ^ 1.55
+base = 130 * (max(0, L) + 1) ^ 1.55
 stepCost = max(10, round(round(base * toll) / 10) * 10)
 ```
 
-These formulas are the standard ladder. `TalentLadder` reads it per `TalentCurve` and is the one authority for maximum level, step cost, cumulative practice, effective rank and ascension, so the stored progress, the leveling handler and the screen cannot disagree. On the standard ladder `expCap` returns 0 at the talent's mastery level, where `canStillGrow()` is false. `TalentProficiencyLeveler` supplies each curve's maximum level to IsekaiCore's `LevelingHandler`, which performs carry-over; this adapter clears practice when no growth remains. Its handler table is indexed by curve × 600 + innate rank × 100 + potential, 1,800 entries in all, filled on first use.
+`TalentLadder` supplies both curves with level limits, costs, cumulative practice, effective rank and ascension. At the cap `expCap` returns 0 and `canStillGrow()` is false. `TalentProficiencyLeveler` bounds grants before passing them to IsekaiCore's `LevelingHandler` and clears surplus practice at the cap. The lazy handler table has 1,200 slots indexed by curve × 600 + innate rank × 100 + potential.
 
 ### Curves, S+ and the reservoir
 
 | Curve | Talents | Levels | Rank gameplay reads |
 | --- | --- | --- | --- |
-| `STANDARD` | Weapons and dual wielding | 0 to the mastery level | Innate rank plus earned tiers |
-| `ASCENDANT` | The 12 spell schools | 0 to the mastery level, then up to 9,999 levels of S+ when the ladder reaches S | S+ from the first level past mastery |
-| `RESERVOIR` | Astral Energy capacity | 0–9,999 | Highest standing threshold reached by innate offset plus level |
+| `ASCENDANT` | Weapons, shields, dual wielding and all 12 schools | 0 to mastery, then up to 12 additional levels if S is reachable | S+ from the first level past mastery |
+| `RESERVOIR` | Astral Energy capacity | 0–180 | Highest standing threshold reached by innate offset plus level |
 
-A school ascends only when its standard ladder can reach S, that is when `min(potential tiers, 5 − i)` carries the innate rank to S; an innate S school's mastery level is 0, so its first level is already S+. Its ascension is the level minus the mastery level. Ascension n costs `6000 + 1500 × (n − 1)` practice. `TalentAscension.power` equals the ascension up to 10, then `10 + 10 × ln(1 + (n − 10) / 10)`; the S+ spell bonuses read that power, as [Talents](/en/wiki/talents/) lists. `TalentRank.describe` writes S+ for ascension 1 and `S+ n` from 2.
+`TalentLadder.ascends` requires the ordinary ladder to reach S. Innate S starts at mastery 0. Ascension n costs `12000 + 2000 × (n − 1)`. `TalentAscension.power` equals n through 4 and then `4 + 4 × ln(1 + (n − 4) / 4)`. See [Talents](/en/wiki/talents/) for the multipliers. `TalentRank.describe` writes S+ at 1 and `S+ n` from 2.
 
-The step from reservoir level n costs `60 + 15 × n` practice. `AstralReservoir.bonus` adds `base × (innate multiplier − 1) + per-level reserve × level` to maximum energy, both read from the rolled rank: multipliers 0.6, 0.8, 1, 1.3, 1.6 and 2, and per-level reserve 2, 2.25, 2.5, 3, 3.5 and 4 from E to S. `practiceMultiplier` returns `1 + 0.05 × i` and `regenerationMultiplier` returns `1 + 0.04 × i`, where i is the innate rank index clamped to 0–5. Their E–S ranges are ×1.00–1.25 for practice and ×1.00–1.20 for recovery.
+The step from reservoir level n costs `85 + 20 × n` practice. `AstralReservoir.bonus` adds `base × (innate multiplier − 1) + per-level reserve × level` to maximum energy, both read from the rolled rank: multipliers 0.6, 0.8, 1, 1.3, 1.6 and 2, and per-level reserve 2, 2.25, 2.5, 3, 3.5 and 4 from E to S. `practiceMultiplier` returns `1 + 0.05 × i` and `regenerationMultiplier` returns `1 + 0.04 × i`, where i is the innate rank index clamped to 0–5. Their E–S ranges are ×1.00–1.25 for practice and ×1.00–1.20 for recovery.
 
-One payment of cost c from e energy held, with capacity m, earns `round((4 + 90 × L × (1 + 2L) × (1 + 3D³)) × T)` practice, where `L = min(1, c / m)`, `D = 1 − min(1, max(0, e − c) / m)` and T is the innate practice multiplier; a nonpositive cost or capacity earns nothing. `TalentProficiencyService.awardReservoir` reads the stored innate rank on the server and passes it to `AstralReservoir.practice`. The multiplier applies before the single final rounding. This rewards equal relative exertion more at higher innate ranks; the same fixed payment uses a smaller share of a larger reserve.
+One payment of cost c from e energy held, with capacity m, earns `round((0.75 + 48 × L × (1 + L) × (1 + D³)) × T)` practice, where `L = min(1, c / m)`, `D = 1 − min(1, max(0, e − c) / m)` and T is the innate practice multiplier; a nonpositive cost or capacity earns nothing. `TalentProficiencyService.awardReservoir` reads the stored innate rank on the server and passes it to `AstralReservoir.practice`. The multiplier applies before the single final rounding. This rewards equal relative exertion more at higher innate ranks; the same fixed payment uses a smaller share of a larger reserve.
 
 `AstralReservoir.effectiveRank` adds level to the innate standing offset and uses thresholds `0, 10, 25, 45, 70, 100, 150` for E through S+. Potential does not cap this curve. `nextRankLevel` returns the next capacity-level milestone, or 0 at S+. Capacity growth, practice and recovery still use innate rank, preventing a second bonus at rank crossings. `TalentSnapshot` and the talent reveal colour reservoir S+ red; spell-school S+ keeps its existing presentation. The snapshot also reads the innate practice and recovery helpers for its bonus rows.
 
 ### Practice, consumers and visibility
 
-`TalentProficiencyService.award` accepts only a `ServerPlayerEntity`, a non-null talent ID, positive amount, noncreative/nonspectator mode, an existing progress entry and remaining growth. It credits the raw amount, with no potential multiplier and no reveal check. A proficiency-level change synchronises immediately and refreshes derived energy when relevant; an ordinary counter change uses the throttled sync path.
+`TalentProficiencyService.award` requires a `ServerPlayerEntity` outside creative and spectator modes, a positive award and a committed, trainable entry. Before appraisal it accumulates practice on the server without sending updates. `appraise()` applies the bank once with milestones suppressed and refreshes capacity. Later level changes sync immediately. Counter-only updates use the throttled path.
 
 | Hook | Award and attribution |
 | --- | --- |
 | Melee talent damage modifier | 8 to the tagged melee weapon type; another 8 to dual wielding if both currently held weapons qualify. Direct damage source must be a player. |
 | Ranged talent damage modifier | 11 to the tagged ranged weapon type; uses projectile-owner/ranged-attacker resolution. |
+| `ShieldTalent.blocked` | Reveal `melee_shield` on actual loss and award `4 + min(10, floor(spent))` practice. |
 | Magic spell `RELEASE` with progress > 0.30 | 10 to the mapped school; weapon arts award nothing. |
 | Every paid Astral Energy action | `ASEnergyComponent.spendEnergy` reveals the reserve and awards reservoir practice from the actual debit and the pre-payment reserve/capacity. Spells, archery arts and triggerable skills use this same path. |
 
 Damage awards occur inside modifier evaluation, without a positive-damage predicate, final-health-loss confirmation or per-swing deduplication. Dual wielding does not require separate successful hits with both hands. School awards follow a qualifying release regardless of a positive energy charge, including the channelled release path; an unmapped school earns none. Reserve practice follows the payment instead, so a channel trains the reserve on every paid delivery but its school only on release. New consumers call `spendEnergy` after their activation checks; they must not award reservoir practice separately. Zero-cost or rejected actions, an empty reserve, creative/spectator calls, restoration and direct state assignment do not train it.
 
-Melee/ranged/spell bonuses read effective rank. Attack-speed refresh runs on the server living-entity tick and adds both hands' melee deltas plus one dual-wield delta with `EntityAttributeModifier.Operation.ADDITION`. The current UI percentage formatting does not change that operation. `DualWieldTalentUtil.offHandMultiplier` exists but has no consumer in this checkout; its extra offhand factors are not applied by the current damage integration.
+Melee, ranged, shield, dual-wield and school multipliers use effective rank and ascension. The server adds both hands' speed deltas and a single dual-wield delta with `EntityAttributeModifier.Operation.ADDITION`. The UI shows flat speed units. `DualWieldTalentUtil.offHandMultiplier` has no caller here.
 
 `SpellTalentUtil.castingStanding` adds whole equipped affinity ranks to the earned school rank and caps the result at S+. Binding and casting use this value. Damage, duration, energy cost, practice and ascension read the earned talent. Creative players bypass the gate. Woven formulas use `FormulaAffinity` instead, described in [Spell formula runtime](/en/dev/spell-formula-runtime/). Cast-time scaling applies to both the cast process and the displayed duration, only for a positive original duration of a non-channelled player spell. Energy cost multiplies the spell's base cost with talent and other cost modifiers before rounding. The capacity modifier replaces UUID `435f53d1-e0fd-4307-bc5d-df7fc035c78b` with `AstralReservoir.bonus`; it is a temporary `ADDITION` modifier refreshed on join/patch, respawn, explicit capacity-base changes, a capacity rank set and every capacity level change. Astral Energy keeps its saved reserve through reconnect and respawn. `ASEnergyLifecycle` restores persisted capacity, reapplies the talent, and ticks energy at the end of the server tick after equipment attributes settle. A genuinely lower final capacity still clamps the reserve; death does not explicitly zero it.
 
-Reveal hooks are separate: melee attack actions with targets reveal the weapon and eligible dual-wield talent; ranged shots at progress ≥ 1 reveal the ranged talent. The crystal-hidden group retains its helper and operator command. `AppraisalStatusGlobeBlock.onUse` calls `TalentRevealer.revealAll` on the server to reveal all entries, including weapons, without changing talent progress. Already-appraised players get completion feedback without replaying the sound or effect. [Appraisal globe assets](/en/dev/appraisal-globe/) describes the static OBJ and finite bloom. Spell casting reveals the entries it uses: a successful non-channel magic release, a channel release past 0.30, or a channel delivery that pays energy, reveals the school's talent and Astral Energy Capacity through `TalentUnlockUtil.tryUnlockSpellTalents` before the energy is paid. Reveal-all clears explicit unlocks; disabling reveal-all alone does not otherwise clear explicit entries. `lockAll` only disables that flag, whereas the reset command also calls `clearUnlocked`.
+`TalentRevealer.revealAll` exposes ranks when the player commits a set. `TalentUnlockUtil` can still reveal entries after an operator locks them. `AppraisalStatusGlobeBlock.onUse` calls `TalentsComponent.appraise` for a committed, unappraised character. A second use skips the effect. See [Appraisal globe assets](/en/dev/appraisal-globe/). `lockAll` clears explicit unlocks and seals potential while preserving earned progress.
 
 The same `TalentsComponent.applyAsenergyTalent` refresh replaces recovery UUID `7597e818-7054-49c7-870a-51ac9855aa32` with a temporary `MULTIPLY_TOTAL` modifier on `ENERGY_REGEN_SPEED`, amount `AstralReservoir.regenerationMultiplier(innate) − 1`. It removes the previous modifier first and leaves none at E, so repeated refreshes and downward rank changes cannot stack or retain a bonus. This multiplies equipment recovery too, without changing attribute base values or adding a saved field. `ASEnergyComponent` accrues `recoverySpeed / 20` energy per tick outside the existing payment lock and adds whole points as they complete, so the multiplier applies without tick rounding. Capacity level and trained rank do not accelerate recovery further.
 
@@ -121,7 +118,7 @@ The same `TalentsComponent.applyAsenergyTalent` refresh replaces recovery UUID `
 | `innate(id)` | Innate rank; absent entry returns E. |
 | `progress(id)` | Returns mutable live progress, creating E/potential 0 if missing; rejects null ID. |
 | `set(id, rank)` | Changes innate rank and syncs; keeps potential and practice and lowers proficiency to the new ceiling when needed. Does not validate registry membership. |
-| `forceReroll(luck)` | Replaces all talent progress with fresh rolls; does not reset reveal state. |
+| `forceReroll(luck)` | Replaces all progress, reveals ranks and clears appraisal and banked practice. Ignored during a draft. |
 | `TalentRevealer.unlock/unlockAll` | Adds visibility, without registry validation or rank changes; batches synchronisation for multiple entries. |
 | `TalentRevealComponent.patchData()` | Removes obsolete explicit unlock IDs; the join hook does not call this method. |
 
@@ -131,7 +128,12 @@ Register consistently during common initialisation, before player join or client
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `hasGen` | Boolean | false | Whether a first roll exists. False causes a fresh roll on patch, replacing any stored entries. |
+| `hasGen` | Boolean | false | A choice has been committed or ranks generated. |
+| `appraised` | Boolean | false | Enables growth details and direct practice. |
+| `draft` | Compound | Absent | Incomplete selections are discarded if token, count or a registered entry is missing. |
+| `draft.token` | UUID | Required in draft | Identifies this offer. |
+| `draft.choices` | List of compounds | Required in draft | Exactly 3 maps with the same entry shape as `talents`. |
+| `practice` | Compound | Empty | Positive integer points banked by talent ID. Invalid IDs and nonpositive values are skipped. |
 | `talents` | Compound | Empty | Map from talent identifier string to progress compound. |
 | `talents.<id>.rank` | Integer | 0 | Innate rank, clamped to 0–5. |
 | `talents.<id>.potential` | Integer | 0 | Hidden potential, clamped to 0–99. |
@@ -152,13 +154,13 @@ Raw practice calls sync at most once per 40 ticks (2 seconds) of world time. Thi
 
 The client stages each milestone as the talent reveal in `client.render.hudoverlay.talent`. Milestones wait in arrival order, at most 6, and further growth of a talent still waiting folds into its milestone. A reveal waits up to 20 ticks for the talent component to reach the new standing, so its effect rows (the screen's bonus lines for that talent, at most 4) describe the new rank. It opens only while the world is in view, plays `isekaiexpansion:ui.player_level_up`, and takes its turn on `CeremonyStage` with quest resolutions and the level banner. Its light is the `isekaiexpansion:talent_reveal` core shader; rank colours are the screen's frame colours.
 
-The client screen captures a fixed `TalentSnapshot` when opened. Hidden entries mask names, bonuses and mastery but the synced component still contains progress and potential: hiding the number is a UI convention, not secrecy from the client. Revealed statistics use the same bonus helpers as gameplay. The card band uses personal mastery headroom, while the dossier's earned-tier denominator uses potential's maximum tiers; an innate A with deep potential can therefore have a one-tier trainable ladder but a two-tier potential denominator.
+`TalentsComponent` synchronises only to the owner. Draft previews carry innate ranks. Before appraisal the component omits potential, banked practice and step experience. Resealing a trained character still publishes the standing needed for client prediction. `TalentSnapshot` hides growth rows and the bar until appraisal. Afterwards the dossier uses the character's reachable tiers including S+.
 
 Talent labels use `talent.<namespace>.<path>`, descriptions append `.desc`, and textures use `assets/<namespace>/textures/talent/<path>.png`. Missing description translations use the screen fallback; hidden cards use `isekaiexpansion:textures/talent/locked.png`. The screen is nonpausing, with selection on left-click and a modal dossier on right-click; Escape dismisses the dossier before closing the screen.
 
 ## Extending it
 
-Add a definition during common initialisation, supply both language entries and an icon, and add any gameplay consumer or practice hook explicitly. `curve(TalentCurve)` picks the ladder; `STANDARD` is the default. Registration alone does not create a new damage category, school mapping or training source. This internal example assumes imports from `internal.talent`, Minecraft `Identifier` and `ServerPlayerEntity`:
+Use TalentVocation to give built-in talents a class affinity. The Magic tab includes Astral Energy capacity and mapped schools. The Martial Arts tab includes all other entries. Add a definition during common initialisation, supply both language entries and an icon, and add any gameplay consumer or practice hook explicitly. `curve(TalentCurve)` picks the ladder; `ASCENDANT` is the default. Registration alone does not create a new damage category, school mapping or training source. This internal example assumes imports from `internal.talent`, Minecraft `Identifier` and `ServerPlayerEntity`:
 
 ```java
 public static void registerExampleTalent() {
@@ -183,23 +185,23 @@ All commands below require permission level 2. `<target>` accepts a player selec
 
 | Command under `/ise talent` | Effect |
 | --- | --- |
-| `reroll <target> [luck]` | Default luck 0; command accepts nonnegative float only. Resets all ranks/potential/practice, keeps reveal state. |
+| `reroll <target> [luck]` | Nonnegative luck, default 0. Replaces ranks and potential, clears training and appraisal, reveals ranks. |
 | `set <target> <talent> <rank>` | Rank 0–5; changes innate rank only. |
-| `proficiency level <target> <talent> <level>` | Level 0–9,999, clamped to the talent's maximum level; clears practice. Feedback repeats the requested level. |
-| `proficiency potential <target> <talent> <potential>` | Potential 0–99; keeps level and practice, refreshes derived effects. |
+| `proficiency level <target> <talent> <level>` | Level 0–180, clamped to the talent's maximum level; clears practice. Feedback repeats the requested level. |
+| `proficiency potential <target> <talent> <potential>` | Potential 0–99. Reapply the level limit and refresh effects. |
 | `proficiency grant <target> <talent> <amount>` | Positive integer; uses normal award guards, so creative/spectator/capped targets can receive no practice even though command feedback counts them. |
-| `proficiency inspect <target> <talent>` | Reports innate rank, effective rank with its S+ level, level, practice/cap, raw potential, potential tiers and current toll. |
+| `proficiency inspect <target> <talent>` | Reports hidden status until appraisal, then ranks, progress, potential and toll. |
 | `reveal unlock <target> <talent>` | Reveals one entry. |
-| `reveal crystal <target>` | Reveals the 13 capacity/school entries. |
+| `reveal crystal <target>` | Appraises potential and settles banked practice. |
 | `reveal all <target>` | Enables reveal-all and clears explicit unlocks. |
-| `reveal reset <target>` | Disables reveal-all and clears explicit unlocks. |
+| `reveal reset <target>` | Hides ranks and potential and clears explicit unlocks. |
 | `lockAll <target>` | Hides all talents through the same reveal reset, for discovery and appraisal testing; preserves ranks, potential and practice. |
 
-Test potential boundaries 21/22 and 65/66, rank gains at 4/9, innate A/S headroom, oversized practice grants and stored levels beyond the talent's maximum. Grant an S school 6,000 practice to reach S+, and check that a school whose potential stops short of S never ascends. Verify a hidden talent still receives practice, reveal changes no rank, and a reroll preserves reveal state. Compare both hands' flat speed additions with screen percentages. Check mapped/unmapped schools, channel versus release, zero-cost spells, join patch of newly added definitions, respawn, and an award just inside the sync window followed by no further awards.
+Test potentials 21/22 and 65/66, proficiency 4/9, and oversized grants. Verify a committed S weapon or school banks 12,000 points and reaches S+ on appraisal. Test B with deep potential through S+ 12. Resubmit a consumed token and confirm rejection. Run `checkOpeningScreens` and `checkTalentScreen` with `tools/mmoui/verify.gradle` for modal, keyboard and layout checks.
 
 For the reservoir, compare E and S at equal payment share and remaining-energy share. Confirm that capacity gains remain linear across rank boundaries, the practice bonus applies before rounding, and zero-cost payments earn nothing. Reapply the talent, reconnect, respawn, and change S back to E: the recovery modifier must be replaced or removed, never stacked. Raising capacity level alone must leave recovery speed unchanged.
 
-The rank/potential setters are operator tools, not normal gameplay transitions: they lower the level to the new ceiling but keep the practice counter, which may exceed the next step's cost. Inspect the result rather than assuming all fields were normalised together.
+Rank and potential setters clamp level to the new personal maximum. At the cap they clear residual practice. Below the cap the current counter may exceed the recalculated next-step cost.
 
 ## Related
 

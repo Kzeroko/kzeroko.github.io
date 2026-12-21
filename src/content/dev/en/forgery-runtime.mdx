@@ -3,7 +3,7 @@ title: "Forgery runtime"
 description: "Portable metal, server contact, animated stations and the public completion event."
 category: systems
 order: 182
-updated: 2026-11-26
+updated: 2026-12-15
 ---
 
 The forging runtime separates portable metal, workstation operations and final equipment assembly. Its public integration points are `api.forgery.ForgeryAPI` and `api.artisan.ArtisanAPI`; implementation classes under `internal` remain internal.
@@ -22,13 +22,27 @@ Metal stores `ise_metalwork` on its item stack. Tongs store that single stack in
 
 Assembly records component-count-weighted quality and material totals before consuming each stage. These accumulators persist across saves. The completion output receives `ise_craft` quality and maker data. The callback fires once before the result is exposed; smithing upgrades and scrap do not fire it.
 
-The kiln kit renders the leather bellows compressed and the treadle, tap and ejector against their stops in every item view. The placed kiln sets those same bones from its hearth clock before drawing the moving parts.
+A complete kiln kit renders the leather bellows compressed and the treadle, tap and ejector against their stops in every item view. The placed kiln sets those same bones from its hearth clock before drawing the moving parts.
+
+### Foundry fittings
+
+The hearth owns the installed stacks and all four bulk bays. `KilnComponents` resolves the optional Conquest items through item tags. An ordinary kit includes a manual bellows. The hearth drops the kit exactly once on teardown and writes `bellows_detached` when the trestle was bare or the mechanical drive dropped separately. The optional `FEEDER` cell can be removed independently.
+
+`KilnChargeHopper` tries whole lots in `KilnFiringRecipe.ORDER`, including any existing mouth contents. All four bays supply ingredients. A coal or charcoal ingredient in a bay never pays for ignition. A hot addition uses the frozen `KilnBath` plan. Only the server saves `bath_plan`. The mechanical crank uses a 36-tick (1.8-second) server cycle. Unlit automation uses scheduled block ticks and resumes on block entity load. A plain cold kiln has no pending work.
+
+`KilnOutlet` searches front, left, right and down from the casting bed. It checks both halves of a double chest before resolving the inventory. When the aim changes, the chute retracts, turns and extends over 8 ticks (0.4 seconds). The server saves the start time and previous direction so the motion can resume on reload.
+
+A simulated insertion must succeed before the 10-tick (0.5-second) tap delay and before each slide. During the 10-tick (0.5-second) slide, the die stays in `cast_mask` and is unavailable to a hand. Arrival resolves storage again and commits one item in a Fabric transaction. Only then does the hearth clear the bit and decrement the output. Cancelling the slide leaves the bar available for pickup.
+
+The hearth saves and synchronizes one `fuel` stack. `KilnComponents.deposit` merges matching item data up to the stack limit or 64, whichever is lower. Ignition consumes one unit when a complete recipe and fitted bellows are present. With fuel already stocked, a mouth edit schedules a check after 20 ticks (1 second). Sneak-use returns the unspent stack without opening the tap. `KilnFuelMesh` draws at most 10 hand-placed fragments at the `embers` pivot.
 
 ### Taking a casting
 
-The server sends the struck point, kiln position, die, start tick and a single result stack to the smith. Punchy 3.2b plays the protected first-person clip `ise_kiln_take` on the dominant arm. The clip compensates for the player's Punchy animation speed so the wrist reaches that point on tick 6. The bar rocks clear with a metallic pop and passes into the grip. The server transfers the item on tick 12. A cancellation releases the grip. Other players see the mirrored or right-handed `craft_kiln_take` Player Animator clip.
+The server sends the struck point, kiln position, die, start tick and a single result stack to the smith. Punchy 3.2c plays the protected first-person clip `ise_kiln_take` on the dominant arm. The clip compensates for the player's Punchy animation speed so the wrist reaches that point on tick 6. The bar rocks clear with a metallic pop and passes into the grip. The server transfers the item on tick 12. A cancellation releases the grip. Other players see the mirrored or right-handed `craft_kiln_take` Player Animator clip.
 
-The grip draws the same beveled mesh and material as the bar in the mould, including its underside. It remains in the smith's hand while that stack stays equipped. The source poses live in `tools/artisan/author_kiln_hands.py`, which exports the two arm and item-grip tracks to `assets/minecraft/punchy/animations/ise_kiln_take.animation.json`. The kiln also operates on clients without Punchy.
+The bevelled casting stays in its mould until the fingers close. Punchy then draws the result with its normal item model. If the smith already holds a matching stack, it stays visible throughout the reach.
+
+The source poses live in `tools/artisan/author_kiln_hands.py`, which exports the two arm and item-grip tracks to `assets/minecraft/punchy/animations/ise_kiln_take.animation.json`. The kiln also operates on clients without Punchy.
 
 ## Contracts
 
@@ -62,7 +76,7 @@ The block atlas unstitches a material tile from the workstation sheet for mining
 
 ## Extending it
 
-The kiln shell uses the obelisk mesh approach. Each section bakes its own oriented quads on resource reload. GeckoLib draws the mechanism across four cells and uses the same rig on the block item. The windbag interpolates corresponding vertices in the closed and drawn Blockbench meshes. The kiln has its own layered 128 × 128 material atlas. The `workpiece`, `embers`, `spout` and `mould` pivots carry the ore, coals, stream and castings. The casting renderer follows the baked cup, inclined runner and four recessed dies. The same beveled surface fills, develops an oxide skin, cools to the metal profile colour and rises on the knockout pins. Edit the two Blockbench projects in `src/main/resources/blockbench_model_artisan`, then run `python tools/artisan/author_draft_kiln.py --export`. Register ore conversions through [metalworking recipe data](/en/wiki/metalworking-recipes/).
+The kiln shell uses the obelisk mesh approach. Each section bakes its own oriented quads on resource reload. GeckoLib draws the mechanism across four core cells and an optional feeder and uses the same rig on the block item. The windbag interpolates corresponding vertices in the closed and drawn Blockbench meshes. The kiln has its own layered 128 × 128 material atlas. The `workpiece`, `embers`, `spout` and `mould` pivots carry the ore, coals, stream and castings. The casting renderer follows the baked cup, inclined runner and four recessed dies. The same beveled surface fills, develops an oxide skin, cools to the metal profile colour and rises on the knockout pins. Edit the two Blockbench projects in `src/main/resources/blockbench_model_artisan`, then run `python tools/artisan/author_draft_kiln.py --export`. Register ore conversions through [metalworking recipe data](/en/wiki/metalworking-recipes/).
 
 Add material work through [metalworking JSON](/en/wiki/metalworking-recipes/) and final assembly through [assembly JSON](/en/wiki/forgery-recipes/). Register output metadata with the public facade:
 
@@ -76,7 +90,7 @@ ForgeryAPI.registerCompletion(context -> {
 
 ## Verifying
 
-Run `python tools/artisan/check_kiln_mesh.py` after editing the kiln shell. It checks the exported UVs and tests front-facing sightlines onto the cup, the channel floor and the ends of the four branch runners.
+Run `python tools/artisan/check_kiln_mesh.py` after editing the kiln shell. It checks the exported UVs and tests front-facing sightlines onto the cup, the channel floor and the ends of the four branch runners. It also checks the crank linkage, hopper openings and chute clearance.
 
 Run `gradlew.bat -I tools/artisan/gametest.gradle runArtisanTest` for loaded-world material commits, block-entity/tongs persistence, single-drop conservation and the complete tanning station sequence. It also covers real use callbacks in four rack facings, exact vessel pours and one-source/one-bucket conservation. It does not simulate mouse input or establish visual acceptance.
 

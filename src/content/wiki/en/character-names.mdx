@@ -3,7 +3,7 @@ title: "Character names"
 description: "Choose a translated fantasy name for your character and meet named citizens, adventurers and merchants."
 category: core
 order: 35
-updated: 2026-11-02
+updated: 2026-12-20
 ---
 
 The name catalogue contains complete fantasy names in English and Simplified Chinese. You can choose a preset during the first character-creation step or enter your own name. Generated NPCs draw from the same traditions.
@@ -41,7 +41,9 @@ Supporter arrival and departure announcements use the current character name, wi
 
 ## How NPCs address you
 
-Before your first conversation with each NPC or villager, they ask what to call you. Choose your full name, the short name shown in the choice or **adventurer**. The conversation you were about to have continues after your answer, including a selected quest or shop topic.
+Most NPCs and villagers ask what to call you the first time you speak. Pick your full name, the short form shown in the menu or **adventurer**. The conversation then picks up where you left it, including any quest or shop topic you chose.
+
+You can chat with an adventurer who has no allegiance or ask about a hire without giving your name. Choose **Introduce myself and chat** when you want to give them a name to use. Until then, they call you **adventurer**.
 
 Each NPC remembers your choice separately for each player. Full and short names follow your current character name when you next talk. The short form uses the first segment before a space or middle dot; a name without either stays intact. Leaving before answering does not save a preference or advance the queued conversation.
 
@@ -57,7 +59,9 @@ Unnamed non-unique IsekaiExpansion NPCs receive names when they load. Villagers 
 
 Unique characters and existing custom names keep their names. Brokers and guild receptionists use the format **name · job**. Naming does not run every tick or rename an NPC when its culture changes. Once assigned, its translated name is stored with the entity and survives reloading.
 
-When you first speak to Selene, the dialogue shows Selene · The Azure Moon. Evelina introduces herself under the title Magic Caster. For NPCs with a private name, the speaker heading and `{name}` show their role or type until they trust you. Open the conversation again after reaching Trust to see the full name, including any saved job suffix. Allegiance alone does not reveal it. Villagers and other NPCs without a trust relationship keep their role label.
+An adventurer or a town resident can introduce themselves before they trust you. Their name appears in the speaker heading during the introduction. Finish the exchange to remember it. If you close the window early, they can introduce themselves again. Each player learns the name separately.
+
+Other speakers use their public title, role or type in the heading and `{name}`. Selene, Pyra and Mythra use their public names. Evelina appears as Magic Caster. Once an NPC trusts you, reopen the conversation to see their full name and any saved job suffix. Allegiance alone leaves private names hidden.
 
 This affects dialogue presentation. It does not rename the entity or hide world nameplates.
 

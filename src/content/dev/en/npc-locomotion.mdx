@@ -3,7 +3,7 @@ title: "NPC locomotion"
 description: "Ground gait, navigation caches, obstacle flight, landing and swimming contracts for NPC controllers."
 category: systems
 order: 61
-updated: 2026-10-10
+updated: 2026-12-21
 ---
 
 NPC movement combines a continuous ground-speed solver with a phase-based flight/swim controller. These are internal runtime classes under `internal.ai.travel`, not public API facades; use them when extending the mod's NPC implementation.
@@ -20,7 +20,7 @@ The base entity installs `NpcConfig.flightSettings` and default swim settings. `
 
 ### Ground gait
 
-Follow travel, ground commands and combat approach share the entity's gait controller. Follow supplies the player's sprint flag and no urgency. Ground commands and combat request urgency only when `sprintRange > 0` and goal distance reaches that range. A held follow position relaxes the solver; exclusive traversal resets it. Ending the follow task clears its movement/look memories, traversal state and sprint flag.
+Follow travel, ground commands and combat approach share a gait controller. A sprinting leader lowers the follow threshold. With sprinting enabled, combat approach becomes urgent at 2 blocks beyond engagement distance. An urgent route starts sprinting immediately when at least 1.5 blocks remain beyond the stopping distance. Holding position relaxes the controller.
 
 The current demand calculation includes a gap-scaled ceiling. `steps` is elapsed ticks, except resumed sampling uses `1`. A stale sample refreshes distance/position and closing rate; it does not itself call the full `reset()`.
 
@@ -77,6 +77,12 @@ These ranges expand the bounding box between endpoints; they are not maximum tra
 Ground reachability reuses its result for less than `20` ticks while the destination stays within `1.5` blocks. A moved destination bypasses that cache. Air/swim routes rebuild when absent, mode-changed, target moved more than `1.5` blocks, age exceeds `30` ticks, or the next segment loses clearance. Finished routes rebuild except while a swim route retains a clear final approach. Thus `30` ticks is an age limit, not a minimum interval between searches. Failed water routes use a `10`-tick retry delay; missing air routes are not negatively cached.
 
 Clear direct travel returns the destination without a route. Waypoint completion radii are `0.85` blocks for air and `0.7` for swim; selection looks up to `7` nodes ahead for a clear segment. A client waypoint query simply returns its requested destination. Starting/stopping normal navigation clears route caches. `stopGroundNavigation()` releases only the walking path, preserving air/swim routes during movement ownership transfer.
+
+When a town NPC finishes a ground leg, `NpcNavigation.onGroundArrival` can hand the next leg to the movement controller in the same tick. The callback belongs to the exact path. An interruption, a different route or a changed shift cancels the handoff. Only the starting cell underfoot can be skipped. To test this, watch a resident walk through two consecutive door nodes, then interrupt the return trip with dialogue. Check that the turn stays on the right floor and the resident gives up the old route.
+
+When two people in a district share a lane, `TownWalkingPace` lets the follower ease back as the gap closes. It adjusts the speed of the existing path. Watch the market traders round a corner together, then check that people travelling in opposite directions can pass. Stairs and reserved passages keep their own movement rules.
+
+For a tight corner, watch the inside shoulder as a worker rounds the covered crate at the Carriage Exchange. On level ground a town walker finishes the approach before turning sharply or changing legs. If the public path runs through a reserved activity spot, the planner can spend one extra search to go around it. When that search is unavailable or fails, the original public path remains usable. Private floors stay off limits.
 
 POI movement locks block new navigation. During a move command, unrelated entity targets and positions outside `1.5` blocks of its target are rejected. The dedicated follower-traversal entry point accepts an intermediate path while retaining the POI lock check.
 
@@ -178,7 +184,7 @@ These are Java record/builder fields in `NpcConfig`, not data-pack JSON. Other c
 | --- | --- | --- | --- |
 | `walkSpeed` | `double` | `1.0` | Ground navigation scale; solver uses at least 0.15. Constructor does not clamp this field. |
 | `sprintSpeed` | `double` | `1.35` | Upper blended navigation scale; solver raises it to at least effective walkSpeed. |
-| `sprintRange` | `double` | `12.0` | Blocks; command/combat urgency requires a positive value and distance at least this value. Also scales the gait gap gate. |
+| `sprintRange` | `double` | `12.0` | Command sprint threshold in blocks. A positive value enables combat pursuit sprinting. |
 | `swimRange` | `double` | `3.0` | Active-swim pose entry distance in blocks; constructor clamps to at least 0. |
 | `swimStopRange` | `double` | `1.6` | Active-swim pose exit distance; clamped to 0–swimRange. |
 | `followRange` | `double` | `32.0` | Follow task range in blocks; formation/leash policy may narrow it. |

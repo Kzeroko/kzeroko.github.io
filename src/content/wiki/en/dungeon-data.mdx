@@ -3,7 +3,7 @@ title: "Dungeon data and authoring"
 description: "Define native dungeon layouts, encounter scripts, temporary upgrades and placed authoring blocks."
 category: data
 order: 94
-updated: 2026-12-12
+updated: 2026-12-16
 ---
 
 A native dungeon combines a server definition, Jigsaw templates and a configured entrance in the world. Scripts control encounters, gates and completion; selecting a mode alone does not build those encounters.
@@ -12,7 +12,7 @@ A native dungeon combines a server definition, Jigsaw templates and a configured
 
 Definitions live at `data/<namespace>/dungeons/**/*.json`. A file normally uses its resource ID, unless `id` overrides it. Jigsaw pools and templates remain ordinary world-generation resources; titles and messages use client language files.
 
-You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the visitors’ grille just outside the upper gaol gate. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. The muster gives the party seven seconds to rally. The west and north shutters descend once everyone is in the yard and clear of the gates. Both galleries stay open to the yard. Defeating the turnkeys raises both shutters and opens the southern postern into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Use your main hand to claim your share from the funerary chests. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. After a clear, each participant can enter the vault again in 120 seconds.
+You can enter the grounds of Mourning Abbey from any side. Follow the bell walk on the west or the terraced stair from the eastern grave garden. Both lead to the copper tree seal that opens into the Mourning Vault (`isekaiexpansion:mourning_vault`). Parties arrive in the nave, the pall shelter, the porters’ room or the visitors’ grille just outside the upper gaol gate. Clear the goblin watch to reach the cistern bridge or fight the archive keepers for the sluice stair. From the Hall of Lamps, the registry and visitors’ grille lead to the upper prison gallery. The muster gives the party seven seconds to rally. Once that time runs out, the west and north shutters descend even if a teammate stayed outside. Both galleries stay open to the yard. Defeating the turnkeys raises both shutters and opens the southern postern into the shale. A few cells hold confiscated goods. Listen for bolts and watch for arrow slits. The deep overflow leads back to the mill. Beyond the brood you can walk the shaft rim or climb the bell gallery and unlatch the high postern. The Chapel of Names and the armoured procession open separate routes into the final district. Use your main hand to claim your share from the funerary chests. The reliquary wayfold leads back to the arrival nave. Beneath the cistern, the dry distributor leads to a burial register and a counterweight crypt. Defeat the Ossuary Regent in the audience hall to open the return chapel. After a clear, each participant can enter the vault again in 120 seconds.
 
 Place an unlit Vigil Brazier (`isekaiexpansion:vigil_brazier`) in each exploration room that should count toward Extreme difficulty. The party must light every brazier in its generated layout before the final boss appears. A brazier counts once for the whole party. The last one rings for the party and announces the change. A layout with no braziers stays at its ordinary difficulty.
 
@@ -139,7 +139,7 @@ The boss result opens on your grade and placement. If only your companion scored
 | `scripts[].actions[].clear_gate` | `array<int>` | Absent | The linked controller unlocks after this hazard clears. Uses the same triggering frame as offset. |
 | `scripts[].actions[].offer_powerup_on_clear` | `boolean` | true | Allows a rogue perk on clearance for encounters that meet the wave and monster requirements below. Set false to disable the offer. |
 | `scripts[].actions[].encounter_gates` | `array<array<int>>` | [] | Up to eight relative controller positions within 48 blocks on each axis. Requires room bounds. Clearing the encounter releases its hold on each gate. |
-| `scripts[].actions[].seal_delay_ticks` | `int` | 100 | Minimum rally time for an encounter with gates. Accepts 20–1200 ticks (1–60 seconds), default 5 seconds. Afterward the entrance waits for every living, non-spectating participant in the instance world to enter the room and for the doorway to clear. |
+| `scripts[].actions[].seal_delay_ticks` | `int` | 100 | Rally time before the entrance shuts. Accepts 20–1200 ticks (1–60 seconds), default 5 seconds. One living participant inside is enough to seal the room. The gate moves players in its path to nearby safe footing when possible. Each panel blocks passage as soon as it finishes closing, even if a player is crawling there. |
 | `scripts[].actions[].encounter_bounds` | `array` | Required for encounter gates and the final boss roster | Use 1–4 boxes to cover the fighting floor and its galleries. Each box contains two inclusive integer corners in the ward’s right, top and outward axes, from −64 to 64. Keep the respawn refuge and the far side of each gate outside these boxes. An open boss arena can use this field on its own. |
 | `scripts[].actions[].portal_size` | `array<number>` | [1.6, 2] | Width and height in blocks for `spawn_return_portal`, each from 0.5 to 32. |
 | `scripts[].actions[].completion_delay_ticks` | `int` | 600 | complete extraction delay: nonpositive uses 600 ticks (30 seconds), then clamps to 20–12000 ticks (1–600 seconds). Ignored by other actions. |
@@ -195,7 +195,7 @@ A wave ends after its last batch has spawned and every tracked enemy has been de
 
 In rogue-like mode, a two-wave encounter must have at least 7 monsters across both waves to offer a perk on clearance. Encounters with 3 or more waves qualify at any monster count. Reinforcements use the latest online party size. The Mourning Vault’s corridor patrols and the Ossuary Regent’s summoned waves give no clear perk.
 
-A return portal lets the group leave early when the mode allows it. Once `complete` starts extraction, touching the gold portal completes the run for the party. The countdown also completes it with a participant present. Timed dungeons still apply their original deadline.
+Before extraction, the mode determines whether you can use a return portal. Once `complete` starts extraction, the gold portal can take the party home early only after every registered member has claimed every treasury chest and the last reward has been delivered. Ordinary caches are optional. If someone disconnects before claiming, the group can wait for the countdown. It completes with a participant present, even if the original time limit has since elapsed.
 
 Before entering a `must_complete` dungeon, you can buy a Rare Return Crystal from a VillagersPlus occultist. Each occultist stocks 64 per restock at a base price of 1200 bronze each. Hold the crystal for 60 ticks (3 seconds) to return to your entrance with your followers. A successful escape consumes the crystal in survival and forfeits your clear reward. Other party members can stay and finish the run.
 
@@ -269,28 +269,42 @@ Set your respawn point at the altar under the centre lantern of the Abbey’s ea
 
 Mourning Vault caches draw basic supplies 2–3 times. Arrows come in bundles of 1–6, steel ingots come singly, and iron ingots, leather, amethyst shards and spectral arrows come in bundles of 1–2. Treasury chests draw 4–6 times and can give up to 20 arrows in one draw.
 
-Defeat the Ossuary Regent and pass through the gate to the two treasury chests. Every player can claim each chest once and receives one wearable relic per chest. Every player can also claim each ordinary cache once, with a separate 3% relic chance on each roll. Both chest types use `isekaiexpansion:dungeon_rewards/relics`. It picks a common, uncommon or rare tier with relative weights of 30, 14 and 5, then draws equally among that tier’s rings, pendants, belts and other wearable relics.
+Each player can claim each chest once. Light every vigil brazier before the Ossuary Regent appears to start the Exalted Vigil. Once you defeat the Regent, both chests beyond the gate use the Exalted treasury rewards. The 16 caches along the route keep their ordinary rewards.
 
 The next player can open a chest as soon as it throws the last stack of the previous roll. Each stack is reserved for its opener for 10 seconds (200 ticks) from the moment it drops. After that, anyone can collect it. To limit the number of players who can claim a custom chest, set `MaxClaims` to a positive number in its editor. A value of 0 lets everyone claim once.
 
-Ordinary caches use `isekaiexpansion:dungeon_rewards/cache` and the two exit chests use `isekaiexpansion:dungeon_rewards/treasury`. A full sweep opens 16 ordinary caches and 2 exit chests. The last column shows the average for one player claiming all 18 chests.
+Ordinary caches use `isekaiexpansion:dungeon_rewards/cache`. The 2 chests behind the throne share `isekaiexpansion:dungeon_rewards/treasury`. Each chest draws once from either `treasury_equipment` or `exalted_equipment` in that folder. The table gives the chance per chest.
 
-| Reward | Ordinary cache | Treasury chest | Items per full run |
+| Reward | Cache | Normal treasury | Exalted treasury |
 | --- | ---: | ---: | ---: |
-| Bound spell manuscript | 4.8% | 30% | 1.368 |
-| Unidentified registered blueprint | 3.2% | 20% | 0.912 |
-| Eligible non-vanilla forge output | 7.5% | 48% | 2.16 |
-| Wand or staff | 2% | 30% | 0.92 |
-| Ranger bow or crossbow | 2% | 30% | 0.92 |
-| Priced luxury | 4% | 18% | 1.00 |
-| Fusible Gem | 58% | 80% | 10.88 |
-| Fixed or elemental gem | 8% | 24% | 1.76 |
-| Gem Atelier reagent | 4% | 12% | 0.88 |
-| Trueform Mirror | 0% | 0.2% | 0.004 |
+| Wearable relic | 3% | 100% | 100% |
+| Bound spell manuscript | 4.8% | 30% | 30% |
+| Unidentified blueprint | 3.2% | 20% | 20% |
+| Non-vanilla forged gear roll | 7.5% | 48% | 48% |
+| Wand or staff | 2% | 30% | 30% |
+| Ranger bow or crossbow | 2% | 30% | 30% |
+| Valiant Remnant or Aegis Remnant | 0.6% | 12% | 12% |
+| Class Manual | 5.5% | 40% | 40% |
+| Priced luxury | 4% | 18% | 18% |
+| Fusible Gem | 58% | 80% | 80% |
+| Fixed or elemental gem | 8% | 24% | 24% |
+| Gem Atelier reagent | 4% | 12% | 12% |
+| Furniture pack | 0% | 1% | 1% |
+| Trueform Mirror | 0% | 0.2% | 0.2% |
+| Talent Primer | 0% | 0% | 4% |
+| Dawn Prism | 0% | 0% | 0.5% |
 
-Manuscripts and blueprints share a draw, averaging 2.28 between them per full run. Forged gear, casting weapons and ranger weapons roll independently. A full clear gives a 64.53% chance of at least one wand or staff and a 64.53% chance of at least one bow or crossbow.
+Manuscripts and blueprints share a draw. Wands and staves, ranger weapons and Remnants each get an independent draw. The two Remnant collections share the same draw. Opening all 18 chests gives you a 29.67% chance of at least one Remnant. Legendary and unique Remnants only appear in the Exalted treasury.
 
-Within either weapon family, the chances from common through unique are 36%, 28%, 20%, 10%, 5% and 1% in ordinary caches. The treasury uses 22%, 25%, 24%, 16%, 9% and 4%. Every weapon within a tier is equally likely.
+Every item within a tier has the same chance in its draw. The following weights apply after a successful roll.
+
+| Equipment | Cache | Normal treasury | Exalted treasury |
+| --- | --- | --- | --- |
+| Relics | Common, uncommon, rare · 30/14/5 | Common, uncommon, rare · 30/14/5 | Epic, legendary, unique · 90/9/1 |
+| Casting and ranger weapons | Common through unique · 36/28/20/10/5/1 | Common through unique · 22/25/24/16/9/4 | Epic, legendary, unique · 87/9/4 |
+| Remnants | Rare, epic · 20/10 | Rare, epic · 24/16 | Epic, legendary, unique · 87/9/4 |
+
+The Exalted treasury only awards epic or better equipment. A forged gear roll yields nothing if no loaded recipe qualifies. Furniture packs require both `conquest` and `believemod`. Opening both Exalted chests gives a 7.84% chance of at least one Talent Primer and a 0.9975% chance of at least one Dawn Prism.
 
 The three gem rolls are independent. The named gem draw splits equally among 8 fixed and 6 elemental gems. The reagent draw contains 13 Gem Atelier consumables. Each purse contains either 1–20 bronze coins or one of 13 luxuries. Among luxuries, a Dragon’s Tear has a 0.1% share.
 
@@ -326,7 +340,7 @@ All IDs below use `isekaiexpansion:`. A draft offers up to `3` distinct eligible
 | `breaching_blow` | `1–3` | Every 3 melee hits, the final hit knocks back enemies you can see within 3 blocks of the target and inflicts Slowness II for 2.5/3/3.5 seconds. |
 | `fletchers_snare` | `1–3` | Hit an enemy at least 8 blocks away with an arrow or bolt to inflict Slowness IV for 3/4/5 seconds. Cooldown 6 seconds. |
 | `skirmishers_step` | `1–3` | Hit an enemy within 6 blocks with an arrow or bolt to knock it back and gain Speed II/III/IV for 4 seconds. Cooldown 8 seconds. |
-| `prismatic_cadence` | `1–3` | Switch spell schools between astral energy payments to reclaim 30%/45%/60% of the new payment. Cooldown 6 seconds. |
+| `prismatic_cadence` | `1–3` | Switching schools between payments requests 30%/45%/60% of the new payment back. Spell refunds share a limit of 50% of energy paid over the last 2 seconds. Cooldown 6 seconds. |
 | `warding_verse` | `1–3` | At 50% health or less, spending astral energy on a spell restores 12%/16%/20% of your maximum health. Cooldown 20 seconds. |
 
 The Mourning Vault includes all 16 upgrades. Each player draws from the general upgrades and the weapon or magic disciplines their class can use. Combat triggers operate inside the active run’s rooms. Hit counts, the previous spell school and cooldowns survive reconnects and server restarts. Secondary damage cannot trigger a recursive chain. Timed effects expire normally after departure.

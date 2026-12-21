@@ -3,7 +3,7 @@ title: "Shared wand and staff models"
 description: "Resource profiles, optional animations and safe fallbacks."
 category: assets
 order: 105
-updated: 2026-10-25
+updated: 2026-12-21
 tags: []
 ---
 
@@ -25,7 +25,7 @@ Resolution tries a valid `focus_models/<catalog_id>.json` profile first, then th
 
 Model IDs reference baked GeckoLib geometry; texture IDs reference existing PNG resources. Animations are optional. Invalid profiles or incomplete asset pairs log a warning and try the next resolution step. If no valid visuals remain, all perspectives use the low-resolution icon; a missing icon model resolves to the ordinary missing-model placeholder.
 
-Missing-profile substitution happens in `ItemRenderer.getModel`, so external previews receive the same visible fallback. Valid profiles keep their primary model there; configured low-resolution icons are selected later by render perspective. Iceberg's detail renderer also requires IsekaiTweaks' registered `client.geckolib.IcebergCustomItemRendererMixin` to dispatch valid primary models through GeckoLib.
+Missing-profile substitution happens in `ItemRenderer.getModel`, so external previews receive the same visible fallback. Valid profiles keep their primary model there; configured low-resolution icons are selected later by render perspective.
 
 ## Steps
 
@@ -60,11 +60,11 @@ Unknown fields reject the profile and trigger fallback. Idle/cast names alone do
 
 Profile successes and failures are cached until client resource reload. Each item retains at most `128` animation managers keyed by holder and render perspective; least recently used entries are evicted. World changes and animation-cache replacement clear retained managers. Rendering does not allocate persistent stack animation IDs.
 
-## Iceberg detail rendering
+## Tooltip previews
 
-IsekaiTweaks owns the Iceberg/GeckoLib bridge. Its `IcebergCustomItemRendererMixin` scopes the supplied vertex provider across Gecko item rendering; `GeoItemRendererMixin` keeps GUI geometry, glint and emissive layers on that provider. Iceberg retains control of lighting and flushing. This applies to automatic fallback staves and wands too; changing a fallback texture is not the repair for a black detail preview.
+With model previews enabled, `TooltipPreview` measures weapons and items with a low-resolution icon using `ItemPortraitFrame`. It draws those items through `ItemPortrait.drawGui`. Other stacks use `DrawContext.drawItem`.
 
-The bridge was compiled against GeckoLib `4.8.3` and IsekaiTweaks `1.20.1-0.4.0`. Check a normal item, a fallback focus and an emissive focus in the Iceberg detail view with the target renderer. Compilation does not establish visual acceptance.
+The portrait passes the GUI vertex provider to the item renderer with `ModelTransformationMode.FIXED`. During this draw, `IsekaiIconModel` skips the small icon swap. The portrait flushes its vertices and restores GUI depth lighting. To check a focus, compare the inventory icon with the preview, then hover a second item to check its lighting.
 
 ## Checklist
 

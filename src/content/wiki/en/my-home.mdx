@@ -3,7 +3,7 @@ title: "My Home"
 description: "Housing contracts, title deed plots, shared access, furniture surveys and the rewards for sleeping at home."
 category: world
 order: 81
-updated: 2026-12-10
+updated: 2026-12-20
 ---
 
 A home is a property made from a union of block regions, with shared resident capacity and separate guest permissions. Renting secures a bed and use of the facilities; permanent residence also grants control of the home and furniture-based rest rewards. A title deed claims a plot of open land as a permanent home of your own.
@@ -22,7 +22,19 @@ Rested is `isekaiexpansion:home_rested`; Hearthbound is `isekaiexpansion:hearthb
 
 ## Finding and acquiring a property
 
-The current built-in way to open **Property Registry** is `/ise dev structurespace`, requiring operator permission level 2. It lists properties associated with the player's current structure, or the standalone home containing the player. This checkout does not wire a property-registrar NPC to that catalogue; access through a server's own integration depends on that integration.
+### Buy a house in Lucentrystel
+
+Follow the main avenue south from the north gate. On your right, a pair of blue pennants flanks the stone arch of the records house. Speak to the guild clerk at the counter. On your first visit, answer the introduction, then ask to see the register. You can also ask about moving walls and sharing building access.
+
+The register lists 30 houses for 14 to 27 gold each. The other 11 belong to local households. You’ll see neighbours running errands by day and heading home in the evening. They sleep upstairs in their own beds and leave yours alone.
+
+Choose **View house** to check the floor area, facing, price and a detail you can spot on site. Ask for directions before signing if you want to walk through it. The clerk can point out a distant home even before its street comes into view.
+
+Each purchase gives one owner the whole house. You can move exterior walls, change the roof, replace the floor and rebuild inside the marked volume. Leave the public paving, neighbouring plots and buried registration block in place. Open **My Home** with `/ise home` to manage who may help. You can buy a house here without using a land-claim item.
+
+### Other property catalogues
+
+Operators with permission level 2 can use `/ise dev structurespace` to open **Property Registry** for the current structure or the standalone home they are inside. This screen has its own rental and purchase controls.
 
 Select a room in the list to see it, live or as a map, with its standing and free places. The contract desk shows your funds, the rate per started day and the purchase price, and says whether your funds cover each contract; a contract they do not cover stays disabled. Choose a rental length with the stepper or a preset, then propose the rental or the purchase.
 
@@ -48,17 +60,17 @@ A room whose free places are held for the current residents' team shows **Reserv
 
 ## Claiming land with a title deed
 
-Use a title deed to open **Title Deed Survey**. It proposes a square plot ahead of you that starts 3 blocks below your feet, leaving room for foundations. Shape and place the plot until the survey reads **Clear to seal**, then press **Seal deed**.
+Use a title deed to open **Title Deed Survey**. The Cottage starts ahead of you. Larger plots start around you so the far edges stay closer. The floor starts 3 blocks below your feet. Adjust the outline until you see **Clear to seal**, then press **Seal deed**.
 
-| Deed | Item ID | Rarity | Sides | Footprint | Height |
-| --- | --- | --- | --- | --- | --- |
-| Title Deed: Cottage | `isekaiexpansion:title_deed_cottage` | Common | 7–16 blocks | Up to 144 blocks | 8–20 blocks |
-| Title Deed: Garden House | `isekaiexpansion:title_deed_garden_house` | Uncommon | 9–22 blocks | Up to 256 blocks | 10–24 blocks |
-| Title Deed: Manor | `isekaiexpansion:title_deed_manor` | Rare | 12–28 blocks | Up to 484 blocks | 12–32 blocks |
-| Title Deed: Homestead | `isekaiexpansion:title_deed_homestead` | Epic | 16–40 blocks | Up to 900 blocks | 12–32 blocks |
-| Title Deed: Farmstead | `isekaiexpansion:title_deed_farmstead` | Legendary | 20–56 blocks | Up to 1600 blocks | 14–40 blocks |
+| Deed | Item ID | Rarity | Starting square | Either side | Maximum footprint | Height |
+| --- | --- | --- | --- | --- | --- | --- |
+| Title Deed: Cottage | `isekaiexpansion:title_deed_cottage` | Common | 32 × 32 | 8–48 blocks | 1024 blocks | 8–40 blocks |
+| Title Deed: Garden House | `isekaiexpansion:title_deed_garden_house` | Uncommon | 64 × 64 | 10–80 blocks | 4096 blocks | 10–56 blocks |
+| Title Deed: Manor | `isekaiexpansion:title_deed_manor` | Rare | 96 × 96 | 14–128 blocks | 9216 blocks | 12–72 blocks |
+| Title Deed: Homestead | `isekaiexpansion:title_deed_homestead` | Epic | 128 × 128 | 18–160 blocks | 16384 blocks | 14–88 blocks |
+| Title Deed: Farmstead | `isekaiexpansion:title_deed_farmstead` | Legendary | 160 × 160 | 24–192 blocks | 25600 blocks | 16–112 blocks |
 
-The footprint is width × depth, so a plot can trade length for width within its sides. This checkout does not place deeds in loot, trades or recipes; they reach players through a server's own integration or `/give`.
+The square uses the full footprint. Shorten one side before extending the other. A Manor fits either a 96 × 96 courtyard or a 128 × 72 hall and garden. Both cover 9216 blocks. Servers supply deeds through their own integrations or `/give`.
 
 | Survey control | Effect |
 | --- | --- |
@@ -128,15 +140,15 @@ Open **My Home** in the status screen or run `/ise home`; the long command root 
 
 **Refresh** (R) asks the server for a new reading and looks at every listed property again, so changes inside them reach the map and the pictures. The boundaries button (B) enables your personal world preview: permanent homes are gold and rentals blue. The preview refreshes every 100 ticks (5 seconds), fades out by 96 blocks from the property's envelope, and hides an expired rental. Disconnecting turns it off.
 
-**Guide** (G) closes the screen and lights a guiding lamp over the selected property. A lodging receptionist lights the same lamp when you ask where a room is or sign for one. The lamp is drawn within 128 blocks of the camera, so the button only works in the property's realm and within that distance.
+**Guide** (G) closes the ledger and lights a lamp over a property in the same realm within 128 blocks. At a counter, ask for directions or sign a contract to light the lamp. The house registrar can also guide you from farther away.
 
 | Lamp state | Behaviour |
 | --- | --- |
-| Lit | The room's outline pulses through walls. While the room is out of view, a pointer beside the crosshair shows which way to turn and how far away it is. |
-| Noticed | Facing the room for about 0.9 seconds, walls included, counts as noticing it: the lamp flares once and fades over 2.4 seconds. |
+| Lit | Within 128 blocks, the outline pulses through walls. Turn toward the pointer beside the crosshair. A distant home straight ahead shows its distance until you get close enough to see the outline. |
+| Noticed | Within 32 blocks, look at the property for about 0.9 seconds, even through a wall. The lamp flashes once and fades over 2.4 seconds. |
 | Arrived | Stepping inside the room flares the lamp and puts it out within 1.2 seconds. |
-| Time limit | 600 ticks (30 seconds) from Guide, 1800 ticks (90 seconds) from a receptionist. The time only runs while no screen is open, and an unnoticed lamp fades over its last 3 seconds. |
-| Left behind | Changing realm puts the lamp out at once, and so do 15 seconds spent more than 128 blocks from the room. |
+| Time limit | Guide lasts 600 ticks (30 seconds), a lodging desk 1800 ticks (90 seconds) and the house register 3600 ticks (3 minutes). Time pauses while a screen is open. An unnoticed lamp fades over its last 3 seconds. |
+| Left behind | Changing realm puts the lamp out immediately. After you first come within 128 blocks, spending 15 seconds outside that range also puts it out. |
 
 ### Live view
 
@@ -186,7 +198,7 @@ Each permanent resident keeps full authority. Guests do not occupy resident slot
 
 Renters always retain Use and Sleep while their contract is active. Other rights need a grant. Sneaking while placing a block avoids the separate use check on the clicked block; placement still requires Build.
 
-The Household page shows the team rule and every guest rule as a row of five seals, one per permission. Click a seal to grant or revoke that permission, or strike a guest's row to remove the rule. A guest is added by displayed name or UUID, or with one of the suggested known players, and starts with Use. Up to 128 individual rules are stored.
+The Household page shows the team rule and every guest rule as a row of five seals, one per permission. Click a seal to grant or revoke that permission, or strike a guest's row to remove the rule. Enter an account name, a unique character name or a UUID, or pick a suggestion. New guests start with Use. Up to 128 individual rules are stored.
 
 The screen sends one household edit at a time. While an edit is waiting, its row shimmers with the change you asked for and the other seals hold still; the page settles when the answer arrives, or after 1500 ms without one. A refused edit shows its reason on screen.
 

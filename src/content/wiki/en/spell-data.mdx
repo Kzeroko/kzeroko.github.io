@@ -3,7 +3,7 @@ title: "Spell data"
 description: "Current spell stages, projectiles, visuals, binding pools, item assignments and astral-energy maps."
 category: data
 order: 40
-updated: 2026-12-07
+updated: 2026-12-14
 ---
 
 Spell Engine owns spell definitions, binding pools and item assignments; IsekaiExpansion adds a separate astral-energy map. This page is checked against Spell Engine 1.10.10+1.20.1 and covers the active-spell, projectile, visual and item formats used by this integration.
@@ -263,15 +263,15 @@ The bundled healing entry is:
 
 ```json
 {
-  "isekaiexpansion:healing": 8
+  "isekaiexpansion:healing": 12
 }
 ```
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `isekaiexpansion:healing` | `integer` | tier budget when absent | Example dynamic spell-ID key. Here it sets base cost to 8; every nonempty key is accepted without checking spell existence, and values must be positive to be inserted. |
+| `isekaiexpansion:healing` | `integer` | tier budget when absent | This key sets the healing spell’s base cost to 12. The loader accepts any nonempty spell ID without checking that it exists. Costs must be positive. |
 
-There is no wrapper or metadata field. Other keys are other spell-ID strings. Final costs also use talent, origin and airborne modifiers; channels pay per successful delivery. Unmapped spells use fallback budgets 5, 10, 18, 28, 40 and 60 for tiers 1–6; tiers above 6 also use 60. These budgets do not limit the supported tier. Costs are divided across channel deliveries with a rounded-up minimum of 1. Local binding replaces experience requirements with school talent; manuscripts and all default spell budgets are listed in the [spell catalog](/en/wiki/spell-catalog/).
+Each key names one spell. Entries for channels pay per successful delivery. Missing magic entries use the whole-cast budgets for tiers 1–13 in order, `8, 13, 20, 30, 44, 60, 80, 104, 132, 164, 200, 240, 284`. Tiers outside that range use the nearest endpoint. Divide a fallback channel budget by its delivery count and round up to at least 1. See the [spell catalog](/en/wiki/spell-catalog/) for authored values.
 
 ## Full example
 

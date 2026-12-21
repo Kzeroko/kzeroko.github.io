@@ -3,7 +3,7 @@ title: "Terrain and landmarks"
 description: "KTM2's terrain families, the unique World Tree, atmosphere and operator location commands."
 category: world
 order: 176
-updated: 2026-12-03
+updated: 2026-12-19
 ---
 
 KTM2 combines a bundled FreeTerraForged landscape with `20` custom terrain families. Mountains, settlement plains, a saved World Tree and exotic districts share the Overworld, with placement constrained by the original geography.
@@ -29,7 +29,7 @@ KTM2 combines a bundled FreeTerraForged landscape with `20` custom terrain famil
 | Giant Stone Valley — `isekaiexpansion:giant_stone_valley` | Dry winding valley framed by broad tilted slab arches, broken formations and terraced escarpments. |
 | Riftborne Monolith — `isekaiexpansion:riftborne_monolith` | A colossal floating monolith above a broken pedestal, surrounded by smaller fragments and enclosing ridges. |
 | Infernal Deep Cavern — `isekaiexpansion:infernal_deep_cavern` | Basalt chamber with stalactites, lava channels and descending dry terraces. |
-| Sunken Azure Grotto — `isekaiexpansion:sunken_azure_grotto` | Turquoise pools, mossy terraces, waterfalls and scattered masonry remnants. |
+| Sunken Azure Grotto — `isekaiexpansion:sunken_azure_grotto` | Look for the broken arches of an aqueduct among turquoise pools, mossy terraces and waterfalls. |
 | Viridian Toxic Depths — `isekaiexpansion:viridian_toxic_depths` | Irregular green pools separated by dry ridges and stone crossings. |
 | Worldroot Hollow — `isekaiexpansion:worldroot_hollow` | Braided giant roots, elevated root paths and organic growths within a stone cavern. |
 
@@ -38,6 +38,19 @@ The exotic family IDs are category identities for location commands. Generated e
 The additional default palette IDs are `isekaiexpansion:abyssal_volcano_basalt`, `isekaiexpansion:garden_of_the_firmament_verdant`, `isekaiexpansion:giant_stone_valley_weathered`, `isekaiexpansion:riftborne_monolith_riftstone`, `isekaiexpansion:infernal_deep_cavern_basalt`, `isekaiexpansion:sunken_azure_grotto_azure`, `isekaiexpansion:viridian_toxic_depths_viridian`, `isekaiexpansion:worldroot_hollow_ancient`.
 
 The bundled landscape favours plains and steppe over mountain terrain, uses gentler mountain height scales and includes warm, dry climate regions for deserts. Mixed terrain keeps the elevation scale of each contributing terrain. These generation changes affect new terrain; existing generated chunks keep their saved blocks and biomes.
+
+### Underground galleries
+
+Even outside a named chamber, look for branching fissures beneath sloping rock ribs. Low shelves lead to wider junctions, and worn paving sometimes marks a ruined crossing. These passages keep the local underground biome.
+
+These biomes occupy smaller chambers between the large districts. The levels below come from the bundled encounter zones.
+
+| Biome | Level | What to look for |
+| --- | --- | --- |
+| Lamplight Hollows · `isekaiexpansion:lamplight_hollows` | 18 | Mushroom shelves, moss and hanging vines. |
+| Mistwell · `isekaiexpansion:mistwell` | 24 | Look for amethyst fans by the water. In some chambers, stairs on opposite banks lead to a ruined arcade above four pools. |
+| Silver Fault · `isekaiexpansion:silver_fault` | 27 | Sloping rock shelves and exposed silver. |
+| Goblin Warren · `isekaiexpansion:goblin_warren` | 31 | Follow the narrow hillside path to a camp beneath a broken aqueduct. Two flights of stairs lead up to the old channel. A ladder reaches the first landing. [Goblin patrols](/en/wiki/natural-spawning/) need room and darkness to form. |
 
 ## World creation and placement
 
@@ -67,7 +80,7 @@ Great Plains use a separate planner and a buildable core that can shrink when th
 | Cavern atmospheres | Infernal warmth, azure water light, green low mist and muted root glow use the same shader overlay. |
 | Toxic pools | With the default setting, water contact in Viridian Toxic Depths applies Poison to survival/adventure players. Creative and spectator players are excluded; `viridianToxicDepths.toxicWater` disables this behaviour. |
 | Shader preference | `autoPatchExoticShaders` is local. A compatible overlay is applied in memory when the pack loads, without rewriting the pack. |
-| Configuration | The server owns generation and synchronises terrain presentation settings at login through IsekaiCore `0.4.0-build82`. Already generated chunks are not rebuilt by a config edit. |
+| Configuration | The server owns generation and synchronises terrain presentation settings at login through IsekaiCore `0.4.0-build86`. Already generated chunks are not rebuilt by a config edit. |
 
 ## Finding a landmark
 

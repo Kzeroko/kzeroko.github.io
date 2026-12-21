@@ -3,7 +3,7 @@ title: "命运天平 API"
 description: "注册选项与效果、评估草稿，并提交服务器权威命运天平档案。"
 category: api
 order: 145
-updated: 2026-11-25
+updated: 2026-12-21
 ---
 
 `FateBalanceAPI` 是命运天平注册、查询和服务器验证提交的公共门面。定义属于公共端内容，供预览与验证共用；效果单独注册，由运行时统一协调。
@@ -146,7 +146,7 @@ static FateBalanceCommitResult applyProfile(
 
 家园休息效果提高每日战斗经验额度。命运天平可修饰战利品额度与战利品、任务途径发放的经验。读取额度时按当前效果计算，已经消耗的额度会保留。 [等级成长](/zh-cn/wiki/leveling/)。
 
-经验通过 `ICPlayerExpEvents.MODIFY_GRANT` 修正。异界扩展的固定任务经验和等级药水使用 `PlayerExperienceAPI.grantFixed`，单独结算地下城的理智裂痕。同一命途内按效果注册顺序执行，不逐项隔离异常，也不保证跨命途顺序。
+战利品和任务经验通过 `ICPlayerExpEvents.MODIFY_GRANT` 修正。脚本通过 `PlayerExperienceAPI.grantFixed` 发放固定经验时，单独结算地下城的理智裂痕。同一命途内按效果注册顺序执行，不逐项隔离异常，也不保证跨命途顺序。
 
 ### 图标合成
 

@@ -3,7 +3,7 @@ title: "Villager deployment"
 description: "Deploy lightweight service villagers through markers or Java."
 category: api
 order: 105
-updated: 2026-10-25
+updated: 2026-12-20
 tags: []
 ---
 
@@ -64,7 +64,9 @@ Residents retain vanilla merchant data at profession level 5. Changing professio
 
 Idle residents keep looking at a visible player within 6 blocks. Target searches and visibility checks run every 10 ticks (0.5 seconds), while the active gaze refreshes every tick independently of movement planning. Dead, spectator, distant or departed targets are released; dialogue and trade partners take priority.
 
-Native landmark/editor fresh placement now uses the same activation policy as `VillagerAnchorProcessor`: enable the post and remove source `Resident`, `Origin` and `Dimension`. Profession, appearance, restocking, protection, wandering radius and yaw are preserved. The immutable outpost capture contains 17 disabled posts; runtime tests pass every one through real proto-chunk placement and compare the ordinary processor output. This is a placement initialization rule, not a chunk-load respawn rule.
+Fresh placement through the landmark generator or an editor with runtime reset enabled uses the same activation policy as `VillagerAnchorProcessor`. It enables the post and removes the source `Resident`, `Origin` and `Dimension`. Profession, appearance, restocking, protection, wandering radius and yaw survive. Loading a saved chunk retains the resident binding.
+
+Lucentrystel preserves the 17 captured posts and adds a fixed, protected `villagersplus:alchemist` at Threeleaf Bottle. The west-facing post at local `432, 8, 243` has a wander radius of 0 and a restock interval of 12000 ticks. Its west-facing VillagersPlus table sits at `432, 9, 242`. Check the indexed job site when the chunk loads, then open the table and trade across the counter.
 
 ## Related
 

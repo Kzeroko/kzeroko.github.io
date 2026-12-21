@@ -3,7 +3,7 @@ title: "Armour appearance rendering"
 description: "Trinkets-backed cosmetic storage, scoped equipment reads and the shared armour drawer."
 category: client
 order: 186
-updated: 2026-11-22
+updated: 2026-12-20
 ---
 
 Armour appearance is an internal client rendering subsystem backed by Trinkets inventory. Player controls and where to find a seal are in [Armour transmogrification](/en/wiki/armor-transmogrification/).
@@ -21,7 +21,11 @@ Armour appearance is an internal client rendering subsystem backed by Trinkets i
 
 ## Runtime model
 
-Trinkets stores and synchronises cosmetic equipment. The server saves the four slot switches on the wearer in `isekaiexpansion:armor_visibility`. Changes synchronise to the wearer and tracking clients and survive respawn. Each viewer’s registry-item display rules stay in `config/isekaiexpansion-armor-display.json`.
+Trinkets stores and synchronises cosmetic equipment. The server saves visibility choices in `isekaiexpansion:armor_visibility` and synchronises them to the wearer and tracking clients. The choices survive respawn. Each viewer’s item rules stay in `config/isekaiexpansion-armor-display.json`.
+
+In the saved and synchronised `Hidden` byte, bits 0–3 hide armour by equipment slot and bit 4 hides the backpack. `ArmorVisibility.mask()` returns only the armour bits, including when capturing a copy of the wearer.
+
+With Backpacked installed, `SetArmorVisibilityPacket` accepts slot 4 for the sender’s backpack. Without it, the server ignores that slot. On the client, the Backpacked Fabric 3.0.6 integration checks the wearer’s switch when `FabricBackpackHelper.isBackpackVisible` returns. Clearing the switch leaves Backpacked’s own visibility decision intact.
 
 `ArmorAppearance` scopes equipment reads to the current draw and restores the previous frame in `finally`. A hidden slot yields an empty rendered stack. A seal or empty appearance slot draws the equipped piece. A matching cosmetic armour piece supplies its own render stack.
 

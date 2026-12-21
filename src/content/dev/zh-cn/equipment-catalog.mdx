@@ -3,7 +3,7 @@ title: "装备目录运行机制"
 description: "用一份装备定义统一注册、默认资源与可重载的平衡数值。"
 category: systems
 order: 100
-updated: 2026-10-23
+updated: 2026-12-19
 tags: []
 ---
 
@@ -13,7 +13,7 @@ tags: []
 
 `net.kzeroko.isekaiexpansion.api`中的`EquipmentAPI`把工作委托给`internal.equipment`。实现类型属于内部约定，不是供其他模组扩展的公开API。
 
-集合定义直接提供注册信息、槽位标签、默认物品模型、施法主手低分辨率模型和战斗父资源，不需要装备数据生成步骤。配方仍单独制作。魔杖与法杖使用共享主模型和可选动画配置。
+集合定义直接提供注册信息、槽位标签、默认物品模型、武器与盾牌的低分辨率模型和战斗父资源，不需要装备数据生成步骤。配方仍单独制作。魔杖与法杖使用共享主模型和可选动画配置。
 
 ## 运行时模型
 
@@ -22,7 +22,7 @@ tags: []
 | `EquipmentCatalog` | 读取`equipment/catalog.json`及有序集合，在注册前校验定义。 |
 | `EquipmentRegistry` | 注册固定的物品标识，按类型和隐藏部位数据选用通用实现。 |
 | `EquipmentResources` / `EquipmentResourcePack` | 缓存默认资源字节，并将其放在普通资源包之下。显式资源包内容优先，标签默认合并，声明替换时除外。 |
-| `EquipmentRuntime` | 解析不可变平衡快照，缓存属性查询与施法主手修正量，成功重载时替换已装备加成。 |
+| `EquipmentRuntime` | 解析不可变平衡快照，缓存属性查询与手持物品的修正量，成功重载时替换已装备加成。 |
 | `EquipmentStorage` / `SpellStoragePolicy` | 读取时统一容器限制，不改写铭刻；检查绑定、术式替换和施放。 |
 | `EquipmentNetworking` / `ClientEquipmentAPI` | 加入与重载时同步服务端平衡数据；离开远程服务器后恢复本地默认值。 |
 | `EquipmentLightCompat` | 在客户端通过LambDynamicLights的物品光源事件注册目录内的发光声明，由该可选模组负责光照更新。 |
@@ -31,9 +31,12 @@ tags: []
 
 ## 约定
 
-- 新物品ID、物品类型、稀有度、贴图路径、武器基础数值、发光声明和隐藏部位都需要重启。客户端与服务端必须携带匹配的目录内容。
-- 可重载格式只调整属性加成和容器限制。每次缺省都从内置值开始，数据包重载失败时不启用待发布快照。
-- 每个施法主手都有 `models/lowres/` 图标模型。魔杖和法杖还获得共享的 `models/item/` 父模型；显式资源覆盖默认值。[施法器模型配置](/zh-cn/dev/focus-models/)选择几何、纹理和可选片段，并提供缺失资源回退。
+- 新物品ID、物品类型、稀有度、贴图路径、武器基础数值、盾牌类型与耐久度、发光声明和隐藏部位都需要重启。客户端与服务端必须携带匹配的目录内容。
+- 装备覆盖文件只调整属性加成和容器限制。每次缺省都从内置值开始，数据包重载失败时不启用待发布快照。
+- 目录中的武器和盾牌都有`models/lowres/`图标模型。魔杖和法杖还获得共享的 `models/item/` 父模型；显式资源覆盖默认值。[施法器模型配置](/zh-cn/dev/focus-models/)选择几何、纹理和可选片段，并提供缺失资源回退。
+- `valiant_remnant` 集合使用 `ValiantRemnantItem` 实现近战武器。除物品栏图标外，还需提供手持模型与纹理。注册时按物品 ID 为两把天之圣杯分配[装备技能](/zh-cn/dev/equipment-skills/)。
+- `aegis_remnant`集合使用继承自`ICShieldItem`的`AegisRemnantItem`。主手和副手都能举盾格挡，只有副手持盾时`stats`里的属性加成才生效。
+- 要改格挡数值，在`data/isekaiexpansion/shield_stats/<id>.json`的顶层写全`shield_res`、`shield_magic_res`、`guard_capacity`和`recovery_ticks`这四个字段。异界核心从这里读取数值，覆盖目录提供的默认值。
 - `RelicItem.canEquip`禁止同时装备同一种物品的第二件。子类通过`canEquipRelic`追加条件。
 - `hand/relic`提供`2`个自定义遗物槽，可以分别放入不同遗物；同物品去重限制仍然生效。
 - 目录加成使用完整Trinkets槽位的UUID。宝石、诅咒和物品熟练度修正量也以同一槽位标识作为种子，其中包含槽位组与索引，重名槽位不会互相覆盖强化效果。
@@ -90,13 +93,25 @@ tags: []
 | `id` | string | 必填 | 目录内唯一的路径，匹配`[a-z0-9_]+`，注册到`isekaiexpansion`命名空间。 |
 | `rarity` | enum | 必填 | IsekaiCore枚举：`COMMON`、`UNCOMMON`、`RARE`、`EPIC`、`LEGENDARY`、`UNIQUE`。最后两种使物品防火。 |
 | `role` | enum | 必填 | 设计元数据：`VANGUARD`、`BULWARK`、`MARKSMAN`、`HUNTER`、`ARCANIST`、`CLERIC`、`PRIEST`、`UTILITY`。不会施加职业使用要求。 |
-| `kind` | enum | 必填 | `RING`、`PENDANT`、`BELT`、`RELIC`、`SPELLBOOK`、`WAND`、`STAFF`、`MACE`、`HAMMER`。最后四种属于施法主手。 |
+| `kind` | enum | 必填 | 饰品与法术书使用 `RING`、`PENDANT`、`BELT`、`RELIC` 或 `SPELLBOOK`。施法主手使用 `WAND`、`STAFF`、`MACE` 或 `HAMMER`。盾牌使用`SHIELD`。近战武器使用`SWORD`、`RAPIER`、`AXE`、`SCYTHE`、`GREATSWORD`、`GLAIVE`、`HALBERD`、`LANCE` 或 `SPEAR`。远程武器使用 `BOW` 或 `CROSSBOW`。 |
 | `icon` | object | 必填 | 默认模型和资源检查使用的贴图声明。 |
 | `icon.texture` | identifier | 必填 | 含命名空间、不含`.png`的贴图标识，位于`assets/<namespace>/textures/`。禁止父目录跳转。 |
-| `icon.size` | integer | 必填 | 声明正方形贴图边长，范围`16–256`像素。当前批次使用`50`，资源测试会核对实际图像。 |
-| `weapon` | object | 不存在 | 施法主手必填，其他类型禁止。 |
-| `weapon.damage` | integer | 必填 | 通用施法主手构造时传入的非负攻击伤害值。 |
+| `icon.size` | integer | 必填 | 正方形贴图边长为 `16–256` 像素，英勇遗兵与圣盾遗珍系列都用`64`像素。 |
+| `weapon` | object | 不存在 | 施法主手和近战武器必填，其他类型禁止。 |
+| `weapon.damage` | integer | 必填 | 构造时传入的非负攻击伤害加成。 |
 | `weapon.speed` | number | 必填 | 有限的攻击速度修正量，必须大于`-4`。 |
+| `ranged` | object | 不存在 | 仅 `BOW` 和 `CROSSBOW` 必填。 |
+| `ranged.damage` | number | 必填 | 基础伤害，必须为有限正数。 |
+| `ranged.draw_ticks` | integer | 必填 | 拉弓或装填时间，范围为 1–1200 刻。 |
+| `ranged.velocity` | number | 必填 | 发射速度，必须为有限正数。 |
+| `ranged.durability` | integer | 必填 | 耐久度至少为 1 点。 |
+| `shield` | object | 不存在 | 盾牌（`SHIELD`）必填，其他类型不能填。 |
+| `shield.type` | enum | 必填 | 盾牌大小，填`SMALL`、`MEDIUM`或`LARGE`。 |
+| `shield.durability` | integer | 必填 | 耐久上限，至少2点。 |
+| `shield.shield_res` | number | 必填 | 物理格挡抗性，越高越省盾势值。必须大于0且小于1。 |
+| `shield.shield_magic_res` | number | 必填 | 魔法格挡抗性，越高越省盾势值。只对能格挡的魔法生效。必须大于0且小于1。 |
+| `shield.guard_capacity` | integer | 必填 | 持盾时增加的盾势容量，至少1点。 |
+| `shield.recovery_ticks` | integer | 必填 | 架势被破后复原所需的时间，至少1刻。 |
 | `vessel` | object | 不存在 | 施法主手和`SPELLBOOK`必填，其他类型禁止。完整内部字段见平衡数据页。 |
 | `light` | object | 不存在 | 可选的客户端发光声明。省略时不注册物品光源，需要安装LambDynamicLights。它属于启动目录，不属于平衡覆盖格式。 |
 | `light.luminance` | integer | 必填 | 光照等级`0–15`；`0`表示不注册光源。越界或小数使启动失败。 |
@@ -113,11 +128,13 @@ tags: []
 
 LambDynamicLights采用所有匹配物品光源中的最亮值。资源包可以追加光源，但较暗的来源不会降低目录声明的亮度；需要调暗或移除该注册光源时，修改启动目录中的声明。
 
-把透明PNG放到声明的贴图路径。物品名写入`language_assemble/categories/item_trinkets/`，描述写入`language_assemble/categories/weapon_tooltips/`，然后运行`./gradlew.bat assembleLanguageFiles`。目录通用实现会接入存储信息和既有描述流程。
+把透明PNG放到声明的贴图路径。近战武器和盾牌的名称写入 `language_assemble/categories/item_weapons/`，饰品名称写入 `language_assemble/categories/item_trinkets/`，描述写入`language_assemble/categories/weapon_tooltips/`，然后运行`./gradlew.bat assembleLanguageFiles`。目录通用实现会接入存储信息和既有描述流程。
 
 `expedition_relics`和`expedition_grimoires`沿用相同的注册、槽位标签、模型与描述流程。美术交接文件`tools/art/equipment_expansion_20261023/design_cards.json`记录结构、配色、玩法用途及与已有相近物品的区别；运行时只读取装备集合。
 
 ## 验证
+
+运行`./gradlew.bat -I tools/aegis/verify.gradle runAegisClient`，检查玩家和冒险者用主手、副手举盾的动作。再加上`-PaegisVanilla`重跑一次，检查未安装Punchy时的格挡。截图保存在`build/aegis-review/`。
 
 运行`./gradlew.bat compileJava assembleLanguageFiles`。逐件检查新目录贴图是否存在且尺寸一致、两种语言是否都有物品名和描述，以及完整目录是否存在重复ID。在自定义槽中装备两种镶有相同属性宝石的不同遗物，确认强化效果均生效，取下一件后另一件仍保留加成。对物品熟练度加成和相同诅咒负面属性重复检查，并确认任一种遗物的第二件无法放入。启用LambDynamicLights后，分别在主手与副手持握发光法杖，换成不发光物品，确认光照随持握物品变化。对遇水熄灭声明检查水中行为，并在未安装可选模组时重复启动检查。
 

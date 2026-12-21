@@ -3,7 +3,7 @@ title: "NPC combat"
 description: "Target intent, action selection, timed attacks, weapon melee, damage guards and combat state."
 category: systems
 order: 63
-updated: 2026-10-29
+updated: 2026-12-14
 ---
 
 The NPC combat stack uses `entity.CombatNpcEntity` and the internal `internal.ai.action` implementation. These are project extension types, not a public combat facade. This page covers autonomous NPCs; a player-controlled morph continues to use the player's combat input.
@@ -36,7 +36,7 @@ Protection considers visible friendly players and faction allies inside `protect
 
 | Protection scoring input | Value |
 | --- | --- |
-| Faction ally / friendly player / follow owner priority | 1 / 2 / 3 |
+| Faction ally / friendly player / party member / follow owner priority | 1 / 2 / 3 / 4 |
 | Priority multiplier | 1000000 |
 | Mob directly targeting protectee | 10000 |
 | Protectee's recorded attacker | 9000 |
@@ -51,9 +51,15 @@ Offensive `ATTACK` and `DEBUFF` actions require visibility at selection and thro
 
 ### Action selection and timing
 
-The action set is built lazily from subclass registrations only. Empty sets support pure weapon melee. Blank or duplicate IDs throw; there is no default-action index. Both clients and servers must register the same authored actions in the same order.
+The action set is built on first access. Subclass actions come first. Combat NPCs then register guard and prepared projectile release. CombatNpcEntity also registers martial arts. IDs must be unique and nonblank. Both sides must register actions in the same order.
 
-On each controller tick, per-action cooldowns and a positive global cooldown decrement first. Dead, sleeping, item-using, POI-busy or emoting NPCs stop navigation and end an active action with `BLOCKED`. Goal-effect brain suspension calls `interrupt()` instead of ticking this controller, so these cooldowns do not advance through that path.
+Combat NPCs save their level and remaining XP. A hostile kill grants XP to the killer and living allied combat NPCs within 28 blocks. Level thresholds, shared growth and class bonuses come from the player progression data. A successful weapon hit builds martial charge once per tick. Martial arts wait for the weapon to finish recovering and have a cooldown of 120 ticks (6 seconds).
+
+Rangers and Hunters can still fire ordinary shots during the shared archery cooldown of 120 ticks (6 seconds). With a bow, they can use Falcon Salvo (`adventurer_rapid_fire`). The first successful release spends energy and one arrow for all 5 shots. Disarming the archer before that release cancels the sequence at no cost. Falcon Salvo has its own cooldown of 240 ticks (12 seconds). Clones copy learned draw techniques and ammunition at summoning.
+
+Priests keep Revive and Healing alongside Greater Lightning Spear and Golden Thunder Sigil. A prepared volley yields to treatment. When a valid enemy is visible, Better Mob Combat plays a 13-tick swing. The server rechecks the target on tick 5 and launches the prepared shots. An interrupted swing leaves the formation available.
+
+Action and global cooldowns tick before selection. Death, incapacitation, rolling, sleep, tracked item use, point-of-interest work and emotes block actions. Suspension by a goal effect interrupts the controller and pauses its cooldowns.
 
 An idle controller with no global cooldown evaluates each non-cooling action: meet its minimum completed-swing count, select a live same-world target, call `isInRange`, call `canStart`, and require a finite positive score. For profiles without ranged tactics, highest priority wins, then highest score; an exact tie keeps the earlier registered action. A positive `rangeOverride()` replaces `attackRange`; otherwise the configured range is used. The selected action reserves its next permitted melee boundary: the controller does not begin another swing while waiting, and re-evaluates eligibility every tick.
 
@@ -88,7 +94,7 @@ Set `.role(NpcActionRole.QUICK)` on an action builder, independently from its sc
 
 `GENERAL` is the default. `QUICK`, `CONTROL` and `RECOVERY` use the response windup/recovery caps during the counter window or while crowded. Their individual spell cooldowns are unchanged. Under pressure, an interruptible nonresponsive windup can yield to a ready responsive action before its final commitment ticks. An executing `COMMITMENT` action can yield after its configured minimum channel time. Ranged tactics replace priority-only pre-emption; quick casts are not displaced by higher-priority long casts. Evelina marks fire/lightning as `QUICK`, ice as `CONTROL`, barrages and spectral swords as `PRESSURE`, rain/sweep/beam/ultimate as `COMMITMENT`, and healing as `RECOVERY`. Healing requires its selected target to be at or below 45% health.
 
-A dodgeable ranged NPC first tries a safe ground step when struck, except during movement-locked actions or final commitment/execution. Evasion receives a short existing combat-roll avoidance window only after a safe route is found. Otherwise the mage guard can reduce avoidable combat damage and add temporary knockback resistance. Guard is finite, has its own cooldown, and cannot overlap a new evasion. Environmental and bypass damage retain the shared avoidance policy. Control loss, death and removal clear active defenses; recovery costs survive control loss and target changes. Guard onset has enchantment particles and an amethyst chime.
+Ranged fighters can evade a visible attacker with a leap or a short step. The controller checks the route before granting evasion frames. A locked action or committed cast rules out the step. The separate mage guard reduces eligible damage and knockback for a limited time. A guard duration of 0 disables it. Changing targets preserves recovery timers.
 
 Footwork tries six directions, alternating its preferred side only after a successful plan. Close maneuvers angle away; distant ones move laterally. Each candidate checks the complete corridor at 0.35-block intervals, loaded chunks, world border, dry support, body clearance and support under each corner. Vertical changes are limited to 0.6 blocks. It rejects reduced separation and destinations beyond combat range when starting inside it. Visible endpoints score higher. Each movement tick rechecks its next segment and faces the target; a tracked footwork flag preserves combat torso facing on clients; failure or timeout releases the maneuver. This uses velocity and collision, never teleportation or flight. Melee approach remains unchanged, with visible-target paths refreshed every 4–6 controller ticks.
 
@@ -111,7 +117,7 @@ Footwork tries six directions, alternating its preferred side only after a succe
 | `defense.evadeCooldownTicks` | integer | 36 | More than evadeInvulnerabilityTicks; successful evasion recovery. |
 | `defense.evadeInvulnerabilityTicks` | integer | 6 | Nonnegative ticks of avoidable-damage protection. |
 | `defense.guardCooldownTicks` | integer | 65 | More than guardTicks; measured from guard onset. |
-| `defense.guardTicks` | integer | 18 | At least 1 tick; fixed guard duration. |
+| `defense.guardTicks` | integer | 18 | Fixed duration. Set both guard timers to 0 to disable. |
 | `defense.guardedDamageMultiplier` | float | 0.55 | Greater than 0, at most 1; multiplier on avoidable incoming combat damage. |
 | `defense.guardKnockbackResistance` | double | 0.85 | 0–1 additive temporary knockback resistance. |
 | `defense.pressureMemoryTicks` | integer | 60 | At least 1 tick; tactical pressure after an incoming hostile attack. |
@@ -149,15 +155,15 @@ Non-finite values throw. Guard, evasion, short footwork and leap cooldowns remai
 
 ### Support actions
 
-`NpcSupportSensor` requests a `20`-tick sensing interval. An absent or empty visible-mob cache clears the support list before owner handling. Otherwise a living, trusted follow owner within `protectRange` is inserted first. Visible friendly non-Creative/non-spectator players and faction-protected living entities in range follow; the owner is not duplicated.
+Every 10 ticks, NpcSupportSensor checks a 26-block radius for support roles and companions with a healing or revival spell. Other NPCs use visible candidates within their protection range. CompanionAid admits allied units and friendly passing adventurers. Opponents, hostile factions and unrelated contracted groups remain ineligible. Healing a traveler leaves party membership unchanged.
 
 `NpcActions.builder` supplies these default target policies:
 
 | Type | Selection |
 | --- | --- |
 | `ATTACK`, `DEBUFF` | Current hostile target |
-| `HEAL` | Lowest health fraction among injured living self/support candidates; none if all healthy |
-| `SHIELD` | Same injured selection, falling back to self |
+| `HEAL` | Prioritize injured allies. Self care is available at 55% health and takes priority at 30%. |
+| `SHIELD` | Rank injured candidates by urgency, falling back to the caster. |
 | `BUFF` | Random support candidate, or self when the list is empty |
 | `CLEANSE` | First living self/support candidate with a harmful status effect |
 
@@ -210,7 +216,7 @@ The spouse UUID resolved by `NpcRelationships.isMarriedTo` is explicitly untarge
 
 Outgoing player damage is restricted to the captured combat target, or a player on that target player's side. Without a captured target, the ordinary target must be a player and the same rule applies. Creative, spectator, dead and otherwise untargetable players fail. `NpcTargetDamageGuard` checks responsible NPC ownership from both attacker and direct source; this is additional to team friendly-fire protection.
 
-Dodging is an explicit entity capability, enabled with `setDodgeableNpc`. Without ranged tactics, the default dodge requires a living, awake, non-item-using, unmounted entity, an eligible damage source and the dependency's airborne permission. It moves away from the source, falling back to backward facing, adds roll velocity and grants a roll-evasion window. A successful dodge sets `dodgeCooldownTick`, then tests the granted window against the current hit.
+A dodgeable NPC checks its footing, available space and recovery state. A bow draw may yield to a roll. A usable shield normally takes precedence against blockable attacks. CombatRollPlanner evaluates eight directions. Ground waves give nearby companions a chance to jump before impact if they have headroom. Jumps rely on actual clearance.
 
 | Local dodge calculation | Value or behaviour |
 | --- | --- |
@@ -235,7 +241,7 @@ The local window remains valid through its expiry tick. Damage bypassing invulne
 | `attackRange` | double | 2.4 | Default action range in blocks and outer spacing range for ranged NPCs; no constructor clamp. |
 | `protectRange` | double | 12 | Protection/support radius in blocks; no constructor clamp. |
 | `aggroRange` | double | 12 | Ordinary hostile and hidden-target range in blocks; no constructor clamp. |
-| `dodgeCooldownTick` | integer | 30 | Non-ranged successful dodge cooldown; clamped to non-negative. Ranged evasion uses its defense group. |
+| `dodgeCooldownTick` | integer | 30 | Roll recovery is capped at 21 ticks, or 16 below 35% health, with a minimum of the evasion window plus 7 ticks. Ranged footwork has its own cooldown. |
 
 Most ranges remain unchecked configuration inputs. Enabling ranged tactics additionally requires preferredDistance to fit within attackRange. These are `NpcConfig` defaults; individual NPCs override them.
 

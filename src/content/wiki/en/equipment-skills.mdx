@@ -1,12 +1,12 @@
 ---
 title: "Equipment skills"
-description: "Read item-specific skill layouts, unlock their slots and activate socketed equipment skills."
+description: "Use the Workshop and activate skills on Raven, the Flamescion Greatsword and Tidal Wave."
 category: combat
 order: 30
-updated: 2026-10-27
+updated: 2026-12-21
 ---
 
-Some equipment carries a fixed layout of 2 or 4 item-specific skills. Skill gems add a separate source of abilities through compatible sockets, with their own activation order, energy costs and cooldowns.
+Some weapons have 1, 2 or 4 skills. The layout in the tooltip tells you which ones you activate and which ones work on their own. Socketed skill gems have separate controls, costs and cooldowns.
 
 ## Reading the layout
 
@@ -23,16 +23,19 @@ Some equipment carries a fixed layout of 2 or 4 item-specific skills. Skill gems
 | `AL` | 1 | 0 | 1 |
 | `PP` | 0 | 2 | 0 |
 | `LL` | 0 | 0 | 2 |
+| `A` | 1 | 0 | 0 |
 
-All 9 layouts above are defined. Their slot counts are fixed by the item, and none contains more than 1 active slot. They do not imply that every weapon or piece of armour supports this system.
+Each of the 10 layouts has at most 1 active skill. Raven has an `APPP` layout, the Flamescion Greatsword has `A` and Tidal Wave has `AP`.
 
-For the item-template tooltip, hold <kbd>W</kbd>, <kbd>A</kbd>, <kbd>S</kbd> or <kbd>D</kbd> to inspect skill 1, 2, 3 or 4 respectively. These are tooltip selectors, not universal skill activation keys.
+Hover the item and hold <kbd>W</kbd>, <kbd>A</kbd>, <kbd>S</kbd> or <kbd>D</kbd> to inspect skill 1, 2, 3 or 4. The keys show details in the tooltip.
 
-## Unlocking an item's skills
+## The Workshop
 
-Hold the required upgrade material on your inventory cursor and left-click a compatible item. The first matching locked skill unlocks and consumes 1 material. Unlocks belong to that item stack; experience levels and gem sockets do not unlock these lines.
+Pick up a matching material on your inventory cursor and left-click the weapon to open the **Workshop**. You can also bind **Open Workshop (main-hand weapon)** in Controls and press it while holding the weapon. Choose the skill you want to open and confirm the cost.
 
-Raven (`isekaiexpansion:raven`) uses `APPP`:
+The Workshop takes materials from the cursor first, then your main inventory, hotbar and off hand. Creative mode waives the cost. Each skill you open on an upgradeable weapon adds 7% of its base durability and 10 percentage points to its chance of avoiding wear.
+
+Each skill on Raven (`isekaiexpansion:raven`) costs 1 of the listed material.
 
 | Skill | Type | Upgrade material |
 | --- | --- | --- |
@@ -41,13 +44,21 @@ Raven (`isekaiexpansion:raven`) uses `APPP`:
 | 3 | Passive | `minecraft:cobblestone` |
 | 4 | Passive | `minecraft:stone` |
 
-Lord Crystal (`isekaiexpansion:lord_crystal`) unlocks every remaining skill on a compatible item in one click. The current click action consumes 1 crystal even if all skills are already unlocked, including creative mode. Ordinary matching materials are consumed only when a locked matching skill is found.
+You can spend 1 Lord Crystal (`isekaiexpansion:lord_crystal`) to open all remaining skills. If every skill is already open, you keep the crystal.
 
-The template names a skill's category; the item defines its controls and prerequisites. Raven's unlocked active uses ordinary item use from the main hand and requires full health, Into the Groove and no item cooldown. A gem-skill key does not replace those item controls.
+## Raven and the two blades
+
+**Raven.** Open skill 1 and skill 4, then defeat a hostile creature with Raven to gain **Into the Groove**. At full health, hold Raven in your main hand and select **Combat Hormone · Type β** as your martial art. Press your bound **Perform martial art** key or the first spell hotbar shortcut. Right-clicking leaves the art unused.
+
+You spend 50% of your health for 30 seconds of **Adapt**. Keep Raven in either hand to retain the effect. The art has a 90-second cooldown, even if you switch to another Raven.
+
+**Flamescion Greatsword.** Select **Triumph of the Flamescion** and activate the art. For 25 seconds, you spend 2% of maximum health each second, down to 1 health. Your attack bonus rises from +10% to +45% as health falls. Switching weapons ends the effect. The 30-second cooldown begins when you activate it.
+
+**Tidal Wave.** Use the sword to send a wave straight ahead. Sneak and hold Use to charge **Abyssal Breaker**. Release early for a larger wave or hold for 2 seconds to draw nearby enemies into a waterspout for 4 seconds. The cooldown lasts 12 seconds. See [status effects](/en/wiki/status-effects/) for the bonuses you gain on kills.
 
 ## Awakening
 
-A separate registered inventory action uses a diamond block on compatible upgradeable equipment. Raven has awakening modifiers; its bonuses apply while held in the main hand.
+Spend 1 diamond block in the Workshop to raise Raven’s awakening by 1 level. These bonuses apply while you hold Raven in your main hand.
 
 | Awakening level | Attack damage bonus | Melee critical-chance attribute bonus |
 | --- | --- | --- |
@@ -55,13 +66,19 @@ A separate registered inventory action uses a diamond block on compatible upgrad
 | 3–4 | +4 | +0.2 |
 | 5 | +8 | +0.4 |
 
-These are raw attribute additions; the damage pipeline interprets critical chance. Awakening does not unlock skill slots. The current action consumes 1 diamond block before checking whether awakening can advance, so it also consumes at the level 5 cap. Avoid clicking capped items expecting the material to be preserved.
+Awakening and skill slots progress separately. At level 5 the Workshop refuses another awakening and leaves your diamond block untouched.
+
+## Switching an Aegis Sword into burst mode
+
+Hold the sword in your main hand and select its **Martial Art**. Activate **Pyra · Blazing Edge** for fire or **Mythra · Radiant Edge** for light. Each melee hit adds a separate elemental hit worth 30% of the original strike before defenses. With **Spirit Mantle**, the whole strike becomes elemental and lands once.
+
+You can switch burst off with the same art after 2 seconds. Burst drains 2 Astral Energy per second until you stop it, run out of energy, put the sword away or break it. Each sword has its own 8-second cooldown starting when burst ends. Swapping to another copy keeps the same cooldown.
 
 ## Activating a skill gem
 
 The bundled gem catalog currently contains fixed and elemental gems only. The controls below apply when a data pack supplies a skill gem; the removed echo-shard test definition is not obtainable content.
 
-Assign **Trigger Equipment Skill** in the controls menu; it is unbound by default. This action searches compatible `TRIGGERABLE` skill gems in this order:
+Bind **Trigger Equipment Skill** in Controls. It starts unbound and works independently of Aegis burst. It searches for compatible `TRIGGERABLE` gems in this order.
 
 1. Main hand.
 2. Offhand.
@@ -83,6 +100,7 @@ The key is processed while no screen is open, no NPC command widget is active an
 | System | Owns |
 | --- | --- |
 | Item skill layout | Fixed active/passive/linked lines and their unlock flags. |
+| Aegis Sword | The main-hand sword supplies the burst skill. Each player has a separate cooldown for Pyra and Mythra. |
 | Gem sockets | Inserted gems, compatibility, seals, cracks and per-socket cooldown. |
 | Equipment level | Experience progression and socket level requirements. |
 | Awakening | Separate stored level and registered weapon modifiers. |

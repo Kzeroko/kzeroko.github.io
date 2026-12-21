@@ -3,12 +3,12 @@ title: "聚落 API"
 description: "注册持久化聚落、标记区域、路线和每日元数据，并解析 NPC 的聚落绑定。"
 category: api
 order: 30
-updated: 2026-12-03
+updated: 2026-12-21
 ---
 
 聚落数据归属于服务端世界。`SettlementAPI` 独立保存聚落边界、局部区域和路线，不依赖 NPC 是否加载；NPC 自身只保留聚落、住所及可选路线的引用。
 
-每个聚落都显式声明 `SettlementKind.CITY`、`SettlementKind.TOWN` 或 `SettlementKind.CAMP`。按类型查询使用 `getSettlementAt(world, pos, kind)`。澄晶镇登记为 `TOWN`，居民街区由建造者放置的开发方块启用。
+每个聚落都显式声明 `SettlementKind.CITY`、`SettlementKind.TOWN` 或 `SettlementKind.CAMP`。按类型查询使用 `getSettlementAt(world, pos, kind)`。澄晶镇登记为 `TOWN`。结构包内有 425 个街区标记，分属 22 个街区。其中 7 个服务于公共街巷，4 个负责南北城门的守卫与巡逻，另外 11 个各供一户[居民](/zh-cn/dev/npc/)使用。另有 42 个人群生成器绘制 211 名背景行人。统计居民和守卫时请查询人口系统，背景行人不计入名册。首个地标区块加载时登记聚落与住宅契约。各街区区块加载时，人口系统读取对应的开发方块。
 
 ## 入口
 

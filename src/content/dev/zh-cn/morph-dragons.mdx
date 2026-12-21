@@ -3,7 +3,7 @@ title: "Saints Dragons 变形桥接"
 description: "龙形态的原生种类模拟、骑乘能力绑定、伤害缩放、乘客与表现同步。"
 category: systems
 order: 116
-updated: 2026-10-06
+updated: 2026-12-17
 ---
 
 Saints Dragons 桥接在未加入世界的变形实体上运行选定的原生控制器，世界中的实体仍然是玩家。本页依据本仓库与固定依赖 `maven.modrinth:saints-dragons:4LGtJIwV` 描述集成；原生能力时序、座位偏移、变体和飞行配置由 Saints Dragons 提供。
@@ -80,16 +80,16 @@ Raevyx、Cindervane 和 Ignivorus 共用飞行／游泳／地面分派。Volitan
 
 原生直接伤害、生成的投射物和射线伤害都会解析回玩家及来源种类／能力。解析优先采用已记录的射线／投射物来源，再查询当前形态的活动能力。原生移动声音也改用宿主实体 ID 和 UUID，发送给追踪者及宿主。
 
-对正值原始伤害，桥接计算：
+正伤害命中时，`SaintsDragonMorphOffense` 比较近战攻击、远程伤害、元素强度和各进攻学派的非暴击法强，取最高值及对应暴击属性。治疗学派不参与比较，龙种决定元素。
 
 ```text
-total = nativeAmount × nativeFactor + flatBonus
-      + meleePower × meleeFactor + spellPower × spellFactor
+attunement = 1.08 + 0.06 × clamp(level - 1, 0, 99) / 99
+damage = max(nativeAmount, (base + coefficient × max(0, power)) × attunement)
 ```
 
-非正结果归零。完全恒等的缩放直接返回原伤害，不额外判定暴击。其他缩放中，法术系数严格大于近战系数时使用宿主归一化后的魔法暴击属性，否则使用近战暴击属性。暴击伤害乘以 `1 + max(0, normalisedBonus)`。
+标为 `NATIVE` 的辅助能力保留原有效果，不判定暴击。其余能力通过 `ConstellationCombat.criticalRoll` 对每个目标独立判定，暴击时乘以 `1 + max(0, bonus)`。
 
-法术强度读取显式缩放学派，否则读取种类学派的非暴击值。近战强度包含实时攻击伤害，以及被模块化装备处理抑制的主手物品正向加算攻击伤害。有此物品贡献时，当前实现将**整个和**再乘以“实时攻击伤害／基础加加算攻击伤害”；分母或倍率非正则回退为 1。因此，实时属性部分可能再次受到比例缩放。
+服务端每刻为每名变身玩家缓存一次属性快照。`AttributeSnapshotProjector.withInventoryHands` 按 UUID 补入物品栏双手装备缺失的修正，在 `finally` 中只移除本次补入的部分。父属性与乘区各计算一次。
 
 | 种类 | 法术学派 |
 | --- | --- |
@@ -102,59 +102,59 @@ total = nativeAmount × nativeFactor + flatBonus
 | Stegonaut | `IsekaiSpellSchools.EARTH` |
 | Raevyx | `SpellSchools.LIGHTNING` |
 
-未列出的能力采用原生倍率 1、固定加值 0、近战系数 0.5、法术系数 0。下表是每次原生伤害调用的本地桥接系数，包括连续光束／吐息调用；原生伤害数值与命中频率属于外部依赖。
+未列出的能力使用 `FLURRY`。下表按单次伤害调用计算，光束或吐息每次命中分别结算。命中频率和原生伤害下限由 Saints Dragons 控制。伤害分类只补充未标注的来源。
 
-| 原生能力常量 | 原生倍率 | 固定加值 | 近战系数 | 法术系数 |
+| 原生能力 | 档位 | 分类 | 基础伤害 | 系数 |
 | --- | --- | --- | --- | --- |
-| `NULLJAW_BITE` | 1.0 | 0.0 | 1.1 | 0 |
-| `NULLJAW_FORWARD_TELEPORT` | 1.0 | 0 | 0 | 0 |
-| `CINDERVANE_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `CINDERVANE_SLASH_GRAB` | 1.0 | 0.0 | 1.2 | 0 |
-| `CINDERVANE_DOUBLE_BITE` | 1.0 | 0.0 | 0.6 | 0 |
-| `CINDERVANE_MAGMA_VOLLEY` | 1.0 | 4.0 | 0 | 1.1 |
-| `CINDERVANE_FIRE_BODY` | 1.0 | 0.4 | 0 | 0.1 |
-| `VOLITANS_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `VOLITANS_CLAW` | 1.0 | 0.0 | 0.95 | 0 |
-| `VOLITANS_HORN_GORE` | 1.0 | 0.0 | 1.3 | 0 |
-| `VOLITANS_BURROW` | 1.0 | 0.0 | 1.4 | 0 |
-| `VOLITANS_ROAR` | 1.0 | 2.0 | 0 | 0.5 |
-| `VOLITANS_POISON_BALL` | 1.0 | 5.0 | 0 | 1.15 |
-| `VOLITANS_BREATH` | 1.0 | 0.5 | 0 | 0.12 |
-| `VOLITANS_ULTIMATE` | 1.0 | 6.0 | 0.6 | 1.5 |
-| `VARASUCHUS_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `VARASUCHUS_BITE2` | 1.0 | 0.0 | 1.3 | 0 |
-| `VARASUCHUS_CLAW` | 1.0 | 0.0 | 0.95 | 0 |
-| `VARASUCHUS_HORN_GORE` | 1.0 | 0.0 | 1.25 | 0 |
-| `VARASUCHUS_TAIL_ATTACK` | 1.0 | 0.0 | 1.1 | 0 |
-| `VARASUCHUS_SLASH_BARRAGE` | 1.0 | 0.0 | 0.55 | 0 |
-| `VARASUCHUS_TAILGUARD` | 1.0 | 0 | 0 | 0 |
-| `VARASUCHUS_PHASE_SHIFT` | 1.0 | 0 | 0 | 0 |
-| `IGNIVORUS_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `IGNIVORUS_BODY_SLAM` | 1.0 | 0.0 | 1.5 | 0 |
-| `IGNIVORUS_WING_SWIPE` | 1.0 | 0.0 | 1.1 | 0 |
-| `IGNIVORUS_STOMP` | 1.0 | 0.0 | 1.35 | 0 |
-| `IGNIVORUS_ROAR` | 1.0 | 2.0 | 0 | 0.5 |
-| `IGNIVORUS_FIRE_BREATH` | 1.0 | 0.6 | 0 | 0.12 |
-| `IGNIVORUS_FIREBALL` | 1.0 | 6.0 | 0 | 1.25 |
-| `IGNIVORUS_ULTIMATE` | 1.0 | 14.0 | 0 | 2.6 |
-| `ATROXIIA_SLAM` | 1.0 | 0.0 | 1.4 | 0 |
-| `ATROXIIA_SWIPE` | 1.0 | 0.0 | 1.05 | 0 |
-| `ATROXIIA_UNDERWATER_BITE` | 1.0 | 0.0 | 1.15 | 0 |
-| `ATROXIIA_DEVASTATING_SWEEP` | 1.0 | 0.0 | 1.5 | 0 |
-| `ATROXIIA_PRECISE_STRIKE` | 1.0 | 0.0 | 0.55 | 0 |
-| `ATROXIIA_GUNGNIR_STAB` | 1.0 | 3.0 | 1.2 | 0.5 |
-| `ATROXIIA_HELHEIM_QUAKE` | 1.0 | 5.0 | 0 | 1.6 |
-| `ATROXIIA_SLITHER` | 1.0 | 0 | 0 | 0 |
-| `STEGONAUT_BITE` | 1.0 | 0.0 | 1.0 | 0 |
-| `STEGONAUT_CHIN_SLAM` | 1.0 | 0.0 | 1.3 | 0 |
-| `STEGONAUT_GROUND_SLAM` | 1.0 | 3.0 | 0.8 | 1.0 |
-| `STEGONAUT_GROUND_EATING` | 1.0 | 2.0 | 0.8 | 0.8 |
-| `RAEVYX_BITE` | 1.0 | 0.0 | 0.9 | 0 |
-| `RAEVYX_HORN_GORE` | 1.0 | 0.0 | 1.35 | 0 |
-| `RAEVYX_GROUND_REND` | 1.0 | 0.0 | 0.9 | 0.45 |
-| `RAEVYX_ROAR` | 1.0 | 2.0 | 0 | 0.5 |
-| `RAEVYX_SUMMON_STORM` | 1.0 | 3.0 | 0 | 1.4 |
-| `RAEVYX_LIGHTNING_BEAM` | 1.0 | 0.5 | 0 | 0.12 |
+| `NULLJAW_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `NULLJAW_FORWARD_TELEPORT` | `NATIVE` | — | 0 | 0 |
+| `CINDERVANE_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `CINDERVANE_SLASH_GRAB` | `SWEEP` | MELEE | 5 | 1.5 |
+| `CINDERVANE_DOUBLE_BITE` | `DOUBLE_BITE` | MELEE | 2.5 | .8 |
+| `CINDERVANE_MAGMA_VOLLEY` | `VOLLEY` | MAGIC | 1.25 | .6 |
+| `CINDERVANE_FIRE_BODY` | `AURA` | MAGIC | 1.25 | .14 |
+| `VOLITANS_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `VOLITANS_CLAW` | `QUICK` | MELEE | 2.5 | 1.2 |
+| `VOLITANS_HORN_GORE` | `SLAM` | MELEE | 5 | 1.6 |
+| `VOLITANS_BURROW` | `SLAM` | MELEE | 5 | 1.6 |
+| `VOLITANS_ROAR` | `ROAR` | MAGIC | 3.75 | .55 |
+| `VOLITANS_POISON_BALL` | `BOULDER` | MAGIC | 5 | 1.5 |
+| `VOLITANS_BREATH` | `CHANNEL` | MAGIC | 2.5 | .28 |
+| `VOLITANS_ULTIMATE` | `VENOM_BURST` | MAGIC | 10 | 2.4 |
+| `VARASUCHUS_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `VARASUCHUS_BITE2` | `SLAM` | MELEE | 5 | 1.6 |
+| `VARASUCHUS_CLAW` | `QUICK` | MELEE | 2.5 | 1.2 |
+| `VARASUCHUS_HORN_GORE` | `SLAM` | MELEE | 5 | 1.6 |
+| `VARASUCHUS_TAIL_ATTACK` | `SWEEP` | MELEE | 5 | 1.5 |
+| `VARASUCHUS_SLASH_BARRAGE` | `FLURRY` | MELEE | 1.25 | .6 |
+| `VARASUCHUS_TAILGUARD` | `NATIVE` | — | 0 | 0 |
+| `VARASUCHUS_PHASE_SHIFT` | `NATIVE` | — | 0 | 0 |
+| `IGNIVORUS_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `IGNIVORUS_BODY_SLAM` | `SLAM` | MELEE | 5 | 1.6 |
+| `IGNIVORUS_WING_SWIPE` | `SWEEP` | MELEE | 5 | 1.5 |
+| `IGNIVORUS_STOMP` | `SLAM` | MELEE | 5 | 1.6 |
+| `IGNIVORUS_ROAR` | `ROAR` | MAGIC | 3.75 | .55 |
+| `IGNIVORUS_FIRE_BREATH` | `CHANNEL` | MAGIC | 2.5 | .28 |
+| `IGNIVORUS_FIREBALL` | `BLAST` | MAGIC | 5 | 1.6 |
+| `IGNIVORUS_ULTIMATE` | `DETONATION` | MAGIC | 10 | 3.2 |
+| `ATROXIIA_SLAM` | `SLAM` | MELEE | 5 | 1.6 |
+| `ATROXIIA_SWIPE` | `SWEEP` | MELEE | 5 | 1.5 |
+| `ATROXIIA_UNDERWATER_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `ATROXIIA_DEVASTATING_SWEEP` | `SLAM` | MELEE | 5 | 1.6 |
+| `ATROXIIA_PRECISE_STRIKE` | `FLURRY` | MELEE | 1.25 | .6 |
+| `ATROXIIA_GUNGNIR_STAB` | `IMPALE` | MELEE | 7.5 | 1.85 |
+| `ATROXIIA_HELHEIM_QUAKE` | `QUAKE` | MAGIC | 7.5 | 1.85 |
+| `ATROXIIA_SLITHER` | `NATIVE` | — | 0 | 0 |
+| `STEGONAUT_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `STEGONAUT_CHIN_SLAM` | `SLAM` | MELEE | 5 | 1.6 |
+| `STEGONAUT_GROUND_SLAM` | `QUAKE` | MAGIC | 7.5 | 1.85 |
+| `STEGONAUT_GROUND_EATING` | `BOULDER` | MAGIC | 5 | 1.5 |
+| `RAEVYX_BITE` | `BITE` | MELEE | 6.25 | 1.35 |
+| `RAEVYX_HORN_GORE` | `SLAM` | MELEE | 5 | 1.6 |
+| `RAEVYX_GROUND_REND` | `QUAKE` | MAGIC | 7.5 | 1.85 |
+| `RAEVYX_ROAR` | `ROAR` | MAGIC | 3.75 | .55 |
+| `RAEVYX_SUMMON_STORM` | `STORM` | MAGIC | 1.25 | .7 |
+| `RAEVYX_LIGHTNING_BEAM` | `CHANNEL` | MAGIC | 2.5 | .28 |
 
 ### 能力维护与发射点
 

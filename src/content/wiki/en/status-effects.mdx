@@ -3,7 +3,7 @@ title: "Status effects"
 description: "The complete registered effect catalogue, removal rules, periodic damage and spell vulnerability behaviour."
 category: combat
 order: 15
-updated: 2026-12-12
+updated: 2026-12-21
 ---
 
 Status effects can modify attributes, control actions, carry a combat stack or run their own update. Their removal rules matter as much as their bonuses: milk, harmful-effect cleansing and ordinary expiry do not all use the same contract.
@@ -23,7 +23,7 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Exposed Writ · `isekaiexpansion:exposed_writ` | No | Appears with three stacks on the marked bearer. Each completed support cleanse removes one stack. |
 | Sovereign Wrath · `isekaiexpansion:sovereign_wrath` | No | A failed indictment gives the Regent 35% more attack damage, including his falling judgment beams, for the rest of the fight. |
 | Ossuary Aegis · `isekaiexpansion:ossuary_aegis` | No | A failed execution reduces all damage the Regent takes by 25% for the rest of the fight. |
-| Spirit Mantle · `isekaiexpansion:spirit_mantle` | Yes | Aether Power +20% total; attack damage +15% total; attack speed +10% total; movement speed +10% total; Tenacity +20; Energy Regen Speed -50% total. Fixed-strength stance: its modifiers do not scale with amplifier. |
+| Spirit Mantle · `isekaiexpansion:spirit_mantle` | Yes | Each stack raises all damage dealt by 5%, reduces incoming damage by 2% and raises movement speed by 3%. Reapply to reach 5 stacks for +25% damage, 10% damage reduction and +15% movement speed. |
 | Heavenly Mantra · `isekaiexpansion:tenju` | No | attack speed +0.05; attack damage +0.5; knockback resistance +0.25; armour toughness +0.5; armour +1. Removed from server players without an origami weapon in either hand. |
 | Pandora's Vision · `isekaiexpansion:pandoras_vision` | Yes | movement speed +0.03. The paired Pandora weapons use this state for their on-hit branch. |
 | Pandora's Dance · `isekaiexpansion:pandoras_dance` | Yes | attack speed +0.15. Together with Pandora's Vision, changes the paired weapon's on-hit branch. |
@@ -35,8 +35,11 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Flawless Return · `isekaiexpansion:ego_return` | No | Releasing Domain of Ego’s Waltz Arrow grants 10 seconds of +15% damage to the weapon portion of subsequent crystal arrows, including archery techniques. |
 | Into the Groove · `isekaiexpansion:groove` | No | attack speed +0.1. Removed from server players when neither hand holds Raven. |
 | Adapt · `isekaiexpansion:adapt` | No | On application, server players gain armour equal to 25% of their current armour. Requires Raven in either hand to remain. |
+| Triumph of the Flamescion · `isekaiexpansion:flamescion_triumph` | No | For 25 seconds, spend 2% of maximum health each second, down to 1 health. Attack damage rises from +10% to +45% as health falls. Switching out the original greatsword ends the effect. |
+| Spoils of the Deep · `isekaiexpansion:tidal_bounty` | Yes | Defeating an enemy with Tidal Wave in your main hand adds a stack for 15 seconds, up to 5 stacks. Each grants +2 maximum health, +1 armour, +2% total attack damage and +2% total attack speed. |
+| Grounded · `isekaiexpansion:grounded` | No | Ends gliding and interrupts Winged Spirit and Mecha flight. Both must wait for the effect to end before taking off. The Ossuary Regent grounds the party for 12 seconds on a failed trial or when the Exalted ward punishment begins. Creative players and spectators are exempt. |
 | Ittou Shura · `isekaiexpansion:ittou_shura` | No | movement speed +100% base; attack damage +150% base; attack speed +30% base. Fall immunity; requires Intetsu in the main hand. Removal applies Energy Inefficiency for 24000 ticks (1200 seconds), amplifier 2. |
-| Foresight · `isekaiexpansion:foresight` | No | Dodge effect; requires a qualifying permanent magic weapon in either hand. Attacking or a completed damage call removes it; non-creative players recoil on removal. |
+| Foresight · `isekaiexpansion:foresight` | No | Hold Aegis Sword · Pyra or Aegis Sword · Mythra in either hand to keep this dodge effect. Attacking or completing a damage call removes it. Players outside Creative mode recoil when it ends. |
 | Provoke · `isekaiexpansion:provoke` | No | Every second, turns eligible creatures within 16 blocks on the affected player and ends Provoke on other players in that reach. Villagers, wandering traders and Isekai NPCs ignore it. Aggro Generation scales the normal reach between 12 and 24 blocks. At zero generation the pulse stops. Creatures keep a valid target in range for up to 3 seconds after Provoke ends. The tank then keeps a threat lead that other players can overtake. While Provoke lasts, the player takes 20% less damage from other living attackers, plus 5% per level up to 30%. Damage that bypasses effects or invulnerability deals its usual amount. Creative and spectator players cannot draw aggro. Applied by the [Provoke](/en/wiki/skill-tree/) skill. |
 | Shadow Phase · `isekaiexpansion:shadow_phase` | No | Forces invisibility and blocks passive detection; a nearby hostile in the 2-block expanded search box breaks it. |
 | Charm · `isekaiexpansion:charm` | Yes | Uses the actual caster. Amplifier 0 dazes, 1 draws the target towards the caster, and 2+ lets mobs follow and defend the caster against enemies. Players lose manual control and see rose focus distortion. Missing casters cause dazing. |
@@ -84,17 +87,17 @@ The tables show the registered effects at level I, which corresponds to amplifie
 | Drunken Battle Blood · `isekaiexpansion:dwarf_drunken_battle_blood` | Yes | Tenacity +45, shield absorption +25%, armor and magic resistance +15%. |
 | Stone Rage · `isekaiexpansion:dwarf_stone_rage` | Yes | Each stack grants +5% attack damage, +6% Earth power and +3% damage reduction. |
 | Elf Wind Guidance · `isekaiexpansion:elf_wind_guidance` | No | Base movement speed +25%. Ranged and magic critical chances each increase by 15 percentage points. |
-| Soul Snare · `isekaiexpansion:kitsune_soul_snare` | Yes | Slows movement by 35%. The third foxfire hit consumes the stacks for two seconds of Loss of Spirit. Control-immune bosses take a Soul burst and lose 15% magic resistance for six seconds. |
+| Soul Snare · `isekaiexpansion:kitsune_soul_snare` | Yes | Slows movement by 35%. The third foxfire hit consumes the stacks for 2 seconds of Loss of Spirit. Control-immune bosses take a Soul burst and lose 15% magic resistance for 6 seconds. |
 | Loss of Spirit · `isekaiexpansion:kitsune_loss_of_spirit` | Yes | movement speed -100% total. Registers high silence. Players stagger and cannot use items, move or jump for 40 ticks (2 seconds); this action restriction leaves attacks available. |
-| Afterimage Wound · `isekaiexpansion:kitsune_afterimage_wound` | Yes | Fire and Soul damage increase by 18% for six seconds. A foxfire can consume the wound for Soul Harvest. |
+| Afterimage Wound · `isekaiexpansion:kitsune_afterimage_wound` | Yes | Fire and Soul damage increase by 18% for 6 seconds. A foxfire can consume the wound for Soul Harvest. |
 | Spiritual Step Haste · `isekaiexpansion:kitsune_spiritual_step_haste` | Yes | Base spell haste +20%, movement speed +15%. |
-| Soul Burn · `isekaiexpansion:kitsune_soul_burn` | Yes | Each of up to six stacks grants +4 magic penetration, +8% magic critical damage and +2.5 percentage points of magic critical chance. |
+| Soul Burn · `isekaiexpansion:kitsune_soul_burn` | Yes | Each of up to 6 stacks grants +4 magic penetration, +8% magic critical damage and +2.5 percentage points of magic critical chance. |
 | Umbral Stealth · `isekaiexpansion:feline_umbral_stealth` | Yes | Stealth Efficiency +100 and movement speed +35%. The character renders at 35% opacity. |
 | Shadow Blade · `isekaiexpansion:feline_shadow_contract` | Yes | Omnivamp +4, melee and ranged critical chance +6 percentage points, attack speed +8%. |
 | Rakshasa Form · `isekaiexpansion:oni_rakshasa_form` | Yes | Attack speed +25% and movement speed +15% for 20 seconds. Melee hits apply Bleeding. |
-| Bloodthirst War Madness · `isekaiexpansion:oni_bloodthirst_war_madness` | Yes | Each stack grants +4% attack damage, +3% attack speed, +4 Blood power and +2 armor penetration. Up to eight stacks build in ordinary combat and last 12 seconds before they begin to fall off. |
-| Kishin Physique · `isekaiexpansion:oni_kishin_physique` | Yes | Melee critical damage +30%, Omnivamp +15, Tenacity +40 and skill damage +15% for eight seconds. |
-| Tidal Rejuvenation · `isekaiexpansion:mermaid_tidal_rejuvenation` | Yes | Healing received +30% and energy regeneration +25%. Every two seconds, recover 2.5% of maximum health plus 25% of the caster’s Healing power, before healing modifiers. |
+| Bloodthirst War Madness · `isekaiexpansion:oni_bloodthirst_war_madness` | Yes | Each stack grants +4% attack damage, +3% attack speed, +4 Blood power and +2 armor penetration. Up to 8 stacks build in ordinary combat and last 12 seconds before they begin to fall off. |
+| Kishin Physique · `isekaiexpansion:oni_kishin_physique` | Yes | Melee critical damage +30%, Omnivamp +15, Tenacity +40 and skill damage +15% for 8 seconds. |
+| Tidal Rejuvenation · `isekaiexpansion:mermaid_tidal_rejuvenation` | Yes | Healing received +30% and energy regeneration +25%. Every 2 seconds, recover 2.5% of maximum health plus 25% of the caster’s Healing power, before healing modifiers. |
 | Tidal Escape · `isekaiexpansion:mermaid_tidal_escape` | Yes | Damage reduction +15%, Tenacity +35 and movement speed +20%. |
 | Acid Pressure · `isekaiexpansion:slime_acid_pressure` | Yes | Armor and magic penetration +35 at tier I and +50 at tier II. Both tiers grant +100 Debuff Accuracy and +2 Bonus Damage Level. |
 | Slime Strong Acid · `isekaiexpansion:slime_strong_acid` | No | Each stack reduces armor and magic resistance by 8%. Once per second it deals the execution damage listed below. Equipment loses durability in player-versus-player combat. |
@@ -138,6 +141,8 @@ A major reaction adds +10% spell power per stack, up to +30%; at 3 stacks it als
 Energy Inefficiency · `isekaiexpansion:energy_inefficiency` applies movement speed -15% total and Aether Power -25% total at level I. It also blocks normal energy checks and sprint starts, and multiplies incoming damage by 1.3 in the registered damage pipeline. It is unclearable and persistent.
 
 ## Potion duration and stacking
+
+**Skyward Potion·Beta** (`isekaiexpansion:typeb_potion_skyward`) gives you Jump Boost II and Slow Falling for 2 minutes. To share a flask before a climb, ask your party to sneak within 8 blocks as you finish drinking. Height counts toward that distance. Another flask refreshes the effects at the same strength. Drinking grants no XP.
 
 The health and energy fatigue effects cap at 5 stacks. Their potion-use checks block another drink at the cap; fatigue is not a progressively smaller restoration multiplier.
 

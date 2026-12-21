@@ -3,7 +3,7 @@ title: "地形生成"
 description: "注册表归属、确定性地形、世界树持久状态、区块内装饰与光影源码覆盖。"
 category: systems
 order: 178
-updated: 2026-11-25
+updated: 2026-12-19
 ---
 
 地形子系统为 FreeTerraForged 增加确定性区域、预整形地标与体积几何。它负责默认预设的注册表启动流程，以及每个生成器的环境；这些属于内部实现约定。唯一的公开接口是 `TerrainAPI`：只读查询某个位置属于哪个地标或地形区域。
@@ -74,9 +74,25 @@ Arona Generator 2.0.0a5 通过单元访问器计算地表层与墙面。KTM2 按
 
 ### 原生群系选择
 
-`TerrainBiomeProvider` 向 FreeTerraForged 的世界生成计划声明所有可能出现的 KTM2 群系。选择阶段接收原生流程已选出的群系。开场平原核心控制城镇与世界门的地表群系；其他位置按已准入的奇境体积判断，普通地貌保留原版洞穴群系。
+`TerrainBiomeProvider` 向 FreeTerraForged 的世界生成计划声明 KTM2 可能生成的群系。`TerrainBiomeSelection` 先检查开场整备区和奇境体积，再检查洞廊。洞廊只在海平面及以下的自身高度范围内选择群系。深暗之域始终保留。除哥布林巢穴外，繁茂洞穴和溶洞也保留原有群系。
 
-完整洞室的群系范围向地板下方和顶板上方各延伸 24 格。浮岛仍使用自身的高度带。整备后的世界树林地同样控制自身地表。其他位置保留第三方模组选定的群系。
+大型地下奇境的完整洞室的群系范围向地板下方和顶板上方各延伸 24 格。浮岛仍使用自身的高度带。整备后的世界树林地同样控制自身地表。其他位置保留第三方模组选定的群系。
+
+`TerrainEngine` 先处理地标、区域覆盖范围和结构整地，再向 `GalleryNetwork` 查询当前地形列。`galleryAt` 返回工作线程复用的对象，应在下一次查询占用相同位置之前读完。`GalleryDecoration.geology` 在地物生成前处理岩层。地物回调结束后，`finishDecoration` 在当前区块布置营地、洞穴植被和药草。
+
+#### 地下遗迹
+
+`KarstField` 塑造规划洞廊之间的空间。它根据扭曲网格中最近的三个采样点拓宽交汇处，再用另一组噪声生成洞顶石肋。普通洞穴保留原有地下群系。`BuriedCrossing` 在单个区块内检查通路、承重面和上方净空，再砌筑遗迹。
+
+`WarrenViaduct` 和 `SpringCourt` 只在初始化时组装各自的 `RuinPlan` 变体。生成时，工作线程按朝向旋转布局，只在当前区块内逐列放置。雾泉潭有四分之一的选址种子会选中带水池的拱廊。通道临近四条石堤时逐渐变直，让步道绕开水池。沉碧水窟的 `AzureArcade` 复用区块边缘向外一格的地形和水体采样，为渡槽外壁添加线脚。
+
+在 `RuinPalette` 中选材，在 `RuinShapes` 中指定造型。备用铺地材料应避开 `#minecraft:lush_ground_replaceable`，以免相邻区块生成的水池覆盖梯脚。运行 `tools/terrain/verify_ruin_materials.py` 时传入 Conquest Studio 仓库和游戏实例路径，可以核对注册表、掉落物、家具和交易数据。
+
+#### 洞口与地表保护
+
+选址和地表复查分两步进行。`CaveReservations` 按世界记录受保护的结构 ID 和命名空间，通过候选位置排查冲突，无需提前生成结构起点。`CaveMouthSurvey` 使用独立的 FreeTerraForged 网格，在滤波前后分别对照[洞口禁用群系](/zh-cn/wiki/terrain-configuration/)检查靠近地表的通道。一条路线受阻时可以另找山坡。若没有合适的路线，洞厅仍留在地下。
+
+在 `buildSurface` 开始时，`StructureSurface.grade` 记录整地改动过的地形列。`CaveSurfaceGuard` 结合整地后的高度、实际结构包围盒及其外扩范围、地标预留区和群系标签，填补受保护地表下 12 格内的空气空隙，并在空气雕刻器的掩码中标记这段高度。地标外围的坡面会在这之后才整平。`buildSurface` 结束时，`finishLandmarkEdge` 会按最终地面高度补齐外围保护带，跳过建筑本体。最后清理入口时会再次检查保护范围。地表复查应独立于洞廊开关，地形工作线程也应避免加载相邻区块。
 
 ### 生成器数据
 

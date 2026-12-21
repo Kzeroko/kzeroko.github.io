@@ -3,7 +3,7 @@ title: "Protected zones"
 description: "One protection layer for landmarks, listed structures and the homes inside them: player rules, griefing guards and client prediction."
 category: systems
 order: 96
-updated: 2026-12-10
+updated: 2026-12-21
 tags: []
 ---
 
@@ -36,12 +36,12 @@ The structure source scans each loaded chunk once for references to listed struc
 
 | Option | Type | Default | Meaning |
 | --- | --- | --- | --- |
-| `protectedStructures` | list of identifiers | `isekaiexpansion:respawn_temple`, `isekaiexpansion:adventurers_guild`, `isekaiexpansion:world_portal_ruins` | Structures whose every start becomes a zone. |
+| `protectedStructures` | list of identifiers | `isekaiexpansion:respawn_temple`, `isekaiexpansion:adventurers_guild`, `isekaiexpansion:world_portal_ruins`, `isekaiexpansion:mourning_abbey` | Structures whose every start becomes a zone. |
 | `protectedStructureMargin` | integer | `4` | Blocks added around each start horizontally and below it, `0–16`. Values outside the range are clamped. |
 
 ### Peaceful structure admission
 
-The server-only `peacefulStructures` list defaults to those same three IDs with `,16` appended. Its strict `namespace:structure,range` format, `0–128` range and spawn exceptions are documented in [peaceful structures](/en/wiki/peaceful-structures/). This setting is independent of `protectedStructureMargin`; peaceful footprints expand horizontally and cover every height.
+The server's `peacefulStructures` list gives the first three structures a 16-block spawn buffer. Mourning Abbey keeps its natural spawns. See [peaceful structures](/en/wiki/peaceful-structures/) for the `namespace:structure,range` format, the `0–128` range and spawn exceptions. The spawn buffer applies at every height, independently of `protectedStructureMargin`.
 
 `PeacefulStructureRule` parses entries when the loaded list changes. `PeacefulStructures` resolves IDs per world, skips invalid or unknown entries with warnings and takes the largest valid range for duplicate IDs. Empty or `null` lists disable only these configurable exclusions.
 

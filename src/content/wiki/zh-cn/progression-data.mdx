@@ -3,7 +3,7 @@ title: "身份进阶图数据"
 description: "身份图字段、前置关系、消耗、校验与重载行为。"
 category: data
 order: 135
-updated: 2026-10-22
+updated: 2026-12-14
 ---
 
 进阶图将一个 Origins 身份层中的身份映射为稳定节点，并用有向边定义前置关系。它决定玩家可以解锁和重返哪些身份；节点位置与阶位标签只影响展示。
@@ -18,17 +18,17 @@ updated: 2026-10-22
 
 ### 内置龙族进化
 
-`isekaiexpansion:origin`中的七种进化龙族均要求玩家等级100，并在首次取得时消耗下表材料。再次切换到已取得的节点不会重复付费；模组尚未定义这些材料的获取来源。
+在 `isekaiexpansion:origin` 中首次解锁时扣除表中材料。初次击败 Saint’s Dragons 中对应的龙，狩猎进度会奖励所需数量的材料。切回已经解锁的形态无需再次支付。
 
-| 目标 | 材料 | 数量 |
-| --- | --- | --- |
-| `isekaiorigins:stegonaut` | 镇岳脊鳞 · `isekaiexpansion:worldspine_scute` | 1 |
-| `isekaiorigins:cindervane` | 熔脉翼核 · `isekaiexpansion:caldera_wingheart` | 1 |
-| `isekaiorigins:varasuchus` | 折界龙髓 · `isekaiexpansion:riftfold_marrow` | 1 |
-| `isekaiorigins:volitans` | 蚀冠毒腺 · `isekaiexpansion:venomcrown_gland` | 1 |
-| `isekaiorigins:atroxiia` | 渊枪龙牙 · `isekaiexpansion:abyssal_lance_fang` | 2 |
-| `isekaiorigins:ignivorus` | 炼狱龙皇心核 · `isekaiexpansion:inferno_sovereign_heart` | 3 |
-| `isekaiorigins:raevyx` | 天劫龙皇冠髓 · `isekaiexpansion:tempest_sovereign_crown` | 3 |
+| 目标 | 材料 | 数量 | 玩家等级 |
+| --- | --- | --- | --- |
+| `isekaiorigins:stegonaut` | 镇岳脊鳞 · `isekaiexpansion:worldspine_scute` | 1 | 20 |
+| `isekaiorigins:cindervane` | 熔脉翼核 · `isekaiexpansion:caldera_wingheart` | 1 | 30 |
+| `isekaiorigins:varasuchus` | 折界龙髓 · `isekaiexpansion:riftfold_marrow` | 1 | 30 |
+| `isekaiorigins:volitans` | 蚀冠毒腺 · `isekaiexpansion:venomcrown_gland` | 1 | 20 |
+| `isekaiorigins:atroxiia` | 渊枪龙牙 · `isekaiexpansion:abyssal_lance_fang` | 2 | 40 |
+| `isekaiorigins:ignivorus` | 炼狱龙皇心核 · `isekaiexpansion:inferno_sovereign_heart` | 3 | 75 |
+| `isekaiorigins:raevyx` | 天劫龙皇冠髓 · `isekaiexpansion:tempest_sovereign_crown` | 3 | 50 |
 
 ## 最小示例
 

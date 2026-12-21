@@ -3,7 +3,7 @@ title: "NPC foundations"
 description: "Entity roles, portable state, inventory layout and the lifecycle shared by citizens and named companions."
 category: systems
 order: 60
-updated: 2026-12-07
+updated: 2026-12-21
 ---
 
 NPC behaviour is built on `entity.BaseNpcEntity`, with role-specific subclasses and managers under `internal.ai`. These are project implementation and extension types, not a public NPC facade. Use the dedicated public facades for city and revival integration.
@@ -29,7 +29,7 @@ The base brain owns CORE, IDLE and REST task lists. Core tasks include water sur
 
 Internal `NpcRestTask` owns both home and bed travel through transient `NPC_REST_TRAVEL` memory. STAY and wandering yield navigation while it is present; the command anchor remains unchanged, and an NPC waiting for a bed holds at home. POI work ends when IDLE ends. Unreachable paths release ownership, and movement stalled for 200 ticks (10 seconds) retries after 80 ticks (4 seconds).
 
-`NpcRestPolicy` requires night-time REST and rejects FOLLOW, owned waiting STAY, pending unique-NPC homecoming, combat intent, dialogue, emotes, item use, active POI use, flight, riding, follower commands, water and lava. An NPC in a protected zone or structure space cannot seek rest; home destinations and both halves of candidate beds also reject these areas, regardless of player ownership or permissions. Bed discovery, travel and waking share this policy, so changed conditions interrupt travel or wake a sleeper.
+`NpcRestPolicy` limits independent bed searches to the night-time REST activity. FOLLOW, owned waiting STAY, pending unique-NPC homecoming, combat intent, dialogue, emotes, item use, active POIs, flight, riding, follower commands, water and lava interrupt rest. Independent NPCs reject protected zones and structure spaces at their current position, at home and on both halves of a bed. Town members skip this search and follow the district routine.
 
 Server `mobTick` reconciles invalid follower ownership, updates dodge/idle state, emotes and role state, then item use. Unless a goal effect suspends brain control, it ticks the brain and follower commands. POI cooldowns still tick; suspended combat is interrupted. Riding compatibility runs only outside that suspension. Therefore brain suspension is not a blanket pause of every NPC manager.
 
@@ -137,7 +137,37 @@ To install a working street, stand at the northwest corner of a level 19 × 11 p
 
 The marker inspector also installs `station`, `plaza` and `trailhead_camp`. Mark a route node as a narrow passage for single-file traffic. Population anchors can override collision, interaction and shadow settings independently.
 
+On busy streets, give people walking back a separate lane. In the river market, set the population anchor’s `Route` to `pitch_row`. Lay out nine `town_route_node` markers in increasing order from the arcade to the quay. Place a parallel row named `pitch_row_return`, with the same `Order` at each matching turn. Leave `Loop` off on both rows. Walkers follow the second row in decreasing order. A missing or mismatched order keeps both directions on the main row. The Carriage Exchange uses the same pattern with `weigh_lane` and `weigh_lane_return`.
+
 Decorative pedestrians are client-rendered. Connect the emitter and event relay with the same settlement, district and group. Choose a group action on the relay, or call `/townnpc crowd <settlement> <district> <group> close` to drain it. Use `open` to admit pedestrians again. Java events use `SettlementNPCAPI.setCrowdEnabled`. Each arriving observer receives the current layout and signal through chunk tracking.
+
+#### A walk with a market stop
+
+Choose `PATH` and place the handles in walking order. Select the stall and set **Rest here** to `80` for a 4-second visit. Leave the intervening corners at `0` so the walker turns without stopping. Keep the standing spot to the side of the lane. Test both shoulders on bends and follow the loop back through its first point.
+
+The `Points` integer array holds 2–64 distinct triples. Measure right, up and forward from the emitter using its facing. Both horizontal offsets can reach 96 blocks in either direction and the vertical offset can reach 16. With `Loop` on, the final point connects back to the first. Leave out the repeated endpoint.
+
+Store one duration per point in the `RestTicks` integer array. Values range from 0 to 1200 ticks. For a three-point path, `[I;0,80,0]` pauses only at the middle point. Omit the array for a continuous walk. Reserve `Dwell` for `WANDER`, `QUEUE` and `DISPERSE`. Those modes use the smaller layout of up to 16 points within 32 blocks horizontally.
+
+In Lucentrystel, 42 emitters run 211 background walkers past 126 stopping places. The gate watches use ordinary town NPCs. At each gate, give `gate_sentries` a post on each side of the opening and give `gate_patrol` two rounds beyond it. Keep the way through the gate clear. Use `visit_ticks` on the duty windows to control how long guards inspect each post.
+
+Each of Lucentrystel’s 11 inhabited houses has a district with one resident. Put the arrival point indoors. Run `doorstep` through the door with a node on each side. Keep the `home` hearth and `shelter` workbench indoors. Place `market`, `errand` and `neighbours` beside the public lane. Keep every stop and approach outside the 30 [player properties](/en/dev/structure-spaces/).
+
+For the sixth stop, set one `town_activity_anchor` beside the pillow, facing the head of a real bed. Use `Tags=bed`, `Roles=resident` and `Capacity=1`. Leave standing room above the post and clear exits beside the bed. Add a separate `stair` route in ascending order from the foot of the stairs to the upper landing. The resident follows it in reverse after waking.
+
+Place the first street waypoint inside the door, in line with the bottom landing. Keep a level aisle clear between them. Leave space to turn beside the first tread and watch the resident pass the furniture in both directions. A table or loom at the inside corner can catch a shoulder even when the pathfinder finds a route.
+
+Line up the approach and exit with the door. A resident with passage priority walks through the middle of the gap left by both halves of the open door. For a door three pixels thick, the walker aims 3/32 of a block away from the leaf on the threshold and on the adjacent steps. Test the widest resident in both directions with the door hinged on either side. Start with the door closed. Both halves must open without resetting the route. A new obstruction that invalidates the crossing sends the walker back to the town planner for a fresh check of the public floor.
+
+For a second test, close the door after a resident opens it but before they reach the threshold. The resident waits 20 ticks before trying once more. Both halves must still match, be unpowered and lie outside any structure space. Close the door again and the resident gives up that visit, freeing the passage for the next person. The same destination stays off their list for 400 ticks unless the district changes.
+
+`TownActivity` binds the home anchor to the designated pillow. A `rest` window with `place` set to `bed` sends the resident upstairs at night. Both halves must be loaded, match in colour and orientation, and share the post’s protection status. A structure space on the post or either half blocks sleep. If the bed is unavailable, the resident waits at the hearth and retries. A saved sleeper can resume only at the same occupied pillow.
+
+Test two ways of leaving a sleeping household. In a solo Creative test, fly 124 blocks straight up and wait at least 100 ticks. This keeps the house loaded while you are over 104 blocks away. The town wakes the resident and frees the bed before storing the person in the roster. Return at night and watch the resident climb back upstairs. Then close the world beside a sleeping resident. When tracking ends, `TownActivity.detach()` releases the route and reservation while Minecraft saves the sleeping position. Reopen the world at night and check that the same resident is still asleep.
+
+Watch the first frame when the sleeper comes into view and the first step after waking. Minecraft changes the body’s position instantly. The humanoid animation controller skips the blend between the bedside and the pillow so the resident lies flat on arrival and stands upright on the floor when awake.
+
+Follow `lucentrystel/households/baker` to the `early_stall` routine. The baker returns home at tick 12950, goes to bed at 16190 and comes down for breakfast at 22900, with a personal offset of up to 150 ticks. Check a rainy delivery, inspect the bed at 18000, then advance to 23500. The baker should be downstairs and both bed halves free.
 
 Server data in `town_npcs/populations`, `roles`, `routines` and `hire_terms` defines the roster, actor layer, shifts and fees. A recruit quotes a contract at an occupied hiring venue during a recruiting shift. The server rechecks the quote, local standing and squad admission before debiting the trader wallet. `guild_day` sets `price` to 800 copper (8 silver) and `duration_ticks` to 24,000. Existing party-wallet rules apply. The employer can resume the same term after reconnecting.
 
@@ -150,6 +180,8 @@ To tune a ranged weapon for NPCs, put its draw time in ticks and its launch velo
 Routine windows accept a `stagger_ticks` setting at the routine level to offset each person's shift boundaries. A window can select a `rain_place`, a `rain_activity`, and a venue performance such as `work`, `inspect`, `social` or `welcome`. A role can assign `main_hand` and `off_hand` items through `equipment`. After logout the prepaid term continues on the server clock. The employer can return to the same adventurer and choose Follow in Orders to resume. Stay keeps the term active. Wander ends it.
 
 A guild can staff a desk and still have people moving through the hall. In a routine window, `visit_ticks` is the time a visitor spends at a reached activity marker before choosing another marker with the same destination tag. Give the stops distinct names. The bundled scout visits three hall stations with a dwell of 140 ticks at each. Blades staff the board, a guide offers work at the counter and a regular occupies the lounge during the morning overlap.
+
+If every other suitable place is busy, the visitor keeps their current spot. They can try again after `40` ticks, or sooner if the visit is shorter. Leave room between a queue and the nearest turn. At the guild, people wait beside the map table so the aisle to the commission wall stays clear.
 
 To place a wilderness encounter, use `/place structure isekaiexpansion:patrol_road` or `/place structure isekaiexpansion:freight_road` on open ground. Both also generate in eligible biomes. A patrol has a frontline captain, a healer and an escort. A freight crew has a teamster and two guards. Extend their named route by placing ordered town route nodes on walkable ground. Put a stocked barrel or chest directly beneath the first node and a receiving container beneath the last. The teamster moves actual stacks between them. Set the leader’s role field `expedition` to `captain` for a patrol or `teamster` for freight. Assign the walking guards `escort`. A freight crew may assign one `cart_guard` to use a free seat. When NiftyCarts allows horses to pull supply carts, the teamster drives a horse and cart. The crew uses a pack mule when NiftyCarts is absent or the server excludes horses from the cart’s pull-animal list. On a dedicated server, freight transport requires `spawn-animals=true`. The road shift begins at 1000, ends at 11000 and gives way to rest at 14500. Members keep their expedition assignment while off duty.
 

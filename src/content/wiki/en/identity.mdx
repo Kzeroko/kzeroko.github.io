@@ -3,7 +3,7 @@ title: "Identity and progression"
 description: "Race evolution, class promotion, profession advancement and returning to unlocked identities."
 category: core
 order: 40
-updated: 2026-10-22
+updated: 2026-12-17
 ---
 
 Your race, class and profession occupy separate identity layers. Progression records the identities you unlock within each layer, so you can return to an unlocked identity without paying its requirements again.
@@ -14,21 +14,30 @@ Your race, class and profession occupy separate identity layers. Progression rec
 | --- | --- | --- |
 | Race | `origins:origin` | Evolution: 11 base identities and 7 advanced dragon branches. |
 | Class | `origins-classes:class` | Promotion: 7 disconnected base identities. |
-| Profession | `isekaiprofessions:profession` | Promotion: 3 disconnected base identities. |
+| Profession | `isekaiprofessions:profession` | 5 independent starting professions. |
 
 The race graph has one connected dragon family. Other base races are separate nodes; the class and profession graphs currently offer no connected transition. The interface shows only the connected family containing your current identity.
 
-From `isekaiorigins:dragon`, the bundled branches lead to:
+Choose Blacksmith, Cook, Alchemist, Miner or Lumberjack. In survival, start a chain with more than 6 hunger points. Sneak to work one block at a time or interrupt a chain. Switching tools, moving over 8 blocks from the start, a protected block or a tool with only 1 durability left stops the chain.
 
-| Target identity | Extra requirements |
-| --- | --- |
-| `isekaiorigins:raevyx` | None |
-| `isekaiorigins:stegonaut` | None |
-| `isekaiorigins:cindervane` | None |
-| `isekaiorigins:varasuchus` | None |
-| `isekaiorigins:ignivorus` | None |
-| `isekaiorigins:volitans` | None |
-| `isekaiorigins:atroxiia` | None |
+| Profession | Action | Starting limit | Every 25 player levels | Recovery |
+| --- | --- | --- | --- | --- |
+| Miner | Use a suitable pickaxe on a connected vein of the same ore. | 8 ores | +4 ores | 4 seconds |
+| Lumberjack | Use an axe on the bottom or 2nd log of a rooted tree. The axe also clears supported natural leaves. | 24 logs and 96 leaves | +16 logs and +32 leaves | 8 seconds |
+
+Miners break natural rock 25% faster. Without Silk Touch, their chance of an existing rare ore byproduct rises by 2 percentage points. Lumberjacks chop logs 20% faster and spend 1 point of axe durability per 8 leaves during felling. Extra breaks cost hunger.
+
+The dragon family follows three routes. Each first evolution also consumes the [materials for that form](/en/wiki/progression-data/). Each corresponding first dragon kill awards the full quantity through Dragon Hunts.
+
+| Current form | Next form | Player level |
+| --- | --- | --- |
+| `isekaiorigins:dragon` | `isekaiorigins:stegonaut` | 20 |
+| `isekaiorigins:stegonaut` | `isekaiorigins:varasuchus` | 30 |
+| `isekaiorigins:varasuchus` | `isekaiorigins:raevyx` | 50 |
+| `isekaiorigins:dragon` | `isekaiorigins:cindervane` | 30 |
+| `isekaiorigins:cindervane` | `isekaiorigins:ignivorus` | 75 |
+| `isekaiorigins:dragon` | `isekaiorigins:volitans` | 20 |
+| `isekaiorigins:volitans` | `isekaiorigins:atroxiia` | 40 |
 
 These are the bundled graph definitions. A server data pack can replace them and add requirements, so read the node dossier on your server before confirming.
 

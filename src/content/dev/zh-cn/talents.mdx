@@ -3,45 +3,42 @@ title: "天赋运行时"
 description: "天赋注册、抽取、修习公式、保存状态、同步与管理员工具。"
 category: systems
 order: 160
-updated: 2026-12-07
+updated: 2026-12-16
 ---
 
-玩家为每项天赋保存先天等级、隐藏潜力、熟练度与修习点，另有独立的显现组件。多数加成读取修习后的有效等级；星能储备效果分别读取先天品阶和容量等级。可见性只影响呈现，不限制加成或修习奖励。
+`TalentsComponent` 保存先天品阶、潜力、熟练度、修习点和鉴定状态。显现组件决定玩家能看见哪些品阶。首次鉴定前，修习点暂存在服务端。多数加成读取有效品阶，星能量则分别读取先天品阶和容量等级。
 
 ## 它做什么
 
 实现位于 `internal.talent`，消费辅助类位于 `util.talents`。没有 `TalentAPI` 门面，也没有天赋 JSON 加载器。这些内部类供仓库开发使用，不是稳定的外部 API。[天赋](/zh-cn/wiki/talents/) 提供面向玩家的加成与目录。
 
-`isekaiexpansion:talent` 与 `isekaiexpansion:talent_reveal` 是自动同步的玩家组件，重生均使用 `ALWAYS_COPY`。`IsekaiTalents.init()` 注册定义与服务端加入钩子。加入时调用 `patchData(0.0F)`，不会自动读取玩家的幸运属性。
+`isekaiexpansion:talent` 与 `isekaiexpansion:talent_reveal` 在重生时使用 `ALWAYS_COPY`。`IsekaiTalents.init()` 安装注册表与加入钩子。`TALENTS` 阶段的 `offerDraft()` 读取一次 `player.getLuck()` 生成 3 组候选。`HumanoidCreationFlow.chooseTalents` 验证创建权限、阶段、令牌和下标后才推进到 `TRAIT`。重连保留待选结果。
 
 ## 运行时模型
 
 ### 注册表、初始抽取与同类组
 
-E/D/C/B/A/S 对应 0/1/2/3/4/5，S+ 对应 6。抽取、存储的先天等级与 `/ise talent set` 都只在 E–S 之间，因为 `TalentRank.innate` 限制为 0–5；`fromLevel` 限制为 0–6。当前共 36 项天赋：18 种近战武器、4 种远程武器、双持、星界能量容量、6 种常见元素与 6 种扩展法术学派。
+E/D/C/B/A/S 对应 0/1/2/3/4/5，S+ 对应 6。抽取、存储的先天等级与 `/ise talent set` 都只在 E–S 之间，因为 `TalentRank.innate` 限制为 0–5；`fromLevel` 限制为 0–6。当前共 37 项天赋：18 种近战武器、4 种远程武器、双持、盾牌精通、星界能量容量、6 种常见元素与 6 种扩展法术学派。
 
 | 定义分组 | E / D / C / B / A / S 权重 | 幸运强度 |
 | --- | --- | --- |
-| 星界能量容量 | 15 / 20 / 30 / 25 / 8 / 2 | 0.35 |
-| 双持 | 34 / 26 / 22 / 12 / 5 / 1 | 0.25 |
-| 常见元素 | 10 / 20 / 30 / 25 / 10 / 5 | 0.45 |
-| 扩展法术学派 | 30 / 25 / 25 / 12 / 5 / 3 | 0.20 |
-| 近战/远程武器 | 17 / 23 / 30 / 17 / 10 / 3 | 0.30 |
+| 星界能量容量 | 1600 / 3800 / 3650 / 831 / 115 / 4 | 0.35 |
+| 双持 | 3200 / 3800 / 2400 / 536 / 61 / 3 | 0.25 |
+| 常见元素 | 2200 / 4300 / 3000 / 440 / 58 / 2 | 0.25 |
+| 星界以外的扩展学派 | 2700 / 4350 / 2500 / 397 / 50 / 3 | 0.25 |
+| 星界 | 4358 / 3910 / 1370 / 235 / 95 / 32 | 0.25 |
+| 武器与盾牌精通 | 2050 / 3840 / 3290 / 710 / 106 / 4 | 0.30 |
 | 新定义构建器默认值 | 60 / 25 / 10 / 4 / 1 / 0 | 0.30 |
 
-这些是规则应用前的权重，不是最终独立概率。等级索引 r 的调整权重为 `max(0, round(base × (1 + luck × strength × r / 5)))`；基础权重为零时仍为零。调整后总权重非正则重试原始非负权重，仍为空时返回 E。
+`TalentVocation.draw` 采用不放回抽取。战士、射手、魔法师、牧师、重战士、猎人、神官的初始权重依次为 24、19、9、11、16、14、7，停止抽取的权重始终为 42。幸运值限制在 −4…4。职业权重先乘 `exp(0.15 × luck)`，每抽中一次，剩余职业权重降至上次的 8.2%。每个入选职业抽一项 B–S 专长，其他关联天赋的 E/D/C/B/A/S 权重依次乘以 0.35/0.85/1.45/1.8/1.8/1.8。品阶 r 的权重再乘 `exp(luck × strength × r / 5)`，保留小数参与抽取。
 
-随机种子对 UUID 两部分、服务端世界种子和新取出的 `player.getRandom().nextLong()` 做 XOR，因此仅凭 UUID 与世界种子不能重现重掷结果。先抽取全部等级，再依次执行定义规则和全局规则。规则重复到无变化或达到 16 轮；达到上限会接受当前结果，不保证已收敛。外层允许 24 次尝试并提供全部 E 的后备，但现有规则上下文没有公开的判无效操作，当前规则也不设置其 invalid 标志。
+种子由 UUID 两半、世界种子与本次 `player.getRandom().nextLong()` 异或得到。`supportBuild` 先设置保底。魔法咏唱者和祭司的容量至少为 C，祭司的光与治疗至少为 C，圣职者这三项至少为 D。重战士的盾牌、战士的双持、射手与猎人的弓和弩至少为 D。接着先执行定义规则，再执行全局规则。经过 16 轮仍有冲突时抛出 `IllegalStateException`。
 
 | 初始规则 | 结果 |
 | --- | --- |
-| 任一映射的元素/扩展学派为 S | 基础星界能量至少为 B。 |
-| 任一映射的元素/扩展学派为 A | 基础星界能量至少为 C。 |
-| 光/治疗或暗/奥术配对中有 S | 另一项至少为 A。 |
-| 光/治疗或暗/奥术配对中有 A | 另一项至少为 B。 |
-| 近战同类组中有 A / S | 全组至少为 C / B。 |
-| 弓/弩组中有 A / S | 两项至少为 B / A。 |
-| 枪/魔导枪组中有 A / S | 两项至少为 A / A。 |
+| 任一学派初始为 A 或 S | 星能量至少为 D。 |
+| 光明与治疗、黑暗与奥术中有 A 或 S | 同组另一项至少为 D。 |
+| 武器组内有 A 或 S | 组内每项至少为 D。 |
 
 近战分组为剑刃（sword、rapier、katana、dagger、greatsword）、长柄（spear、halberd、glaive、lance、scythe）、冲击（axe、mace、hammer、gauntlet）、投掷（chakram、boomerang）和魔法器具（wand、staff）。法术配对与武器同类组还共享一次潜力抽取，再分别产生组内偏差。元素对容量的前置关系不构成同类组。每项天赋保留最先注册的亲和组。修习与管理员改等级不会重新执行初始联动规则。
 
@@ -63,46 +60,46 @@ E/D/C/B/A/S 对应 0/1/2/3/4/5，S+ 对应 6。抽取、存储的先天等级与
 gift = clamp(p, 0, 99) / 99
 grind = 1.35 - (1.35 - 0.65) * gift
 toll = 1 + (1.5 ^ effectiveRankIndex - 1) * grind
-base = 90 * (max(0, L) + 1) ^ 1.55
+base = 130 * (max(0, L) + 1) ^ 1.55
 stepCost = max(10, round(round(base * toll) / 10) * 10)
 ```
 
-以上公式是标准阶梯。`TalentLadder` 按 `TalentCurve` 解读它，是最大等级、每步代价、累计修习、有效等级与升华等级的唯一来源，因此存储的进度、升级处理器与界面不会出现分歧。标准阶梯上，`expCap` 在天赋的个人熟练度上限处返回 0，此时 `canStillGrow()` 为 false。`TalentProficiencyLeveler` 把各曲线的最大等级交给 IsekaiCore 的 `LevelingHandler` 处理溢出进度；适配器在没有成长空间时清空修习点。其处理器表索引为曲线 × 600 + 先天等级 × 100 + 潜力，共 1,800 项，首次使用时填入。
+两条曲线都通过 `TalentLadder` 求等级上限、代价、累计修习点、有效品阶和升华等级。封顶时 `expCap` 返回 0，`canStillGrow()` 返回 false。`TalentProficiencyLeveler` 先限制单次发放量，再交给 IsekaiCore 的 `LevelingHandler`，封顶时清掉余量。处理器按需创建，表中有 1,200 个位置，索引为曲线 × 600 + 先天品阶 × 100 + 潜力。
 
 ### 曲线、S+ 与星能储备
 
 | 曲线 | 天赋 | 等级 | 游戏效果读取的等级 |
 | --- | --- | --- | --- |
-| `STANDARD` | 武器与双持 | 0 到个人熟练度上限 | 先天等级加修习阶数 |
-| `ASCENDANT` | 12 个法术学派 | 0 到个人熟练度上限；阶梯能到达 S 时再加最多 9,999 级 S+ | 越过上限后的第一级起为 S+ |
-| `RESERVOIR` | 星界能量容量 | 0–9,999 | 先天起点加容量等级所达到的最高门槛 |
+| `ASCENDANT` | 武器、盾牌、双持与全部 12 个学派 | 从 0 到个人熟练度上限，能达到 S 时再加最多 12 级 | 越过熟练度上限后的第一级起为 S+ |
+| `RESERVOIR` | 星界能量容量 | 0–180 | 先天起点加容量等级所达到的最高门槛 |
 
-只有标准阶梯能到达 S 的学派才会升华，即 `min(potential tiers, 5 − i)` 能把先天等级带到 S；先天 S 学派的个人上限为 0，第一级即为 S+。升华等级为熟练度减去个人上限。第 n 级升华需要 `6000 + 1500 × (n − 1)` 修习点。`TalentAscension.power` 在 10 级以内等于升华等级，之后为 `10 + 10 × ln(1 + (n − 10) / 10)`；S+ 的法术加成读取该强度，数值见[天赋](/zh-cn/wiki/talents/)。`TalentRank.describe` 在升华 1 级时写作 S+，从 2 级起写作 `S+ n`。
+`TalentLadder.ascends` 要求普通阶梯能到达 S。先天 S 的普通熟练度上限是 0。第 n 级升华需要 `12000 + 2000 × (n − 1)` 修习点。`TalentAscension.power` 在前 4 级取 n，之后取 `4 + 4 × ln(1 + (n − 4) / 4)`。倍率见[天赋](/zh-cn/wiki/talents/)。`TalentRank.describe` 在第 1 级显示 S+，从第 2 级起显示 `S+ n`。
 
-从储备等级 n 升到下一级需要 `60 + 15 × n` 修习点。`AstralReservoir.bonus` 为能量上限增加 `base × (innate multiplier − 1) + per-level reserve × level`，两项都取决于抽取所得的等级：从 E 到 S 的倍率为 0.6、0.8、1、1.3、1.6、2，每级储量为2、2.25、2.5、3、3.5、4。`practiceMultiplier` 返回 `1 + 0.05 × i`，`regenerationMultiplier` 返回 `1 + 0.04 × i`，i 为限制在0–5的先天品阶索引。E–S 的修习倍率为 ×1.00–1.25，恢复倍率为 ×1.00–1.20。
+从储备等级 n 升到下一级需要 `85 + 20 × n` 修习点。`AstralReservoir.bonus` 为能量上限增加 `base × (innate multiplier − 1) + per-level reserve × level`，两项都取决于抽取所得的等级：从 E 到 S 的倍率为 0.6、0.8、1、1.3、1.6、2，每级储量为2、2.25、2.5、3、3.5、4。`practiceMultiplier` 返回 `1 + 0.05 × i`，`regenerationMultiplier` 返回 `1 + 0.04 × i`，i 为限制在0–5的先天品阶索引。E–S 的修习倍率为 ×1.00–1.25，恢复倍率为 ×1.00–1.20。
 
-持有 e 点、容量为 m 时支付 c 点，获得 `round((4 + 90 × L × (1 + 2L) × (1 + 3D³)) × T)` 修习点，其中 `L = min(1, c / m)`，`D = 1 − min(1, max(0, e − c) / m)`，T 为先天修习倍率；消耗或容量非正时不获得修习。`TalentProficiencyService.awardReservoir` 在服务端读取保存的先天品阶，传入 `AstralReservoir.practice`。先乘倍率，最后才进行一次舍入。消耗比例相同时，先天品阶越高，修习奖励越多；同样的固定消耗在更大的储量中占比则更小。
+持有 e 点、容量为 m 时支付 c 点，获得 `round((0.75 + 48 × L × (1 + L) × (1 + D³)) × T)` 修习点，其中 `L = min(1, c / m)`，`D = 1 − min(1, max(0, e − c) / m)`，T 为先天修习倍率；消耗或容量非正时不获得修习。`TalentProficiencyService.awardReservoir` 在服务端读取保存的先天品阶，传入 `AstralReservoir.practice`。先乘倍率，最后才进行一次舍入。消耗比例相同时，先天品阶越高，修习奖励越多；同样的固定消耗在更大的储量中占比则更小。
 
 `AstralReservoir.effectiveRank`将容量等级加到先天起点，按`0, 10, 25, 45, 70, 100, 150`分别判定E至S+。潜力不会限制这条曲线。`nextRankLevel`返回下一品阶所需的容量等级，达到S+后返回0。容量增长、修习和恢复仍读取先天品阶，跨阶时不会重复增加倍率收益。`TalentSnapshot`与天赋揭示将储备S+显示为红色；法术学派S+保留现有表现。快照中的先天修习与恢复加成行也读取同一组辅助方法。
 
 ### 修习、消费与可见性
 
-`TalentProficiencyService.award` 只接受 `ServerPlayerEntity`、非 null 天赋 ID、正数点数、非创造/旁观模式、已有进度条目且仍可成长的情况。奖励原值入账，不乘潜力系数，也不检查显现。熟练度等级变化立即同步，并在相关时刷新派生能量；仅计数变化则走节流同步。
+`TalentProficiencyService.award` 只接受非创造、非旁观的 `ServerPlayerEntity`，奖励必须为正，且对应天赋已选定并能成长。鉴定前只在服务端累积修习点。`appraise()` 一次结算暂存值，期间不发里程碑提示，结束时刷新容量。此后等级变化立即同步，仅计数改变时走节流路径。
 
 | 钩子 | 奖励与归属 |
 | --- | --- |
 | 近战天赋伤害修正 | 对伤害标记的近战武器类型奖励 8；当前双手武器符合双持条件时，双持再奖励 8。直接伤害来源必须是玩家。 |
 | 远程天赋伤害修正 | 对标记的远程武器类型奖励 11；通过弹射物所有者/远程攻击者解析归属。 |
+| `ShieldTalent.blocked` | 实际消耗盾势时揭示 `melee_shield`，奖励 `4 + min(10, floor(spent))` 修习点。 |
 | 进度 > 0.30 的魔法法术 `RELEASE` | 对映射学派奖励 10；武技没有奖励。 |
 | 每次实际支付星界能量的行动 | `ASEnergyComponent.spendEnergy` 使储备天赋显现，并按实际扣除量及支付前的储量、容量奖励修习。法术、弓术和触发式技能共用此路径。 |
 
 伤害奖励发生在修正函数求值阶段，不检查正伤害、不等待最终生命损失，也不按每次挥动去重。双持不要求两只手分别成功命中。学派奖励在符合条件的释放后发放，不要求正数能量扣费，也包括引导法术的释放路径；无映射学派没有学派奖励。储备修习则跟随支付，所以引导法术每次付费投递都会训练储备，学派只在释放时获得修习。新增消费方应在激活检查通过后调用 `spendEnergy`，不得另行奖励储备修习。零消耗或被拒绝的行动、空储量、创造或旁观模式调用、恢复和直接赋值均不产生修习。
 
-近战、远程与法术加成读取有效等级。攻速刷新在服务端生物 tick 执行，将双手近战增量与一次双持增量相加，使用 `EntityAttributeModifier.Operation.ADDITION`。当前 UI 的百分比格式不改变该运算。`DualWieldTalentUtil.offHandMultiplier` 存在，但当前仓库没有调用者，因此其额外副手倍率没有接入现有伤害流程。
+近战、远程、盾牌、双持与法术学派倍率读取有效品阶和升华等级。服务端通过 `EntityAttributeModifier.Operation.ADDITION` 加上双手的攻速差值和一次双持攻速差值。界面显示攻速的实际加值。此处没有调用 `DualWieldTalentUtil.offHandMultiplier`。
 
 `SpellTalentUtil.castingStanding` 将装备提供的整数亲和等级加到学派自身的品阶上，最高为 S+。绑定和施法读取该值。伤害、施法时长、星能消耗、修习和升华仍读取角色自身的天赋。创造模式跳过门槛。编织术式使用 `FormulaAffinity`，见[术式运行机制](/zh-cn/dev/spell-formula-runtime/)。施法时间缩放同时作用于施法过程与显示的时长，仅用于原始时长为正的非引导玩家法术。能量消耗将法术基础消耗与天赋、其他消耗修正相乘后舍入。容量修正以 `AstralReservoir.bonus` 替换 UUID `435f53d1-e0fd-4307-bc5d-df7fc035c78b` 的修正项，作为临时 `ADDITION` 修饰符，在加入/修补、重生、显式修改容量基础值、设置容量等级以及容量熟练度每次变化时刷新。星界能量在重新连接和重生时保留存储的余量。`ASEnergyLifecycle` 恢复持久容量并重施天赋，在服务端 tick 结束、装备属性就绪后更新能量。如果最终容量确实降低，余量仍会被夹取；死亡不会显式清零。
 
-显现钩子独立：有目标的近战攻击动作显现武器天赋及符合条件的双持天赋；射击进度 ≥ 1 显现远程天赋。水晶隐藏组保留辅助方法与管理员命令。`AppraisalStatusGlobeBlock.onUse` 在服务端调用 `TalentRevealer.revealAll`，显现包括武器在内的全部条目，不改变天赋进度。已鉴定玩家仅收到完成反馈，不重播音效或特效。静态 OBJ 与有限辉光见[鉴定水晶球资产](/zh-cn/dev/appraisal-globe/)。施法会显现所用的条目：非引导魔法法术成功释放、引导结束进度超过0.30，或引导投递实际支付星能时，会在扣除星能前通过`TalentUnlockUtil.tryUnlockSpellTalents`显现对应学派天赋与星能量。开启全部显现会清空显式解锁列表；单独关闭全部显现不会额外清除显式条目。`lockAll` 只关闭标志，reset 命令还会调用 `clearUnlocked`。
+玩家选定天赋时，`TalentRevealer.revealAll` 公开品阶。管理员重新上锁后，`TalentUnlockUtil` 仍可逐项显现。`AppraisalStatusGlobeBlock.onUse` 对已选定天赋且尚未鉴定的角色调用 `TalentsComponent.appraise`，再次使用不重播特效。见[鉴定水晶球资源](/zh-cn/dev/appraisal-globe/)。`lockAll` 清空显式解锁并隐藏潜力，保留已获得的进度。
 
 同一次 `TalentsComponent.applyAsenergyTalent` 刷新还会替换恢复 UUID `7597e818-7054-49c7-870a-51ac9855aa32`，在 `ENERGY_REGEN_SPEED` 上添加数值为 `AstralReservoir.regenerationMultiplier(innate) − 1` 的临时 `MULTIPLY_TOTAL` 修饰符。先移除旧修饰符，E 不添加新修饰符，因此重复刷新或降低先天品阶都不会叠加或残留收益。装备提供的恢复速度也参与倍率计算，不修改属性基础值，不增加保存字段。`ASEnergyComponent` 在支付锁定之外每刻累计 `recoverySpeed / 20` 点能量，累满整点即加入储量，因此倍率不受整数刻取整影响。容量等级和修习后的品阶不会进一步加快恢复。
 
@@ -121,7 +118,7 @@ stepCost = max(10, round(round(base * toll) / 10) * 10)
 | `innate(id)` | 先天等级，缺失时返回 E。 |
 | `progress(id)` | 返回可变实时进度；缺失时创建 E/潜力 0，拒绝 null ID。 |
 | `set(id, rank)` | 修改先天等级并同步，保留潜力与修习点，必要时把熟练度降到新的上限，不验证注册表成员身份。 |
-| `forceReroll(luck)` | 重新抽取并替换全部天赋进度，不重置显现状态。 |
+| `forceReroll(luck)` | 重置全部进度，显现品阶，清空鉴定状态与暂存修习。待选期间忽略。 |
 | `TalentRevealer.unlock/unlockAll` | 增加可见性，不检查注册表、不改变等级；批量操作合并同步。 |
 | `TalentRevealComponent.patchData()` | 移除过时的显式解锁 ID；加入钩子没有调用该方法。 |
 
@@ -131,7 +128,12 @@ stepCost = max(10, round(round(base * toll) / 10) * 10)
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `hasGen` | 布尔值 | false | 是否完成初次抽取；false 时修补会重新抽取并替换已有条目。 |
+| `hasGen` | 布尔 | false | 已选定或生成品阶。 |
+| `appraised` | 布尔 | false | 允许查看成长详情并直接结算修习点。 |
+| `draft` | 复合标签 | 无 | 缺少令牌、数量不符或缺少注册条目时丢弃整组候选。 |
+| `draft.token` | UUID | 候选必填 | 标识本次候选。 |
+| `draft.choices` | 复合标签列表 | 候选必填 | 恰好 3 组，条目结构与 `talents` 相同。 |
+| `practice` | 复合标签 | 空 | 按天赋 ID 暂存正整数修习点，跳过无效 ID 与非正数。 |
 | `talents` | Compound | 空 | 天赋标识符字符串到进度 compound 的映射。 |
 | `talents.<id>.rank` | 整数 | 0 | 先天等级，限制为 0–5。 |
 | `talents.<id>.potential` | 整数 | 0 | 隐藏潜力，限制为 0–99。 |
@@ -152,13 +154,13 @@ stepCost = max(10, round(round(base * toll) / 10) * 10)
 
 客户端在 `client.render.hudoverlay.talent` 中把每条记录呈现为天赋揭示。记录按到达顺序排队，最多 6 条；仍在等待的天赋若继续成长，会并入其记录。揭示最多等待 20 tick，让天赋组件同步到新状态，因此效果行（该天赋在界面中的加成行，最多 4 行）描述的是新品阶。它只在可见世界画面时开启，播放 `isekaiexpansion:ui.player_level_up`，并与任务结算、等级横幅一起通过 `CeremonyStage` 轮流登场。光效为核心着色器 `isekaiexpansion:talent_reveal`；品阶颜色与界面边框颜色一致。
 
-客户端界面打开时捕获固定的 `TalentSnapshot`。隐藏条目遮蔽名称、加成和熟练度，但同步组件仍含进度与潜力，因此不显示数字是 UI 约定，不代表客户端拿不到数据。已显现统计使用与游戏效果相同的加成辅助方法。卡片修习条使用个人可达空间，档案的已得阶数分母则使用潜力最多阶数；先天 A 且潜力深厚时，可能只有一阶可练，但潜力分母仍为两阶。
+`TalentsComponent` 只向本人同步。候选预览只含先天品阶。鉴定前不发送潜力、暂存修习点和当前步经验。已修习角色重新上锁时仍同步客户端预测所需的当前实力。`TalentSnapshot` 在鉴定前隐藏成长行与进度条，鉴定后按个人可达阶数显示档案，计入 S+。
 
 天赋名称键为 `talent.<namespace>.<path>`，描述追加 `.desc`；纹理位于 `assets/<namespace>/textures/talent/<path>.png`。描述翻译缺失时使用界面后备文本，隐藏卡片使用 `isekaiexpansion:textures/talent/locked.png`。界面不暂停游戏，左键选择、右键打开模态档案；Escape 先关闭档案，再关闭界面。
 
 ## 扩展方式
 
-在公共初始化时新增定义，提供双语条目与图标，并显式接入游戏效果或修习钩子。`curve(TalentCurve)` 选择阶梯，默认为 `STANDARD`。仅注册不会创建新的伤害类别、学派映射或训练来源。下面是内部使用示例，导入来自 `internal.talent`、Minecraft `Identifier` 与 `ServerPlayerEntity`：
+用 TalentVocation 设置内置天赋的职业倾向。魔法页收录星界能量容量与已映射的学派，其余条目归入武艺页。在公共初始化时新增定义，提供双语条目与图标，并显式接入游戏效果或修习钩子。`curve(TalentCurve)` 选择阶梯，默认为 `ASCENDANT`。仅注册不会创建新的伤害类别、学派映射或训练来源。下面是内部使用示例，导入来自 `internal.talent`、Minecraft `Identifier` 与 `ServerPlayerEntity`：
 
 ```java
 public static void registerExampleTalent() {
@@ -183,23 +185,23 @@ public static void awardExamplePractice(ServerPlayerEntity player) {
 
 | `/ise talent` 下的命令 | 效果 |
 | --- | --- |
-| `reroll <target> [luck]` | 幸运默认 0，命令只接受非负浮点数。重置全部等级/潜力/修习，保留显现。 |
+| `reroll <target> [luck]` | 幸运值非负，默认 0。重抽品阶与潜力，清空修习与鉴定状态，显现品阶。 |
 | `set <target> <talent> <rank>` | 等级 0–5，仅改变先天等级。 |
-| `proficiency level <target> <talent> <level>` | 等级 0–9,999，限制到该天赋的最大等级；清空修习点。反馈中显示所请求的等级。 |
-| `proficiency potential <target> <talent> <potential>` | 潜力 0–99；保留等级与修习点，刷新派生效果。 |
+| `proficiency level <target> <talent> <level>` | 等级 0–180，限制到该天赋的最大等级；清空修习点。反馈中显示所请求的等级。 |
+| `proficiency potential <target> <talent> <potential>` | 潜力 0–99，重新限制等级并刷新效果。 |
 | `proficiency grant <target> <talent> <amount>` | 正整数，遵守正常奖励检查；创造/旁观/已封顶目标可能没有获得修习，但仍计入反馈人数。 |
-| `proficiency inspect <target> <talent>` | 报告先天等级、含 S+ 等级的有效等级、熟练度、修习点/代价、原始潜力、潜力阶数与当前负担倍率。 |
+| `proficiency inspect <target> <talent>` | 鉴定前只提示尚未鉴定，之后显示品阶、修习、潜力和负担倍率。 |
 | `reveal unlock <target> <talent>` | 显现一项。 |
-| `reveal crystal <target>` | 显现 13 项容量/学派条目。 |
+| `reveal crystal <target>` | 鉴定潜力，结算暂存修习点。 |
 | `reveal all <target>` | 开启全部显现并清空显式解锁。 |
-| `reveal reset <target>` | 关闭全部显现并清空显式解锁。 |
+| `reveal reset <target>` | 隐藏品阶和潜力，清空显式解锁。 |
 | `lockAll <target>` | 复用显现重置流程，隐藏全部天赋，便于测试发现与鉴定；保留等级、潜力和修习。 |
 
-测试潜力边界 21/22、65/66，熟练度 4/9 的升阶，先天 A/S 的空间，大额修习奖励，以及超过天赋最大等级的保存值。为 S 学派发放 6,000 修习点以到达 S+，并确认潜力不足以到达 S 的学派不会升华。验证隐藏天赋仍能修习、显现不改等级、重掷保留显现。对照双手平加攻速与界面百分比。检查映射/无映射学派、引导与释放、零消耗法术、新定义加入时修补、重生，以及节流窗口内最后一次奖励后不再触发奖励的情况。
+测试潜力 21/22 和 65/66、熟练度 4/9 及超额发放。选定 S 级武器或学派，暂存 12,000 点，确认鉴定后达到 S+。让潜力深厚的 B 级天赋练到 S+ 12。重复提交已消费的令牌，确认被拒。用 `tools/mmoui/verify.gradle` 执行 `checkOpeningScreens` 和 `checkTalentScreen`，检查弹窗、键盘与布局。
 
 储备测试应比较先天 E 与 S 在消耗比例、剩余比例相同的情况下获得的修习点。确认容量跨阶后仍线性增长，先乘修习倍率再舍入，零消耗没有奖励。重复应用天赋、重新连接、重生，以及将先天 S 改回 E 时，恢复修饰符都应被替换或移除，不能叠加。仅提高容量等级时，恢复速度应保持不变。
 
-等级/潜力 setter 是管理员工具，不是普通游戏过程：会把等级降到新的上限，但保留修习计数，它可能超过下一步的代价。应检查结果，不要假设全部字段已共同归一化。
+品阶与潜力设置都会将等级限制到新的个人上限。达到上限时会清掉剩余修习点，未到上限时当前计数可能超过重算后的下一步代价。
 
 ## 相关页面
 

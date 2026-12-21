@@ -3,7 +3,7 @@ title: "任务奖励"
 description: "奖励参数、接收者回退、执行时校验与部分失败行为。"
 category: data
 order: 92
-updated: 2026-12-07
+updated: 2026-12-17
 ---
 
 任务先记录为完成，再按数组顺序执行奖励。[悬赏任务](/zh-cn/wiki/bounty-quests/)在原队伍的现任成员向签发任务池的接待员汇报结算时进入此流程。每项奖励独立记录结果：某项失败不会恢复任务，也不会撤销已经发放的内容，后续条目仍会执行。
@@ -14,12 +14,12 @@ updated: 2026-12-07
 
 ## 最小示例
 
-将下例插入任务的 rewards 数组。它使用示范任务文件中的经验奖励结构；省略 distribution 时选择原领取者，并按下文规则回退。
+下例按 1 级任务标准工作量的一半结算。日志按查看者等级预览基础经验。默认接收者是原领取者，回退规则见下文。
 
 ```json
 {
   "type": "isekaiexpansion:xp",
-  "data": { "amount": 50 }
+  "data": { "level": 1, "effort": 0.5 }
 }
 ```
 
@@ -46,7 +46,8 @@ updated: 2026-12-07
 | `type` | `identifier` | 必填 | 下表中的已注册奖励 ID；未知 ID 拒绝重载。 |
 | `data` | `object` | 必填 | 奖励类型的参数；只有该类型允许时才可为空。 |
 | `distribution` | `string` | picker | 所有面向接收者的类型：picker、finisher、team_online。去除首尾空白且忽略大小写，未知或空值拒绝；world_flag 忽略此字段。 |
-| `xp.amount` | `integer` | 0，会被拒绝 | 正数玩家等级经验；因此省略会被拒绝，没有额外的作者数值上限，仅受整数类型限制。 |
+| `level` | `integer` | 必填 | 仅限经验奖励，任务等级为 1 至 100。主线和重要主线同档，支线与悬赏各用本档，杂项按日常档结算。|
+| `effort` | `number` | 1 | 仅限经验奖励。[按等级修正的经验](/zh-cn/wiki/leveling/)乘以工作量系数后四舍五入。系数须为 0.1 至 2 的有限数。|
 | `currency.id` | `item id` | 必填 | 已注册且非空气的物品；发放实体物品，不修改账户余额。 |
 | `currency.amount` | `integer` | 1 | 每位接收者 1–4096 个物品。 |
 | `item.item` | `item id` | 必填 | 已注册且非空气的物品 ID。 |
@@ -60,8 +61,8 @@ updated: 2026-12-07
 | `world_flag.value` | `boolean` | true | 保存的全服标志值；false 保存为 false，不删除键。 |
 | `faction_reputation.factions` | `array<string>` | 必填 | 非空阵营集合，按下文规范化，重复的规范化条目合并。 |
 | `faction_reputation.amount` | `integer` | 必填 | 非零有符号基础声望变化，允许负数，仍应用声望系统修正。 |
-| `adventurer_rank_promotion.target_rank` | `string` | 空字符串，会被拒绝 | copper、silver、gold、diamond、mythril、adamantite、stormyx、celestium。去除首尾空白且忽略大小写；none 和未知值拒绝。 |
-| `amount` | `integer` | 取决于类型 | xp、currency、faction_reputation 的 data 中实际使用的键；上方前缀行区分各类型默认值及范围。 |
+| `adventurer_rank_promotion.target_rank` | `string` | 空字符串，会被拒绝 | copper、silver、gold、platinum、mythril、adamantite、orichalcum、astral。去除首尾空白且忽略大小写；none 和未知值拒绝。 |
+| `amount` | `integer` | 取决于类型 | 用于货币与阵营声望奖励，详见上表。|
 
 
 ### 接收者
@@ -94,7 +95,7 @@ updated: 2026-12-07
 
 阵营字符串去除首尾空白、转为小写，将反斜杠及竖线替换为正斜杠，将空格替换为下划线。空字符串规范化为 `unknown`，不等于缺少阵营。未知阵营键在执行时创建，不会按未注册资源 ID 拒绝。数量进入普通任务奖励声望路径，修正与限制由[声望](/zh-cn/wiki/reputation/)系统管理。
 
-阶级名称与晋升资格由**异界核心**管理。已依据所消费版本 `0.4.0-build60` 对应的本地源码仓库检查：晋升只能到下一阶，初次晋升以外还要求满足依赖方的声望条件。这是源码检查，不代表二进制等价验证。
+阶级名称与晋升资格由**异界核心**管理。已依据所消费版本 `0.4.0-build86` 对应的本地源码仓库检查：晋升只能到下一阶，初次晋升以外还要求满足依赖方的声望条件。这是源码检查，不代表二进制等价验证。
 
 奖励先预检所有接收者。已达到或超过目标者视为可接受，但不再次晋升；只要任一接收者出现其他失败状态，初始预检阶段就阻止此条目晋升任何人。预检全部通过后才逐个执行。若执行期间状态变化，可能在部分玩家已晋升后失败，不会回滚。
 
@@ -110,7 +111,7 @@ updated: 2026-12-07
 | 未知额外字段 | 内置解析器忽略 |
 | 重复奖励条目 | 接受，按顺序分别执行 |
 | currency/item 的物品不存在或为空气 | 加载任务时拒绝 |
-| 直接数量或抽取次数超界、经验非正、剧情或声望变化为零 | 拒绝，不钳制 |
+| 直接数量或抽取次数超界、经验等级或工作量无效、经验奖励含未知字段、剧情或声望变化为零 | 拒绝 |
 | 晋升目标无效或为 none | 加载时拒绝 |
 | 执行时战利品表缺失 | 该奖励失败，后续条目继续 |
 | 执行时任一指定配方缺失 | 整个配方解锁条目失败，不向任何接收者发放该条目 |

@@ -3,7 +3,7 @@ title: "地形配置"
 description: "KTM2 的全部地形设置、配色字段、默认值、有效范围与重载边界。"
 category: data
 order: 178
-updated: 2026-12-03
+updated: 2026-12-19
 ---
 
 地形配置控制 KTM2 世界生成器的选址、几何、材料与局部气氛。生成过程读取服务端本地快照，修改运行中的配置对象不会重建已有世界，也不会移动已保存的世界树。
@@ -41,6 +41,7 @@ updated: 2026-12-03
 
 | 字段 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
+| `galleries` | `object` | 下表默认值 | 控制地下洞厅、相连通道和巢穴入口。 |
 | `placement` | `object` | 下表默认值 | 对应设置组；保留对象结构，不使用 null。 |
 | `landforms` | `object` | 下表默认值 | 对应设置组；保留对象结构，不使用 null。 |
 | `haloCrown` | `object` | 下表默认值 | 对应设置组；保留对象结构，不使用 null。 |
@@ -67,6 +68,36 @@ updated: 2026-12-03
 | `worldTree.geometry` | `object` | 下表默认值 | 对应设置组；保留对象结构，不使用 null。 |
 | `worldTree.woodland` | `object` | 下表默认值 | 对应设置组；保留对象结构，不使用 null。 |
 | `worldTree.materials` | `object` | 下表默认值 | 对应设置组；保留对象结构，不使用 null。 |
+
+### 地下洞廊
+
+| 字段 | 类型 | 默认值 | 作用 |
+| --- | --- | --- | --- |
+| `galleries.enabled` | `boolean` | `true` | `terrain.enabled` 开启时，控制是否生成地下洞廊。大型地下奇境沿用各自的配置。 |
+| `galleries.spacing` | `integer` | `320` | 网格间距，范围为 288–1024 格。每个网格最多有一座洞厅。 |
+| `galleries.chamberChance` | `number` | `0.86` | 每个网格生成洞厅的概率，范围为 0–1。设为 0 时关闭地下洞廊。 |
+| `galleries.passageChance` | `number` | `0.82` | 相邻两座洞厅之间生成通道的概率，范围为 0–1。 |
+| `galleries.warrenChance` | `number` | `0.16` | 洞厅通过选址后，尝试生成巢穴的概率，范围为 0–1。若山坡不适合开凿入口，该处改为普通洞厅。 |
+
+洞廊开关也控制普通洞穴里的分岔通道。只要 `terrain.enabled` 开启，地表保护就会生效。模组主配置中的 `protectedStructures` 按结构 ID 指定保护对象。若开启 `structureSeparation.enabled`，`structureSeparation.protectedNamespaces` 所列命名空间下的结构也受保护。洞口避让时，`protectedStructureMargin` 的取值限制在 0–16 格。预留地标和整地范围另行判定。
+
+#### 禁止特定群系生成洞口
+
+群系标签 `isekaiexpansion:prevents_cave_entrances` 默认包含河流、沙滩、海洋、沼泽、红树林沼泽和蘑菇岛。生成器会在确定巢穴位置前检查靠近地表的通道，也会填补受保护地表下 12 格内的空气空隙。深层洞穴仍可从下方穿过。
+
+| 字段 | 类型 | 示例值 | 作用 |
+| --- | --- | --- | --- |
+| `replace` | `boolean` | `false` | 设为 false 会保留较低优先级数据包中的条目。 |
+| `values` | `array` | `["minecraft:stony_shore"]` | 要排除的群系 ID，也可用以 `#` 开头的群系标签。 |
+
+要把石岸加入禁用范围，在数据包的 `data/isekaiexpansion/tags/worldgen/biome/prevents_cave_entrances.json` 写入以下内容。`replace` 保持为 false 可保留默认列表。重启服务器后，在新区块测试。
+
+```json
+{
+  "replace": false,
+  "values": ["minecraft:stony_shore"]
+}
+```
 
 ### 选址与共享几何
 
@@ -362,7 +393,7 @@ updated: 2026-12-03
 
 在创建或加载世界前设置生成选项，然后重启以取得新的注册表与生成器快照。`/reload` 不会重新生成地形。这些路径不会重写已生成区块；已保存的世界树预留记录继续使用原坐标与几何。
 
-IsekaiCore `0.4.0-build82` 在登录时同步 `terrain` 对象。生成过程明确读取服务端本地值，气氛展示读取已叠加服务端同步值的活动配置。该桥接不会实时推送修改给已连接客户端。独立的光影开关保持本地控制；Iris 加载光影包时才准备源码覆盖，因此关闭开关会在后续光影包加载时生效。
+IsekaiCore `0.4.0-build86` 在登录时同步 `terrain` 对象。生成过程明确读取服务端本地值，气氛展示读取已叠加服务端同步值的活动配置。该桥接不会实时推送修改给已连接客户端。独立的光影开关保持本地控制；Iris 加载光影包时才准备源码覆盖，因此关闭开关会在后续光影包加载时生效。
 
 ## 相关页面
 

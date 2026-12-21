@@ -3,7 +3,7 @@ title: "Peaceful structures"
 description: "Keep natural mobs out of selected structures and a configurable buffer around their bounds."
 category: world
 order: 46
-updated: 2026-11-07
+updated: 2026-12-21
 ---
 
 Peaceful structures stop new natural mobs, including animals, inside their horizontal bounds and a surrounding buffer. The default buffer is 16 blocks at every height, so caves below and air above the structure are included. Existing mobs can still enter, move and fight there.
@@ -16,7 +16,7 @@ Peaceful structures stop new natural mobs, including animals, inside their horiz
 | `isekaiexpansion:adventurers_guild` | 16 blocks | Enabled by default |
 | `isekaiexpansion:world_portal_ruins` | 16 blocks | Enabled by default |
 
-The peaceful list starts with every structure in the default protected list. The two lists are independent after configuration: adding a protected structure does not automatically add a peaceful entry. Removing a peaceful entry does not remove its block protection.
+Mourning Abbey (`isekaiexpansion:mourning_abbey`) has block protection at the dungeon entrance and still allows natural spawns. The two lists are independent. Removing a peaceful entry leaves its block protection in place.
 
 ## Bounds and range
 
@@ -39,7 +39,7 @@ These areas add to the existing landmark, dungeon and Remote Sky Garden restrict
 
 ## Server configuration
 
-Edit `peacefulStructures` in the server's `structures` config category. Each string contains one explicit structure ID, one comma and a range in whole blocks. The complete default list is:
+Edit `peacefulStructures` in the server's `world_server` config category. Each string contains one explicit structure ID, one comma and a range in whole blocks. The complete default list is:
 
 ```json
 {
@@ -53,7 +53,7 @@ Edit `peacefulStructures` in the server's `structures` config category. Each str
 
 | Option | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `peacefulStructures` | `array<string>` | The three entries above | Blocks natural spawns in listed structures. An empty list or `null` disables these configurable exclusions. Omitting the option uses the default list. |
+| `peacefulStructures` | `array<string>` | The three entries above | Blocks natural spawns in listed structures. An empty list disables these exclusions. Omitting the option or setting it to `null` restores the defaults. |
 
 | Entry part | Type | Required | Meaning |
 | --- | --- | --- | --- |

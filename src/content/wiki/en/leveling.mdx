@@ -3,7 +3,7 @@ title: "Levels and experience"
 description: "Player levels, equipment growth, adventurer promotion and NPC favour, with verified experience thresholds."
 category: core
 order: 30
-updated: 2026-12-10
+updated: 2026-12-21
 ---
 
 Player level, equipment level, adventurer rank and NPC favour are separate progression tracks. IsekaiCore owns their storage and curves; IsekaiExpansion connects them to the skill tree, equipment bonuses, quests and NPC interactions.
@@ -16,14 +16,17 @@ Player level, equipment level, adventurer rank and NPC favour are separate progr
 | Equipment level | 1–100 | Per-item stat growth and socket level locks. |
 | Adventurer rank | 0–8 | Qualified promotion and authored rank conditions; stored separately from player experience. |
 | NPC favour | 0–11 | Per-player relationship gates; ordinary favour gains stop at 10, while an accepted proposal sets 11. |
+| Combat NPC level | 1–100 | Class and base stats grow with combat experience. |
 
-The dependency facts here were checked in the local IsekaiCore source for the configured `0.4.0-build60`; this is source verification, not a binary-equivalence check. Vanilla experience levels remain separate and can be used by other requirements or costs.
+Combat NPCs gain experience from defeating hostiles and from allied kills within 28 blocks. A downed companion must be revived before earning more. The party display shows each companion’s level.
+
+IsekaiCore `0.4.0-build86` supplies the experience values below. Vanilla experience levels remain separate.
 
 ## Player experience and points
 
 Combat XP compares your level with the [encounter level](/en/wiki/encounter-difficulty/) of the defeated enemy. The level multiplier stays at 1 within 3 levels. Fighting above that range increases it and outlevelling an area reduces it. Party health bonuses do not inflate the XP calculation. Core’s level-based quest formula uses a 5-level full-reward window.
 
-From level 2 onward, each level gained grants 1 point to the [Wheel of Fate](/en/wiki/skill-tree/). Your chosen class gets 2 starting mastery points and 1 more for each even character level through 100, including levels gained in another class. Losing a level refunds the Wheel. Your class build stays equipped if you can still afford it and meet its level requirements. Otherwise its purchases are refunded. A full reset from a higher level to level 1 clears both trees and restores their starting points.
+From level 2 onward, each level gained grants 1 point to the [Wheel of Fate](/en/wiki/skill-tree/). Each class starts with 2 points and earns 1 more per mastery rank, up to rank 50. Your level adds up to 20% to mastery XP from quest XP rewards and dungeon completion claims. Your level also determines which class nodes you can buy. Losing a level refunds the Wheel. If a learned class node now requires a higher level, you also get all points spent on that class back. You keep your mastery XP. A full level reset clears the Wheel, all class purchases and all saved mastery XP.
 
 Every level above 1 adds **0.2 max HP**, **0.003 HP per second** of passive regeneration and **0.05 percentage points** of Heal Amplification for any class. At level 21 that adds up to 4 max HP, 0.06 HP per second and 1% more healing received. Losing levels removes the corresponding bonuses.
 
@@ -34,11 +37,18 @@ Active class level-bonus powers scale their configured attributes by levels abov
 | Experience source | Behaviour |
 | --- | --- |
 | IsekaiCore hostile-mob kills | When a party member kills a hostile mob, online members within 64 blocks of the killer in the same dimension earn their own solo combat XP. The distance includes height and is measured through walls. Each player’s level, daily limit and repeated-kill reduction apply individually. Creative and spectator players cannot trigger or receive this reward. |
-| IsekaiCore generated loot | A server-side inventory loot-fill event with a player opener; has a separate daily loot limit. |
-| `isekaiexpansion:xp` quest reward | Grants the authored base XP, subject to your Sanity Fracture stacks in a dungeon. |
-| Level Potion·Beta, `isekaiexpansion:typeb_potion_level` | Grants 300 base character XP, subject to the same penalty. |
+| Generated loot | The opener earns loot XP when an inventory fills or when a personal treasure chest accepts a claim with rewards. Empty rolls and repeat claims earn 0. |
+| `isekaiexpansion:xp` quest reward | Quest level, tier and effort set the reward. Your level difference, Fate Balance and dungeon Sanity Fracture can change the amount. |
 
-Core's combat and loot limits are budgets established when they reset. Combat's budget is 95% of the current level requirement at level 1, declining to 80% by level 61; loot is 25%, declining to 20% over the same interval. Both stay at those latter ratios thereafter. Limits are rounded to integers and do not automatically increase whenever a level changes.
+At each reset, Core sets separate allowances for 100 normal kills and 16 chests with 6 filled stacks at your current level. Levelling up leaves these allowances in place. Quest XP has no daily allowance.
+
+| Player level | Same-level kill at standard health | Chest with 6 stacks | Same-level bounty at standard effort |
+| --- | --- | --- | --- |
+| 1 | 12 | 26 | 100 |
+| 25 | 22 | 42 | 172 |
+| 50 | 32 | 58 | 247 |
+| 75 | 42 | 74 | 322 |
+| 99 | 51 | 90 | 394 |
 
 Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent.
 
@@ -69,110 +79,112 @@ Equipment-level gates on [gem sockets](/en/wiki/gems-and-sockets/) use this trac
 
 “Next” is the experience needed from the listed level to the next. “Total” is the cumulative experience needed to reach the listed level from level 1. At level 100, the leveler discards excess experience.
 
+Going from level 1 to 2 costs 240 XP. The cost rises by 50 per level at first, then by 130 after level 25, 280 after level 50 and 560 after level 75. Reaching 100 costs 756060 XP in total.
+
 ### Full player and equipment experience table
 
 | Level | Player next | Equipment next | Player total | Equipment total |
 | --- | --- | --- | --- | --- |
-| 1 | 100 | 100 | 0 | 0 |
-| 2 | 150 | 100 | 100 | 100 |
-| 3 | 200 | 150 | 250 | 200 |
-| 4 | 250 | 150 | 450 | 350 |
-| 5 | 300 | 200 | 700 | 500 |
-| 6 | 350 | 200 | 1000 | 700 |
-| 7 | 400 | 200 | 1350 | 900 |
-| 8 | 450 | 250 | 1750 | 1100 |
-| 9 | 500 | 250 | 2200 | 1350 |
-| 10 | 550 | 300 | 2700 | 1600 |
-| 11 | 600 | 300 | 3250 | 1900 |
-| 12 | 650 | 300 | 3850 | 2200 |
-| 13 | 700 | 350 | 4500 | 2500 |
-| 14 | 750 | 350 | 5200 | 2850 |
-| 15 | 800 | 400 | 5950 | 3200 |
-| 16 | 850 | 400 | 6750 | 3600 |
-| 17 | 900 | 400 | 7600 | 4000 |
-| 18 | 950 | 450 | 8500 | 4400 |
-| 19 | 1000 | 450 | 9450 | 4850 |
-| 20 | 1050 | 500 | 10450 | 5300 |
-| 21 | 1100 | 500 | 11500 | 5800 |
-| 22 | 1150 | 500 | 12600 | 6300 |
-| 23 | 1200 | 550 | 13750 | 6800 |
-| 24 | 1250 | 550 | 14950 | 7350 |
-| 25 | 1300 | 600 | 16200 | 7900 |
-| 26 | 1500 | 700 | 17500 | 8500 |
-| 27 | 1600 | 850 | 19000 | 9200 |
-| 28 | 1700 | 1050 | 20600 | 10050 |
-| 29 | 1800 | 1200 | 22300 | 11100 |
-| 30 | 1900 | 1400 | 24100 | 12300 |
-| 31 | 2000 | 1600 | 26000 | 13700 |
-| 32 | 2100 | 1750 | 28000 | 15300 |
-| 33 | 2200 | 1950 | 30100 | 17050 |
-| 34 | 2300 | 2100 | 32300 | 19000 |
-| 35 | 2400 | 2300 | 34600 | 21100 |
-| 36 | 2500 | 2500 | 37000 | 23400 |
-| 37 | 2600 | 2650 | 39500 | 25900 |
-| 38 | 2700 | 2850 | 42100 | 28550 |
-| 39 | 2800 | 3000 | 44800 | 31400 |
-| 40 | 2900 | 3200 | 47600 | 34400 |
-| 41 | 3000 | 3400 | 50500 | 37600 |
-| 42 | 3100 | 3550 | 53500 | 41000 |
-| 43 | 3200 | 3750 | 56600 | 44550 |
-| 44 | 3300 | 3900 | 59800 | 48300 |
-| 45 | 3400 | 4100 | 63100 | 52200 |
-| 46 | 3500 | 4300 | 66500 | 56300 |
-| 47 | 3600 | 4450 | 70000 | 60600 |
-| 48 | 3700 | 4650 | 73600 | 65050 |
-| 49 | 3800 | 4800 | 77300 | 69700 |
-| 50 | 3900 | 5000 | 81100 | 74500 |
-| 51 | 4000 | 5400 | 85000 | 79500 |
-| 52 | 4100 | 5800 | 89000 | 84900 |
-| 53 | 4200 | 6200 | 93100 | 90700 |
-| 54 | 4300 | 6600 | 97300 | 96900 |
-| 55 | 4400 | 7000 | 101600 | 103500 |
-| 56 | 4500 | 7400 | 106000 | 110500 |
-| 57 | 4600 | 7800 | 110500 | 117900 |
-| 58 | 4700 | 8200 | 115100 | 125700 |
-| 59 | 4800 | 8600 | 119800 | 133900 |
-| 60 | 4900 | 9000 | 124600 | 142500 |
-| 61 | 5000 | 9400 | 129500 | 151500 |
-| 62 | 5100 | 9800 | 134500 | 160900 |
-| 63 | 5200 | 10200 | 139600 | 170700 |
-| 64 | 5300 | 10600 | 144800 | 180900 |
-| 65 | 5400 | 11000 | 150100 | 191500 |
-| 66 | 5500 | 11400 | 155500 | 202500 |
-| 67 | 5600 | 11800 | 161000 | 213900 |
-| 68 | 5700 | 12200 | 166600 | 225700 |
-| 69 | 5800 | 12600 | 172300 | 237900 |
-| 70 | 5900 | 13000 | 178100 | 250500 |
-| 71 | 6000 | 13400 | 184000 | 263500 |
-| 72 | 6100 | 13800 | 190000 | 276900 |
-| 73 | 6200 | 14200 | 196100 | 290700 |
-| 74 | 6300 | 14600 | 202300 | 304900 |
-| 75 | 6400 | 15000 | 208600 | 319500 |
-| 76 | 6770 | 16350 | 215000 | 334500 |
-| 77 | 7150 | 17650 | 221770 | 350850 |
-| 78 | 7520 | 19000 | 228920 | 368500 |
-| 79 | 7890 | 20350 | 236440 | 387500 |
-| 80 | 8270 | 21650 | 244330 | 407850 |
-| 81 | 8640 | 23000 | 252600 | 429500 |
-| 82 | 9010 | 24350 | 261240 | 452500 |
-| 83 | 9390 | 25650 | 270250 | 476850 |
-| 84 | 9760 | 27000 | 279640 | 502500 |
-| 85 | 10130 | 28350 | 289400 | 529500 |
-| 86 | 10510 | 29650 | 299530 | 557850 |
-| 87 | 10880 | 31000 | 310040 | 587500 |
-| 88 | 11250 | 32350 | 320920 | 618500 |
-| 89 | 11630 | 33650 | 332170 | 650850 |
-| 90 | 12000 | 35000 | 343800 | 684500 |
-| 91 | 12890 | 38900 | 355800 | 719500 |
-| 92 | 13780 | 42800 | 368690 | 758400 |
-| 93 | 14670 | 46650 | 382470 | 801200 |
-| 94 | 15560 | 50550 | 397140 | 847850 |
-| 95 | 16440 | 54450 | 412700 | 898400 |
-| 96 | 17330 | 58350 | 429140 | 952850 |
-| 97 | 18220 | 62200 | 446470 | 1011200 |
-| 98 | 19110 | 66100 | 464690 | 1073400 |
-| 99 | 20000 | 70000 | 483800 | 1139500 |
-| 100 | 0 | 0 | 503800 | 1209500 |
+| 1 | 240 | 100 | 0 | 0 |
+| 2 | 290 | 100 | 240 | 100 |
+| 3 | 340 | 150 | 530 | 200 |
+| 4 | 390 | 150 | 870 | 350 |
+| 5 | 440 | 200 | 1260 | 500 |
+| 6 | 490 | 200 | 1700 | 700 |
+| 7 | 540 | 200 | 2190 | 900 |
+| 8 | 590 | 250 | 2730 | 1100 |
+| 9 | 640 | 250 | 3320 | 1350 |
+| 10 | 690 | 300 | 3960 | 1600 |
+| 11 | 740 | 300 | 4650 | 1900 |
+| 12 | 790 | 300 | 5390 | 2200 |
+| 13 | 840 | 350 | 6180 | 2500 |
+| 14 | 890 | 350 | 7020 | 2850 |
+| 15 | 940 | 400 | 7910 | 3200 |
+| 16 | 990 | 400 | 8850 | 3600 |
+| 17 | 1040 | 400 | 9840 | 4000 |
+| 18 | 1090 | 450 | 10880 | 4400 |
+| 19 | 1140 | 450 | 11970 | 4850 |
+| 20 | 1190 | 500 | 13110 | 5300 |
+| 21 | 1240 | 500 | 14300 | 5800 |
+| 22 | 1290 | 500 | 15540 | 6300 |
+| 23 | 1340 | 550 | 16830 | 6800 |
+| 24 | 1390 | 550 | 18170 | 7350 |
+| 25 | 1440 | 600 | 19560 | 7900 |
+| 26 | 1570 | 700 | 21000 | 8500 |
+| 27 | 1700 | 850 | 22570 | 9200 |
+| 28 | 1830 | 1050 | 24270 | 10050 |
+| 29 | 1960 | 1200 | 26100 | 11100 |
+| 30 | 2090 | 1400 | 28060 | 12300 |
+| 31 | 2220 | 1600 | 30150 | 13700 |
+| 32 | 2350 | 1750 | 32370 | 15300 |
+| 33 | 2480 | 1950 | 34720 | 17050 |
+| 34 | 2610 | 2100 | 37200 | 19000 |
+| 35 | 2740 | 2300 | 39810 | 21100 |
+| 36 | 2870 | 2500 | 42550 | 23400 |
+| 37 | 3000 | 2650 | 45420 | 25900 |
+| 38 | 3130 | 2850 | 48420 | 28550 |
+| 39 | 3260 | 3000 | 51550 | 31400 |
+| 40 | 3390 | 3200 | 54810 | 34400 |
+| 41 | 3520 | 3400 | 58200 | 37600 |
+| 42 | 3650 | 3550 | 61720 | 41000 |
+| 43 | 3780 | 3750 | 65370 | 44550 |
+| 44 | 3910 | 3900 | 69150 | 48300 |
+| 45 | 4040 | 4100 | 73060 | 52200 |
+| 46 | 4170 | 4300 | 77100 | 56300 |
+| 47 | 4300 | 4450 | 81270 | 60600 |
+| 48 | 4430 | 4650 | 85570 | 65050 |
+| 49 | 4560 | 4800 | 90000 | 69700 |
+| 50 | 4690 | 5000 | 94560 | 74500 |
+| 51 | 4970 | 5400 | 99250 | 79500 |
+| 52 | 5250 | 5800 | 104220 | 84900 |
+| 53 | 5530 | 6200 | 109470 | 90700 |
+| 54 | 5810 | 6600 | 115000 | 96900 |
+| 55 | 6090 | 7000 | 120810 | 103500 |
+| 56 | 6370 | 7400 | 126900 | 110500 |
+| 57 | 6650 | 7800 | 133270 | 117900 |
+| 58 | 6930 | 8200 | 139920 | 125700 |
+| 59 | 7210 | 8600 | 146850 | 133900 |
+| 60 | 7490 | 9000 | 154060 | 142500 |
+| 61 | 7770 | 9400 | 161550 | 151500 |
+| 62 | 8050 | 9800 | 169320 | 160900 |
+| 63 | 8330 | 10200 | 177370 | 170700 |
+| 64 | 8610 | 10600 | 185700 | 180900 |
+| 65 | 8890 | 11000 | 194310 | 191500 |
+| 66 | 9170 | 11400 | 203200 | 202500 |
+| 67 | 9450 | 11800 | 212370 | 213900 |
+| 68 | 9730 | 12200 | 221820 | 225700 |
+| 69 | 10010 | 12600 | 231550 | 237900 |
+| 70 | 10290 | 13000 | 241560 | 250500 |
+| 71 | 10570 | 13400 | 251850 | 263500 |
+| 72 | 10850 | 13800 | 262420 | 276900 |
+| 73 | 11130 | 14200 | 273270 | 290700 |
+| 74 | 11410 | 14600 | 284400 | 304900 |
+| 75 | 11690 | 15000 | 295810 | 319500 |
+| 76 | 12250 | 16350 | 307500 | 334500 |
+| 77 | 12810 | 17650 | 319750 | 350850 |
+| 78 | 13370 | 19000 | 332560 | 368500 |
+| 79 | 13930 | 20350 | 345930 | 387500 |
+| 80 | 14490 | 21650 | 359860 | 407850 |
+| 81 | 15050 | 23000 | 374350 | 429500 |
+| 82 | 15610 | 24350 | 389400 | 452500 |
+| 83 | 16170 | 25650 | 405010 | 476850 |
+| 84 | 16730 | 27000 | 421180 | 502500 |
+| 85 | 17290 | 28350 | 437910 | 529500 |
+| 86 | 17850 | 29650 | 455200 | 557850 |
+| 87 | 18410 | 31000 | 473050 | 587500 |
+| 88 | 18970 | 32350 | 491460 | 618500 |
+| 89 | 19530 | 33650 | 510430 | 650850 |
+| 90 | 20090 | 35000 | 529960 | 684500 |
+| 91 | 20650 | 38900 | 550050 | 719500 |
+| 92 | 21210 | 42800 | 570700 | 758400 |
+| 93 | 21770 | 46650 | 591910 | 801200 |
+| 94 | 22330 | 50550 | 613680 | 847850 |
+| 95 | 22890 | 54450 | 636010 | 898400 |
+| 96 | 23450 | 58350 | 658900 | 952850 |
+| 97 | 24010 | 62200 | 682350 | 1011200 |
+| 98 | 24570 | 66100 | 706360 | 1073400 |
+| 99 | 25130 | 70000 | 730930 | 1139500 |
+| 100 | 0 | 0 | 756060 | 1209500 |
 
 
 ## Adventurer rank
@@ -185,11 +197,11 @@ Rank does not rise automatically when reputation fills. A promotion action must 
 | 1 | `copper` | 2000 |
 | 2 | `silver` | 3100 |
 | 3 | `gold` | 4700 |
-| 4 | `diamond` | 7300 |
+| 4 | `platinum` | 7300 |
 | 5 | `mythril` | 11300 |
 | 6 | `adamantite` | 17500 |
-| 7 | `stormyx` | 27000 |
-| 8 | `celestium` | 0 |
+| 7 | `orichalcum` | 27000 |
+| 8 | `astral` | 0 |
 
 Rank 8 has no next promotion. Rank 0 does not accumulate ordinary completion reputation. Revealing a rank plate changes visibility, not the stored rank or promotion qualification. Faction reputation is a different system; see [Reputation](/en/wiki/reputation/).
 

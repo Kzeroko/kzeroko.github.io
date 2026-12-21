@@ -3,7 +3,7 @@ title: "战斗属性与状态运行时"
 description: "属性元数据、伤害阶段、星能与盾势存储，以及状态施加和生命周期约定。"
 category: systems
 order: 35
-updated: 2026-12-12
+updated: 2026-12-17
 ---
 
 本系统连接属性注册、Data Attributes 映射、PlayerEx 伤害函数和状态生命周期钩子。相关辅助类属于内部实现；[玩家属性指南](/zh-cn/wiki/attributes-and-effects/)与[效果目录](/zh-cn/wiki/status-effects/)说明玩法结果。
@@ -147,11 +147,13 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 | 盾势 · `RegenDelay` | int | 0 | 吸收攻击后恢复暂停的剩余 ticks。 |
 | 盾势 · `Recovery` | int | 0 | 破防恢复的剩余 ticks；大于 0 表示处于破防状态。 |
 
-玩家属性就绪后，能量每 tick 累计 `regen / 20`，累满整点即加入储量，因此恢复速度的每一点加成都完整生效；储量已满时进度归零。`ASEnergyComponent.spendEnergy` 最多扣除当前余量，返回实际支付量，仅在发生消耗时启动 20-tick 恢复锁并同步。它通过共用的[天赋支付路径](/zh-cn/dev/talents/)使储备天赋显现并奖励修习。零消耗、客户端调用及创造或旁观模式调用均不改变余量。`setEnergy` 将余量限制到 0 与当前容量之间；`addEnergy` 使用防溢出的加法，增加量与消耗量均拒绝负数。NBT 读取保留非负的存储余量，等待最终容量就绪后再夹取。重生先恢复持久容量与天赋修饰符，再协调余量。锁计时器只在未满时推进，因此满能量时可能仍保留恢复锁。
+玩家属性就绪后，能量每 tick 累计 `regen / 20`，累满整点即加入储量，因此恢复速度的每一点加成都完整生效；储量已满时进度重置为 0。`ASEnergyComponent.spendEnergy` 最多扣除当前余量，返回实际支付量，仅在发生消耗时启动 20-tick 恢复锁并同步。它通过共用的[天赋支付路径](/zh-cn/dev/talents/)使储备天赋显现并奖励修习。零消耗、客户端调用及创造或旁观模式调用均不改变余量。`setEnergy` 将余量限制到 0 与当前容量之间；`addEnergy` 使用防溢出的加法，增加量与消耗量均拒绝负数。NBT 读取保留非负的存储余量，等待最终容量就绪后再夹取。重生先恢复持久容量与天赋修饰符，再协调余量。锁计时器只在未满时推进，因此满能量时可能仍保留恢复锁。
 
-盾势上限为 `max(0, round(max_shield_gauge + guardCapacity))`。防御容量取正在使用的盾牌在 IsekaiCore 中的盾牌参数，未举盾时依次取副手、主手的盾牌，没有盾牌时为 0。盾势每 tick 恢复 `regen / 20`，至多回到上限；每次吸收攻击后暂停恢复 40 ticks。
+盾势上限为 `max(0, round((max_shield_gauge + guardCapacity) × mastery))`。盾牌提供 IsekaiCore 的盾势值，依次检查使用中、副手和主手的盾牌。格挡后暂停 40 刻，之后每刻恢复 `regen × mastery / 20`。玩家的两项倍率均由 `ShieldTalent` 决定，战斗 NPC 和分身均为 ×1。
 
 匹配一次格挡后，`ShieldGauge.absorb` 使用 `resistance × shieldPowerMultiplier` 计算每点盾势的基础承伤量。战士、重战士和牧师以外的职业消耗乘以 1.15。攻击者是极难度的骸殿摄政王时，消耗再乘以 2.15。足额支付返回零。耗尽时，仅超出部分按破防减伤率结算。破防期间格挡可抵消对应抗性的 `0.5` 倍，直到 `recovery_ticks` 结束（至少1刻）。恢复后至少保留容量的 `0.25`。
+
+重战士在举盾后的前 7 刻内精准格挡，盾势消耗减半，冷却 40 刻。每次施放王域·不落神盾，施术者首次耗尽盾势时保留 1 点。
 
 盾势本体是 `ShieldGauge`，所有能举盾的实体共用。`ShieldingComponent` 承载玩家的盾势，负责同步并发送破防与恢复提示；召唤出的分身通过 `ShieldGuards.Holder` 持有一份不发提示的盾势。`ShieldGuards.applyGuard` 在 should-damage 伤害阶段对任何生物生效：它先通过 IsekaiCore 的 `ICShieldUtil.findBlock` 判断是否有举起的盾牌正对这次攻击，再由盾势结算整次格挡，随后调用 `ICShieldUtil.confirmBlock`，并把被挡下的伤害记入战斗会话的保护量。破盾效能使用 `isGuarding`，它只在正在使用类盾物品且未破防时成立，因此对举盾的分身与举盾的玩家同样生效，破防后即不再生效。破防音效使用举盾实体自身的声音类别。
 
@@ -169,7 +171,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 | --- | --- |
 | 技能冷却 | 基础值非正 → 0；否则 `max(0, round(baseTicks × 100 / max(1, 100 + haste)))`。 |
 | 生命加权伤害 | `1 + max(0, N(enmity)) × (1 - h) + max(0, N(stamina)) × h`，生命比例 `h` 限制到 0–1。 |
-| 护甲贯通 | 物理命中按贯通后的剩余护甲结算，贯通上限为 100%。穿甲箭 I/II/III 级额外贯通 20/25/30 个百分点，护甲韧性沿用目标自身数值。 |
+| 护甲贯通 | 物理命中按贯通后的剩余护甲结算，贯通上限为 100%。穿甲箭 I/II/III 级额外贯通 20/25/30 个百分点，一线天额外贯通 15 个百分点。护甲韧性沿用目标自身数值。 |
 | 魔法贯通 | Spell Power 钩子将魔法贯通作用于通用抗性。攻击友方「团队魔潮」施加的解构目标时，贯通提高15个百分点，最高100%。 |
 | 韧性 | `T = clamp(N(tenacity), 0, 0.95)`。 |
 | 非精神异常命中 | `clamp(1 - T + max(0, N(accuracy)), 0.05, 1)`；`N(accuracy) >= 1` 跳过随机判定。 |
@@ -178,7 +180,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 | 正向治疗 | 治疗量 ×（1 + 施加者的治疗增幅）×（1 + 目标的受疗增幅）。没有施加者时仅结算目标的受疗增幅。 |
 | 护盾强效 | `max(0.1, 1 + max(0, N(shieldPower)))`。 |
 | 仇恨倍率 | `max(0, 1 + N(aggroGeneration))`。伤害仇恨、挑衅的领先量和格挡仇恨均乘以此倍率。未破防时按实际挡下伤害的 3 倍计仇恨。最后一名挑衅者持续参战时，造成伤害所获仇恨翻倍。抢走目标须至少领先 6 点，在 4.5 格内还须领先 20%，更远则须领先 35%。首领还会计入距离分。 |
-| 星能汲取 | 比例为正时，符合条件的玩家命中恢复 `max(1, round(maxEnergy × max(0, N(leech))))`。 |
+| 星能汲取 | 比例为正时，符合条件的命中按 `max(1, round(maxEnergy × max(0, N(leech))))` 计算。普通攻击和物理战技命中后立即恢复。法术命中通过 `SpellRefunds` 申请返还，所有目标共用上限，最多返还近 40 刻施法实付星能的 50%。 |
 | 全能吸血 | 目标实际损失的生命 × 本次命中生效的较高吸血比例 × 0.25。同一攻击者在同一刻后续命中再乘以 0.20。 |
 | 闪避状态反击 | 要求活体攻击者在 8 格内；伤害为 `max(1, attackDamage × max(0, N(counter)))`，带近战和无受击冷却标记。若攻击者为玩家，则限制其物品使用、攻击、移动和跳跃 12 ticks（0.6 秒）。 |
 
@@ -196,7 +198,7 @@ JSON 层次为 `values → source attribute → target attribute`；每个目标
 
 `IsekaiStatusEffect` 默认类别为 `COMMON`；构造时的可清除性与 `IIsekaiEffect.isPersistent()` 是不同标记。牛奶经专用清除路径保留不可清除效果；通用 `clearStatusEffects` 保留持久效果；仅有害净化排除有益、不可清除及持久效果。这些操作不能互换。
 
-`addExtraAttributeModifier` 可为已使用的属性增加另一项修饰符。施加时先移除模板 UUID，再安装调整后的修饰符；移除时先清理所有额外 UUID，再调用父类路径。应采用不同且稳定的 UUID。灵力缠身覆写数值调整以忽略放大器，不要假设所有自定义效果都如此。
+`addExtraAttributeModifier` 可为已使用的属性增加另一项修饰符。施加时先移除模板 UUID，再安装调整后的修饰符；移除时先清理所有额外 UUID，再调用父类路径。应采用不同且稳定的 UUID。灵力缠身叠加新旧层数，保留较长的持续时间，最多 5 层。`SpiritMantleEffect` 通过属性调整移速和减伤，输出伤害在 `CombatAttributeUtil` 中结算。
 
 `applyStatusEffectTicks` 拒绝 null 输入和非正时长，并将负放大器限制到 0。`applyStackedEffectTicks` 拒绝非正增量或上限，将放大器换算为层数、限制到上限，再以 `stacks - 1` 放大器提交新实例。旧 `applyStackedEffect` 的时长参数单位是秒。独立的 `StatusEffectUtil.addStatusEffect` 直接修改活动映射并调用生命周期回调，绕过普通施加包装器，不能作为等价替代。
 

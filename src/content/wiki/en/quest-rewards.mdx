@@ -3,7 +3,7 @@ title: "Quest Rewards"
 description: "Reward payloads, recipient fallbacks, runtime validation and partial-failure behaviour."
 category: data
 order: 92
-updated: 2026-12-07
+updated: 2026-12-17
 ---
 
 Quest rewards run in array order after the quest is recorded as complete. For [bounties](/en/wiki/bounty-quests/), this occurs when a current member of the original party settles the writ with a receptionist serving its issuing pool. Each entry has its own result: a failed reward does not restore the quest or undo earlier grants, and later entries still run.
@@ -14,12 +14,12 @@ Rewards are entries in the required `rewards` array of `data/<namespace>/quests/
 
 ## Minimal example
 
-Insert this entry into a quest's rewards array. It uses the XP reward shape found in the demonstration quest fixtures; omitting distribution selects the original picker with the fallbacks below.
+This entry pays a level 1 quest at half the standard effort. Each recipient sees a base XP preview for their level. The default recipient is the original picker, subject to the fallbacks below.
 
 ```json
 {
   "type": "isekaiexpansion:xp",
-  "data": { "amount": 50 }
+  "data": { "level": 1, "effort": 0.5 }
 }
 ```
 
@@ -46,7 +46,8 @@ The prefixes in the field table identify a reward type, not an extra JSON wrappe
 | `type` | `identifier` | Required | Registered reward ID from the table below; unknown IDs reject reload. |
 | `data` | `object` | Required | Payload for this reward type; empty is valid only if the type permits it. |
 | `distribution` | `string` | picker | All recipient-based types: picker, finisher or team_online. Trimmed/case-insensitive; unknown or blank rejects. world_flag ignores this field. |
-| `xp.amount` | `integer` | 0, rejected | Positive player-level experience. Omission therefore rejects; no extra authoring upper cap beyond the integer type. |
+| `level` | `integer` | Required | XP reward only. Quest level from 1 to 100. Main and important main quests share the main tier. Side stories and bounties use their own tier. Miscellaneous quests use the daily tier. |
+| `effort` | `number` | 1 | XP reward only. Multiply [level-adjusted XP](/en/wiki/leveling/) by this finite value from 0.1 to 2 and round to the nearest integer. |
 | `currency.id` | `item id` | Required | Registered non-air item. This reward grants physical items, not an account balance. |
 | `currency.amount` | `integer` | 1 | 1–4096 items per recipient. |
 | `item.item` | `item id` | Required | Registered non-air item ID. |
@@ -60,8 +61,8 @@ The prefixes in the field table identify a reward type, not an extra JSON wrappe
 | `world_flag.value` | `boolean` | true | Stored server-wide flag value; false stores false rather than deleting the key. |
 | `faction_reputation.factions` | `array<string>` | Required | Non-empty faction set. Values normalise as below; duplicate normalised entries collapse. |
 | `faction_reputation.amount` | `integer` | Required | Non-zero signed base reputation amount; negative values are allowed. Reputation-system modifiers still apply. |
-| `adventurer_rank_promotion.target_rank` | `string` | Empty, rejected | copper, silver, gold, diamond, mythril, adamantite, stormyx or celestium. Trimmed/case-insensitive; none and unknown values reject. |
-| `amount` | `integer` | Type-specific | Actual key inside xp, currency or faction_reputation data; the prefixed rows above distinguish their different defaults and ranges. |
+| `adventurer_rank_promotion.target_rank` | `string` | Empty, rejected | copper, silver, gold, platinum, mythril, adamantite, orichalcum or astral. Trimmed/case-insensitive; none and unknown values reject. |
+| `amount` | `integer` | Type-specific | Used by currency and faction reputation rewards. See the corresponding rows above. |
 
 
 ### Recipients
@@ -94,7 +95,7 @@ World flags are persistent server-wide state shared across teams and dimensions.
 
 Faction strings trim and lowercase, replace backslashes and vertical bars with forward slashes, and replace spaces with underscores. Empty strings normalise to `unknown`, so they do not behave like a missing faction. Unrecognised faction keys are created at execution; they are not rejected as unregistered resource IDs. The amount enters the normal quest-reward reputation path, so [Reputation](/en/wiki/reputation/) owns modifiers and limits.
 
-Rank names and qualification belong to **Isekai Core**. Checked in its local source checkout for the consumed `0.4.0-build60`: promotion advances to the next rank, with the dependency's reputation requirement beyond the initial rank. This is source verification, not binary-equivalence verification.
+Rank names and qualification belong to **Isekai Core**. Checked in its local source checkout for the consumed `0.4.0-build86`: promotion advances to the next rank, with the dependency's reputation requirement beyond the initial rank. This is source verification, not binary-equivalence verification.
 
 This reward first checks every resolved recipient. A recipient already at or above the target is accepted without promotion. Any recipient with another failure status prevents this reward entry from promoting anyone in the initial pass. Only after that preflight does it promote eligible recipients. If state changes during application, it can fail after earlier recipients have already been promoted; there is no rollback.
 
@@ -110,7 +111,7 @@ This differs from `adventurer_rank_promotion_ready` in pick conditions: readines
 | Unknown extra key | Ignored by built-in parsers |
 | Duplicate reward entries | Accepted and executed separately in order |
 | Missing or air item for currency/item | Rejected during quest load |
-| Out-of-range direct count/rolls, nonpositive XP, zero story/reputation delta | Rejected; not clamped |
+| Out-of-range direct count or rolls, invalid XP level or effort, unknown XP fields, zero story or reputation change | Rejected |
 | Invalid or none promotion target | Rejected during load |
 | Loot table absent at execution | That reward fails; later entries continue |
 | Any requested recipe absent at execution | Entire recipe-unlock entry fails before granting it to any recipient |

@@ -3,10 +3,10 @@ title: "Appraisal globe assets"
 description: "Rebuilding the cuboid pedestal, spherical OBJ and finite appraisal bloom."
 category: assets
 order: 155
-updated: 2026-10-19
+updated: 2026-12-16
 ---
 
-The Appraisal Status Globe combines a cuboid pedestal with a smooth sphere in one static OBJ. The block invokes the existing talent reveal component and a finite Effekseer effect; it has no block entity or animation tick.
+The Appraisal Status Globe combines a cuboid pedestal with a smooth sphere in one static OBJ. Using it appraises potential and starts a finite Effekseer effect. The block needs neither a block entity nor an animation tick.
 
 ## What you are making
 
@@ -38,7 +38,7 @@ The native effect is `isekaiexpansion:studio/appraisal_bloom/appraisal_bloom`, c
 
 `IsekaiBlocks` registers the non-opaque block with luminance 7 and hardness 3.5. `IsekaiBlockItems` registers its item; the pickaxe tag and generated loot table handle harvesting. The OBJ model enables `flipV`, `shadeQuads` and `emissiveAmbient`, with automatic culling disabled. Only the crystal material supplies ambient emission.
 
-`AppraisalStatusGlobeBlock.onUse` runs the reveal on the server. An already-appraised player gets feedback without another effect or sound. First appraisal calls `TalentRevealer.revealAll` and the internal `AppraisalFx` presentation helper. The effect spawns at block-bottom centre + 0.68 vertically. Authored and desired convergence-shell diameters are both 3.6 blocks; soft light falloff can extend beyond that shell. Dynamic input 1 controls size. The composition fills three dimensions and its glow sprites face the viewing camera, so no fixed planar circle needs a player-facing transform.
+`AppraisalStatusGlobeBlock.onUse` checks that the player has committed a set before appraising potential on the server. An already-appraised player gets feedback without another effect or sound. First appraisal calls `TalentsComponent.appraise` and the internal `AppraisalFx` presentation helper. The effect spawns at block-bottom centre + 0.68 vertically. Authored and desired convergence-shell diameters are both 3.6 blocks; soft light falloff can extend beyond that shell. Dynamic input 1 controls size. The composition fills three dimensions and its glow sprites face the viewing camera, so no fixed planar circle needs a player-facing transform.
 
 Sound uses the existing shared playback API and tick task manager. Chain contact and amethyst resonance start immediately. At recognition frame 30 — 10 ticks (0.5 seconds) — `UI_CHANGE_ORIGIN` plays at its normal pitch with a quiet chain-break accent. An amethyst chime follows at frame 54 — 18 ticks (0.9 seconds). Delayed cues skip unloaded chunks; none of them loads a chunk. These are server sound events, not embedded native audio.
 

@@ -3,7 +3,7 @@ title: "Forgery"
 description: "Shape hot components, finish their material and assemble equipment while retaining smithing-stone upgrades and scrapping."
 category: crafting
 order: 10
-updated: 2026-11-30
+updated: 2026-12-15
 ---
 
 Forge individual components from their material, then assemble equipment on the Forgery Anvil. Work stays in the world or in its portable workpiece: cuts, heat and defects remain when you change stations.
@@ -35,33 +35,60 @@ The armorer stocks the Bellows and both sizes of Antique Legacy plate. The mason
 Leave the space above the hearth clear, with room beside it for the bellows and in front for the low casting bed.
 
 1. Feed the upper mouth one piece at a time. Each of its four positions holds one item. For plain ingots, use raw ore. For alloys, load the refined ingredients in the table below in any order. While cold, an empty hand takes back the last ingredient and any identical pieces loaded consecutively with it.
-2. Use one coal or charcoal on the lower hearth once the charge makes a complete recipe. An incomplete mix stays cold and leaves the fuel in your hand. Stand next to the side treadle and use it empty-handed to start the bellows. Watch the leather expand. When the brass marks meet and the stop clicks, press again. Each 40-tick (2-second) turn accepts one attempt. A dull knock means the next turn is yours to try. Sneak-use the treadle or step away to let another smith take over.
+2. Use coal or charcoal on the lower hearth. It holds one matching stack, up to 64 pieces, even before you load ore. Adding fuel to a complete charge lights it immediately. If you stocked fuel first, the kiln waits 20 ticks (1 second) after the last mouth change. Use the hearth empty-handed to light a complete charge sooner. Sneak and use the hearth empty-handed to take all unused fuel, even during a firing. Stand next to the side treadle and use it empty-handed to start the bellows. Watch the leather expand. When the brass marks meet and the stop clicks, press again. Each 40-tick (2-second) turn accepts one attempt. A dull knock means the next turn is yours to try. Step away to let another smith take over.
 3. One raw iron needs 3 full strokes. Add one stroke per extra piece, so 4 raw iron need 6 strokes and still cost one fuel. Copper and gold start at 2 strokes. The ore sinks as the pool brightens. A resonant note and a lifted tap handle signal that the whole charge is ready.
 4. Use the lower hearth empty-handed to pour. Follow the stream into the clay cup. It runs down the channel and fills one recessed mould per output ingot over 20 ticks (1 second). The edges darken first. After 60 ticks (3 seconds) of cooling, a quiet hiss signals that the bars are ready.
 5. Use the wooden grip beside the casting bed with an empty hand. The pins raise the bars over half a second. Stand at the bed and use the face of the ingot you want. It gives a short metallic pop and lifts into your main hand. You can keep taking matching ingots into the same stack. If you walk away or change to an incompatible item during the reach, the bar settles back into its mould. Take them to the Crucible Forge to choose a part.
 
-The kiln also takes Mythic Metals raw ores and Antique Legacy raw tin when those mods are installed. Each raw piece gives one ingot. Breaking any section before tapping returns the original ingredients. After tapping, it returns the remaining cast bars.
+Each piece of raw ore yields one ingot. Use Antique Legacy for tin and Epic Knights for silver, steel and bronze. Breaking a core kiln section before tapping returns the ingredients. After tapping, it returns the bars still in their moulds.
+
+| Raw material | Bellows strokes |
+| --- | --- |
+| Raw Tin, Raw Copper, Raw Gold, Raw Silver | 2 |
+| Raw Iron, Raw Black Iron, Raw Frostvein | 3 |
+| Raw Mythril, Raw Platinum | 4 |
+| Raw Adamantite, Raw Orichalcum | 5 |
+
+Fire Raw Meteorite with a Black Iron Ingot and Lucent Sand. Frostvein Ore can also yield a Rime Crystal for the anvil.
 
 ## Fire an alloy
 
-Use ingots for metals unless the table specifies raw ore or a stone. Either mod’s tin ingot works for bronze. Metallurgium and Celestium each start with a bar from a previous firing.
+Prepare the first charge at the mouth. If a second charge is listed, wait for the pop at the mouth before adding it. One fuel covers both stages. Stroke counts follow the order of the charges.
 
-| Alloy | Charge for one recipe | Bars | Bellows strokes |
-| --- | --- | --- | --- |
-| Bronze | 2 copper + 1 tin | 3 | 4 |
-| Steel (Mythic Metals) | Iron + manganese | 1 | 4 |
-| Steel (Epic Knights) | 2 iron ingots + 1 charcoal | 2 | 6 |
-| Durasteel | Quadrillum + manganese | 2 | 5 |
-| Star Platinum | Starrite + platinum | 1 | 5 |
-| Hallowed | Adamantite + mythril + orichalcum | 1 | 6 |
-| Metallurgium | Hallowed + palladium + Unobtainium | 1 | 7 |
-| Celestium | Star Platinum + kyber + carmot + Unobtainium | 1 | 8 |
-| Hydrargym (Mythic Metals Decorations) | Silver + mythril | 2 | 5 |
-| Starshine Alloy | Nightshade Alloy Ingot + mythril ingot + raw Stormyx, then Starshine Stone + Starshine Crystal + Magi Crystal Stone | 1 | 6 then 4 |
-
-Two complete two-piece charges fit together. For steel, 2 iron and 2 manganese produce 2 bars in 6 strokes on one fuel. A spare piece that does not complete a second charge must come out before firing.
+| Result | First charge | Add after melting | Bars | Strokes |
+| --- | --- | --- | --- | --- |
+| Bronze Ingot | 2 × Copper Ingot + Tin Ingot | — | 3 | 4 |
+| Steel Ingot | 2 × Iron Ingot + Charcoal | — | 2 | 6 |
+| Condensed Iron Alloy Ingot | Iron Ingot + Black Iron Ingot + Coal | — | 2 | 5 |
+| Leafium Alloy Ingot | Copper Ingot + Silver Ingot + Verdant Amber | — | 2 | 4 |
+| Meteorite Alloy Ingot | Raw Meteorite + Black Iron Ingot + Lucent Sand | — | 2 | 5 |
+| Abyss Obsidian Ingot | Black Iron Ingot + Obsidian + Abyssal Crystal | — | 2 | 5 |
+| Lunasilver Ingot | Silver Ingot + Mythril Ingot + Lucent Crystal | — | 2 | 5 |
+| Thundergold Alloy Ingot | Gold Ingot + Platinum Ingot + Thundergold Stone | Thundergold Electrum + Lucent Sand | 2 | 4 → 3 |
+| Drake Fire Alloy Ingot | Steel Ingot + Gold Ingot + Drakefire Stone | Drakefire Orb + Blaze Powder | 2 | 4 → 3 |
+| Nightshade Alloy Ingot | Silver Ingot + Abyssal Crystal + Nightshade Chunk | Nightshade pearl + Lucent Sand | 2 | 4 → 3 |
+| Soul Steel Ingot | Steel Ingot + Black Iron Ingot + Abyssal Crystal | Soul Sand + Magi Crystal Stone | 2 | 5 → 3 |
+| Condensed Adamantite Alloy Ingot | 2 × Adamantite Ingot + Netherite Scrap | Abyssal Core + Magi Crystal Stone | 1 | 6 → 4 |
+| Phased Starlight Ingot | Meteorite Alloy Ingot + Platinum Ingot | Phasestone Shard + Lucent Crystal | 1 | 5 → 3 |
+| Aurelite Ingot | Orichalcum Ingot + Platinum Ingot + Silver Ingot | Lucent Crystal + Astral Shard | 1 | 6 → 4 |
+| Hihiirokane Ingot | Orichalcum Ingot + Drake Fire Alloy Ingot + Gold Ingot | Drakefire Orb + Magi Crystal Stone | 1 | 6 → 4 |
+| Astral Alloy Ingot | Mythril Ingot + Platinum Ingot + Astral Shard | Astral Cube + Phasestone Shard | 1 | 6 → 4 |
+| Starshine Alloy Ingot | Nightshade Alloy Ingot + Mythril Ingot + Phasestone Shard | Starshine Stone + Starshine Crystal + Magi Crystal Stone | 1 | 6 → 4 |
+| Spectrum Alloy Ingot | Astral Alloy Ingot + Orichalcum Ingot + Lunasilver Ingot | Phase Prism + Magi Crystal Chunk + Lucent Crystal | 1 | 6 → 5 |
 
 Starshine takes one fuel for both charges. When the first charge melts, a low pop sounds at the mouth. The tap stays down. Bright seams move across the pool inside a violet rim, visible even in a dark workshop. Add the stones at the mouth in any order. Their impact sends a ripple across the surface, and the rim turns pale as you work the bellows. Pour when the handle rises and the bell sounds. In the mould, the edges go dark before the centre.
+
+### Running successive batches
+
+Smelt steel first. In KTM2, use it to craft the **Four-Slot Steel Charge Hopper** and **Steel Casting Hoist & Chute**. Each fitting works on its own.
+
+- **Feeding.** Leave one space opposite the bellows and use the hopper on the hearth or shaft. Aim into a bay to add a stack, up to 64 or the item's own limit. Use an empty hand to take the whole stack back. The hopper waits 20 ticks (1 second) after your last change, then loads complete batches. A complete alloy takes priority over a single ore. For steel, put 2 iron ingots and 1 charcoal in the hopper. The charcoal goes into the alloy. Put the fuel directly in the hearth. An empty hearth leaves the charge waiting in the mouth.
+- **Pumping.** Use Conquest Mechanical Bellows on the trestle to swap out the treadle. Craft the drive with a bellows, a cog, plates and nails or buy it from the Engineer for 3360 bronze before discounts. It pumps every 36 ticks (1.8 seconds).
+- **Casting.** Fit the hoist to the casting bed. Put a chest, barrel or hopper against its front, either side or underneath. Use the bronze collar empty-handed to switch destinations. The tap waits for space. You can still open it by hand and pick up raised bars if the container fills.
+
+All 4 bays are available for ingredients. Keep a stack of fuel in the hearth for successive firings. For Starshine, refill the bays with the second charge or add it by hand at the mouth. The hopper waits until it can finish the whole addition.
+
+Sneak and use an empty hand on the feeder, bellows or hoist frame to remove that fitting. Breaking the feeder alone also returns its contents. Removing the bellows pauses a firing. Fit either kind to resume. If you pack up a kiln with a mechanical drive, it drops separately. The bare kit needs bellows after placement.
 
 ## Heat and shape the parts
 
@@ -114,7 +141,7 @@ Armour, shields, trinkets, bows, crossbows, tridents, tools and guns qualify. It
 
 | Outcome | Equipment | Stones |
 | --- | --- | --- |
-| Success | Gains the batch's experience; Hundredfold Hammering multiplies it by 1.15, rounded to an integer. | Consumed. |
+| Success | Hundredfold Hammering multiplies the batch experience by 1.15 and Adventurer’s Heart by 1.20. Apply both active bonuses before rounding. | Consumed. |
 | Great success | Gains the same experience and permanent great-success stacks used by equipment stat bonuses. | Consumed. |
 | Failure | Gains no experience; its failure count increases by 1. | Consumed. |
 | Failure count exceeds 10 | From the 11th failure onward, equipment with durability drops to 1. Collect it from the anvil and take it to a [village smith](/en/wiki/blacksmith-commissions/) for repair. Items without wear can also be collected. | Consumed. |

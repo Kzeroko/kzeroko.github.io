@@ -3,7 +3,7 @@ title: "Quest Objectives"
 description: "All objective payloads, predicates, delivery rules, content triggers and spawn-action fields."
 category: data
 order: 91
-updated: 2026-10-28
+updated: 2026-12-19
 ---
 
 An objective turns a qualifying server event into numeric progress or a completion flag. Its own type checks run before its event-filter tree; all objectives in the quest must finish before rewards run. Bounty quests additionally require a confirmed receptionist report; see [Bounty data](/en/wiki/bounty-data/).
@@ -107,7 +107,23 @@ Singular and plural selector keys merge. Both accept a string or array, trim val
 | `entity_type_tag` / `entity_type_tags` | `string / array<string>` | [] | Entity predicate: merged type tags without #; OR with type IDs. |
 | `entity_tag` / `entity_tags` | `string / array<string>` | [] | Entity predicate: command tags, all required; distinct from entity-type tags. |
 | `item` / `items` | `string / array<string>` | [] | Item predicate: merged item IDs; unknown item rejects. |
-| `item_tag` / `item_tags` | `string / array<string>` | [] | Item predicate: merged item tags without #; OR with item IDs. At least one ID or tag is required. |
+| `item_tag` / `item_tags` | `string / array<string>` | [] | Item predicate: merged item tags without #; OR with item IDs. At least one `item`, `item_tag`, `forgery_equipment`, `equipment_family` or `forgery_material` filter is required. |
+| `forgery_equipment` | `boolean / string` | Absent | Item predicate: `true` / `any`, `weapon`, `armor` or `shield` matched against loaded forgery assembly recipes. |
+| `equipment_family` / `equipment_families` | `string / array<string>` | [] | Item predicate: merged forgery equipment families (`sword`, `greatsword`, `dagger`, `polearm`, `axe`, `blunt`, `ranged`, `shield`, `helmet`, `chestplate`, `leggings`, `boots`). |
+| `forgery_material` / `forgery_materials` | `string / array<string>` | [] | Item predicate: merged lowercase primary material tokens resolved from forgery recipe parts, item prefixes or metal ingredients (such as `copper`, `bronze`, `iron`, `silver`, `gold`, `steel`, `diamond`, `netherite`). |
+| `exclude_crude` | `boolean` | false | Item predicate: excludes wood, stone, leather, chainmail, `rusted*` and `corrupted*` forgery outputs. |
+| `require_crafted` | `boolean` | false | Item predicate: requires an `ise_craft` workmanship mark; implied automatically by `min_workmanship`, `tanning_recipe` or `tanning_tone`. |
+| `min_workmanship` | `number` | 0.0 | Item predicate: finite `0.0–1.0` minimum `ise_craft.quality`. |
+| `min_affix_rarity` | `string` | Absent | Item predicate: minimum equipment affix rarity (`common`, `uncommon`, `rare`, `epic`, `legendary`, `unique`). |
+| `min_item_level` | `integer` | 0 | Item predicate: non-negative minimum equipment level from `ItemLevelingBridge`. |
+| `min_great_success` | `integer` | 0 | Item predicate: non-negative minimum accumulated Smithing Stone great-success stacks. |
+| `min_socketed_gems` | `integer` | 0 | Item predicate: non-negative minimum count of active socketed gems across unlocked, uncracked, compatible sockets. |
+| `socketed_gem_attribute` / `socketed_gem_attributes` | `identifier / array<identifier>` | [] | Item predicate: requires at least one active socketed gem supplying one of the listed entity attribute IDs. |
+| `socketed_gem_domain` / `socketed_gem_domains` | `string / array<string>` | [] | Item predicate: requires at least one active socketed gem whose rolled or fixed attributes belong to one of the listed domains (`base`, `offense`, `defense`, `resource`, `utility`). |
+| `socketed_gem_element` / `socketed_gem_elements` | `string / array<string>` | [] | Item predicate: requires at least one active socketed elemental gem matching one of the listed spell school paths or full IDs (such as `fire`, `magic_earth`, `lightning`, `magic_wind`). |
+| `tanning_recipe` / `tanning_recipes` | `identifier / array<identifier>` | [] | Item predicate: merged tanning recipe IDs matched against `ise_craft.recipe`. |
+| `tanning_tone` / `tanning_tones` | `string / array<string>` | [] | Item predicate: merged tanning tones (`fawn`, `honey`, `amber`, `russet`) matched against `ise_craft.tone`. |
+| `min_well_made` | `integer` | 0 | Item predicate: non-negative minimum Well-Made food quality score. |
 | `block` / `blocks` | `string / array<string>` | [] | Block predicate: merged block IDs; unknown block rejects. |
 | `block_tag` / `block_tags` | `string / array<string>` | [] | Block predicate: merged block tags without #; OR with block IDs. At least one ID or tag is required. |
 | `state` | `object` | {} | Block predicate: property-name → string map; every property must exist and match, ignoring value case. |
@@ -117,7 +133,7 @@ Singular and plural selector keys merge. Both accept a string or array, trim val
 
 Entity identity accepts a matching type ID or type tag, then requires every command tag and any NBT filter. An empty entity predicate still needs a present, unremoved entity when used as a target. An empty item/block predicate rejects at load. Unknown tag membership normally yields no match; unlike explicit item/block/entity IDs, these tag references are not checked for existence by the predicate parser.
 
-NBT filters compare against entity data, the stack's own NBT or block-entity data respectively. They are JSON objects using the typed-NBT rules below, not SNBT strings.
+NBT filters compare against entity data, the stack's own NBT or block-entity data respectively. They are JSON objects using the typed-NBT rules below, not SNBT strings. Socket gem filters scan every unlocked, uncracked, compatible socket on the stack regardless of socket index, honouring each socket's effective kind (including sockets altered by Mutating Clay).
 
 ### Locations and NPC identity
 

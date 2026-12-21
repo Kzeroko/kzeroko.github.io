@@ -3,7 +3,7 @@ title: "Naming API"
 description: "Immutable name catalogues, NPC context resolvers and translated player identities."
 category: api
 order: 115
-updated: 2026-11-02
+updated: 2026-12-20
 ---
 
 `NamingAPI` delegates to the naming runtime for server-side selection and NPC assignment. `ClientNamingAPI` exposes the independent client catalogue used by the creator. See [Character names](/en/wiki/character-names/) for player behaviour and [Name pool data](/en/wiki/name-pools/) for the content schema.
@@ -77,15 +77,17 @@ Name styles are `FEMALE`, `MALE`, `UNISEX` and `ANY`. A null query style becomes
 
 `DialogueNameProfile(role, trusted)` carries a role-only `Text` and a server-side trust decision. It copies the role on construction and access; `select(fullName)` returns a copy of the role when untrusted and the full name when trusted. Resolvers receive `(Entity, ServerPlayerEntity)`, run in registration order and return null to defer. Use this extension for third-party relationships or unique-character role labels; a role must not contain a hidden personal name.
 
-Without a resolver, a trusted NPC shows its full name. Before Trust, Selene uses her public story title, Selene · The Azure Moon. Evelina appears as Magic Caster and Cecilia as Knight Commander. Other unique NPCs use Traveler. Ordinary entities use their entity-type label. Third-party entities without a trust resolver retain that label. Ownership, a name tag and friendly status do not bypass Trust.
+Without a resolver, a trusted NPC shows their full name. Before Trust, Selene, Pyra and Mythra show their entity type names. Evelina appears as Magic Caster and Cecilia as Knight Commander. Other unique NPCs use Traveler. Ordinary entities and third-party entities without a trust resolver use their entity type. Ownership, a name tag and friendly status do not bypass Trust.
 
-An enrolled town NPC can also introduce themselves in Blabber. The introduction displays their generated personal name. Finishing the conversation records the disclosure for that player and that individual. Closing it early leaves the introduction available on the next visit.
+`TownIntroductions` also handles independently spawned citizens and adventurers. An `introduces_speaker` conversation shows the generated name in its heading. Only a natural close with the same nearby speaker records the name for that listener. An interrupted introduction stays available.
 
 `DialogueNaming` registers the `isekaiexpansion:dialogue_name` session metadata as a `Text` payload through `writeText`/`readText`. It evaluates the current player and entity when either normal or parent dialogue opens. The client registers a Blabber speaker-name resolver (`DialogueClientAPI.setSpeakerName`) that reads this text locally, so both the speaker heading and `{name}` use it. The decision is a conversation-opening snapshot; reopening reevaluates trust. Entityless narrator sessions retain Blabber's speaker name. World nameplates and stored names are unaffected. Player forms of address use the separate rule below.
 
 ### Player forms of address
 
-`DialogueAddresses` is the internal server adapter. Before an eligible `BaseNpcEntity` or `VillagerEntity` starts a normal or parent dialogue, it opens `isekaiexpansion:address/introduction`. The normal NPC handler queues the interaction before recording talk counters or quest progress, retaining any selected menu route. Scripted dialogue starts retain their dialogue ID and speaker arguments.
+`DialogueAddresses` normally opens `isekaiexpansion:address/introduction` before an eligible `BaseNpcEntity` or `VillagerEntity` first addresses a player. The normal handler queues the route before updating talk counters or quest progress. Scripted starts retain their dialogue ID and speaker arguments.
+
+An `AdventurerNpcEntity` without allegiance offers this choice in its root menu. Until the player chooses, `{player}` uses `AddressStyle.ADVENTURER` and the NPC saves no preference. A voluntary introduction continues into chat with the same speaker. Learning the speaker’s name and choosing how they address you are independent.
 
 The introduction holds one continuation per player. Choosing a form saves the preference and consumes the continuation once. Closing, disconnecting, death, combat, changing worlds, leaving 8 blocks, a successful data reload or a 5-minute timeout discards it. The queue is never persisted.
 

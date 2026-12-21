@@ -3,14 +3,14 @@ title: "Dungeon runtime"
 description: "Native session lifecycle, placement, restart recovery, aggregate NBT and internal extension contracts."
 category: systems
 order: 174
-updated: 2026-12-09
+updated: 2026-12-16
 ---
 
 The native dungeon runtime owns session membership, instance placement, encounter progress and temporary upgrades on the server. When placing a dungeon over a used slot, native pool elements install the fluid states stored in the templates. A dry stair replaces an old waterlogged stair, while authored cistern sources remain filled. The layout baseline also retains the chosen template IDs, rotations and bounds used by the Studio atlas export.
 
 The overworld aggregate owns session progress. Each instance stores its own pristine layout.
 
-Dungeon boon drafts and class satchels share the client reward kit in `client.screen.reward`. `RewardScreenFragment` owns selection, the claim and the leave; `RewardLight` draws the `reward_sky` core shader beneath the interface and `reward_aura` above it from each option's bounds and light weights. The boon draft adds rarity tones, rank tags, the carried loadout and the return-window countdown; the satchel lists each preset's stacks and the shared supplies.
+Boon drafts use `RewardScreenFragment` and `RewardLight` in `client.screen.reward`, with `reward_sky` below and `reward_aura` above. Class satchels use `SatchelFragment` on `AstralScreen`. `SatchelFrame` draws the same two diagonal cuts for the fill, rim and moving light. The item list scrolls independently of the choice and claim controls.
 
 ## What it does
 
@@ -40,9 +40,9 @@ The Regent’s player-credited Extreme kill rolls the additional table `isekaiex
 
 ### Ticking, hazards and completion
 
-Overworld game time drives deadlines. Empty and resolved runs release their layout once enrolled players have left the instance. An offline participant keeps an active run alive. A missing definition or an expired original deadline fails an active run.
+Overworld time drives deadlines. Empty and resolved runs release their layout after the last enrolled player leaves. An offline participant keeps an active run alive. A missing definition fails the run. The original time limit applies until extraction starts.
 
-Hazards and the twenty-tick script cadence require an online participant in the instance. Extraction suspends both. Touching the gold portal during extraction completes the party, as does reaching the extraction deadline with a participant present.
+Hazards and the twenty-tick script cadence require an online participant in the instance. Extraction suspends both. Before `completionDeadline` the gold portal checks every `/treasury` chest indexed by `DungeonLayoutSnapshot`. Each bound UUID must have claimed every chest, including offline members. Missing or unloaded chests, an empty index or a pending delivery block early completion. The deadline completes the run with a participant present regardless of claims.
 
 The hazard portal faces the triggering player when it opens. If the player stands directly above or below its centre, the portal faces back along their heading. The saved angle is reused if the portal entity is recreated. Each hazard snapshots its weighted rosters, resolved offsets, wave limits and next emission. Each update issues at most four spawn attempts, observes the living cap and retries failed placements. Entities initialise before authored equipment and attributes are applied. Each search starts on a 1.25-block ring around the transformed batch centre.
 
@@ -52,7 +52,7 @@ Completion first sets `COMPLETED`, emits `SESSION_FINISHED`, then cleans hazards
 
 On reconnect, vanilla registers the player in their login world before the dungeon restores their state. Players who log back into their active instance recover their Sanity Fracture stacks, upgrades, HUD and pending offer. If a player has already left, the server clears the stale enrollment and fracture in place. Death outside that run follows the ordinary respawn rules. A contributor returning to a completed run receives their reserved XP share at their personal rate, then returns to the entrance. Advancement and quest credit go to participants online at the clear. Disconnecting saves upgrades and the run clock continues.
 
-The spawn path records the dungeon session, roster and zero-based wave before the entity loads. Entry, exit, disconnect and follower changes update the party. Enemies retain their health fraction when attributes change. Teleport stones and NPC contract scrolls are blocked inside the instance. [Encounter difficulty](/en/wiki/encounter-difficulty/)
+The spawn path records the dungeon session, roster and wave index before the entity loads. Wave numbering starts at 0. Entry, exit, disconnect and follower changes update the party. Enemies retain their health fraction when attributes change. Teleport stones and NPC contract scrolls are blocked inside the instance. [Encounter difficulty](/en/wiki/encounter-difficulty/)
 
 ### Death and void recovery
 
@@ -110,7 +110,7 @@ The overworld aggregate is `data/isekaiexpansion/dungeon/runtime_v12.dat`. Each 
 | `Instance.StructurePlaced` | `boolean` | false | Layout placement marker; entry rechecks arrival safety. |
 | `Instance.Released` | `boolean` | false | The slot has finished resetting. An interrupted reset starts its comparison again. |
 | `Timing` | `compound` | Required | Server overworld game ticks, not wall-clock timestamps. |
-| `Timing.StartedAt, Timing.Deadline` | `long` | 0 | Read without clamping. Deadline > 0 expires when current time reaches it. |
+| `Timing.StartedAt, Timing.Deadline` | `long` | 0 | Stored as supplied. A positive deadline expires the run before extraction only. |
 | `Timing.CompletionStartedAt, Timing.CompletionDeadline` | `long` | 0 | Negative clamps to 0; positive completion deadline means extraction in progress. |
 | `Vigil` | compound | Required | Progress for the session’s placed braziers. |
 | `Vigil.Total` | int | 0 | Count of distinct placed positions. A total smaller than the remaining count rejects the session. |
@@ -160,7 +160,7 @@ A participant with two fractures who earns one base XP banks half a point. These
 | `Hazards[].PartySize, Hazards[].Emitted` | `int` | 1 / 0 | Latest online party size and successful spawns in the current entry. |
 | `Hazards[].OfferPowerupOnClear` | `byte` | From action | Persists the encounter’s reward policy across a restart. |
 | `Hazards[].Gates` | `list<compound>` | [] | Up to eight gate snapshots. Each saves its world-space Anchor, relative Targets, Motion, MotionTicks and PlaySounds. Release uses the settings captured when the encounter began. |
-| `Hazards[].SealAt` | `long` | When gates are present | Absolute rally deadline, or −1 once sealed. Starting at the deadline, the encounter checks the party and aperture every 10 ticks. Wave spawning runs independently. |
+| `Hazards[].SealAt` | `long` | When gates are present | Absolute rally deadline, or −1 once sealed. After the deadline, check every 10 ticks until a living participant occupies the room. Wave spawning runs independently. |
 | `Hazards[].Room` | `compound` | Sealed fights | Stores the ward script ID in `Script`, its packed world position in `Ward`, and 1–4 world-space volumes in `Volumes`. Each volume stores its inclusive packed corners in `Min` and `Max`. |
 | `Hazards[].Boss` | `UUID` | When the final boss spawns | Associates its encounter with the boss contribution record, including between waves. |
 | `Hazards[].ClearGate` | `long` | Absent | Resolved world position of the controller. |

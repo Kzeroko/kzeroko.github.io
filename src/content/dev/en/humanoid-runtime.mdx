@@ -3,7 +3,7 @@ title: "Humanoid saves, editor and paint runtime"
 description: "Creation scopes, profile persistence, compact packets, paint storage and diagnostic commands."
 category: systems
 order: 101
-updated: 2026-12-08
+updated: 2026-12-16
 ---
 
 Character creation, saved appearances and painting share server-authoritative appearance state. This reference covers their internal persistence, editor permissions and network contracts.
@@ -18,7 +18,7 @@ This reference covers the implementation behind character creation, saved appear
 
 The player component holds a live profile, creation stage, revision and at most 8 saved profiles. Its component ID is `isekaiexpansion:humanoid_appearance`; respawn uses `ALWAYS_COPY`. A changed profile increments revision and synchronises from the server. Equal assignment does nothing. Dimensions recalculate when height or the presence of a body changes. Saved profiles are sent only to their owner; the live profile, revision and stage are sent to observers.
 
-Creation normally advances `BASE → TRAIT → COMPLETE`. The base step commits first; trait creation waits until origin selection is no longer pending. Full `CREATION` completes both steps. Explicit reset returns to `BASE`. Committing a noncreation scope does not advance the stage.
+Normal creation advances `BASE → TALENTS → TRAIT → COMPLETE`. After appearance, `SelectTalentPacket` sends the draft UUID and an unsigned byte index. The server accepts one matching choice before releasing origin selection. Trait editing waits for all origin layers. Reincarnation preserves talents and advances directly from `BASE` to `TRAIT`. Full `CREATION` marks appearance complete. Reset returns to `BASE`. Editing other scopes leaves the stage unchanged.
 
 Opening an editor replaces the player's grant with a 15-minute expiry measured by the monotonic clock. An expired grant for the exact mandatory creation step still owed is renewed on submission; other expired grants are rejected. Submission does not consume a grant. Disconnect closes it. A grant permits its own scope; only `CREATION` permits every scope. Invalid scope ordinals decode as `WARDROBE`.
 
@@ -54,7 +54,7 @@ The prism calls `CharacterIntroduction.restart`. Its server-side `Reincarnating`
 
 Slots use indices 0–7. Saving pads gaps with the default profile; clearing replaces a slot with the default rather than removing its index. Save and clear requests do not require an editing grant. Applying a saved slot requires a full `CREATION` grant and commits through that scope, completing creation.
 
-The client retains the latest pending editor grant and waits for 3 screen-free ticks before opening it. Held screens use `AFTER_CHARACTER_BASE` or `AFTER_CHARACTER_COMPLETE`; ready held screens take precedence. Gates never time out into a later step. Fate also waits for all required origin layers. Stale first-time grants are discarded. After 60 idle ticks (3 seconds), the watchdog checks whether setup is incomplete and requests server recovery; it also works after appearance reaches `COMPLETE` and after a dismissed fate editor. Origins' blank waiting screen is recovered after 100 ticks (5 seconds) without a reply. A screen the player is using pauses recovery.
+The client retains the latest pending editor grant and waits for 3 screen-free ticks before opening it. Held screens use `AFTER_CHARACTER_BASE` or `AFTER_CHARACTER_COMPLETE`; ready held screens take precedence. `AFTER_CHARACTER_BASE` waits for `TRAIT`. After a talent submission the client allows up to 100 ticks for confirmation before requesting recovery. Gates never time out into a later step. Fate also waits for all required origin layers. Stale first-time grants are discarded. After 60 idle ticks (3 seconds), the watchdog checks whether setup is incomplete and requests server recovery; it also works after appearance reaches `COMPLETE` and after a dismissed fate editor. Origins' blank waiting screen is recovered after 100 ticks (5 seconds) without a reply. A screen the player is using pauses recovery.
 
 The ModernUI editor does not pause the world. First-time creation with a valid grant blocks normal closing. Its detached editing session has 48 undo states. Gender changes apply compatible defaults; changing a part resets its style and paint unless the part ID stays the same, while changing only style preserves paint. Choosing a chained part equips its whole chain, and replacing or removing a member removes the others. Confirm uploads locally available referenced paintings and sends the profile with a request ID. The editor blocks input until the matching acknowledgement, then closes only on acceptance. Rejection or a 10-second response timeout retains the draft; late replies cannot close another submission or screen.
 
@@ -64,7 +64,7 @@ Preset gallery cards do not enforce preset unlock metadata. Part cards use sessi
 
 ### Recovery and protection
 
-`IntroductionStep.resolve` orders base appearance, missing origin layers, traits and fate. A completed appearance or fate never hides a missing layer. Protection reads this same unfinished-state decision; stale pending-selection bookkeeping does not protect an otherwise complete character. `OriginSelectionLifecycle.reconcile` clears records for removed, disabled or empty layers and settles a chosen layer whose completion callback was missed. Recovery preserves valid choices and uses Origins' chooser for the remaining enabled layers. The selection mixin no longer clears a chosen origin to bypass Origins' own selection checks.
+`IntroductionStep.resolve` orders base appearance, talent choice, missing origin layers, traits and fate. A completed appearance or fate never hides a missing layer. Protection reads this same unfinished-state decision; stale pending-selection bookkeeping does not protect an otherwise complete character. `OriginSelectionLifecycle.reconcile` clears records for removed, disabled or empty layers and settles a chosen layer whose completion callback was missed. Recovery preserves valid choices and uses Origins' chooser for the remaining enabled layers. The selection mixin no longer clears a chosen origin to bypass Origins' own selection checks.
 
 Recovery requests are limited to one per 1000 milliseconds per player and synchronise appearance, origin and fate state even when the server is already complete. Disconnect removes the throttle entry. Normal grants still handle transitions; recovery only fills interrupted handovers.
 
@@ -162,7 +162,7 @@ NPC locomotion belongs to IsekaiExpansion's `NpcAnimationController` and the sha
 
 `NpcModelBones` gives the renderer separate mutable bone graphs for `NPC`, `MORPH` and `FIRST_PERSON`. Graphs copy the authored bind transform and share cube geometry. A replaced baked source after resource reload replaces its owned graph. Player features, NPC world poses and first-person morph arms cannot overwrite each other's bones. Repeated passes retain their completed pose instead of clearing it before GeckoLib's duplicate-frame check.
 
-`HumanoidPlayerPoseBridge` projects the morph host’s pose, outer body and held items. Autonomous NPCs use their active Better Combat swing, companion casting animation or explicit preview pose. Gecko supplies ordinary movement. Death, tracked item use, emotes, POI activity and custom combat retain their own animation.
+`HumanoidPlayerPoseBridge` projects the morph host’s pose, outer body and held items. Autonomous NPCs use their active roll, Better Mob Combat swing, companion cast or explicit preview pose. Gecko supplies ordinary movement. Death, tracked item use, emotes, POI activity and custom combat retain their own animation.
 
 The server runs NPC movement and combat, synchronising ordinary entity and tracked activity state. Rendering reads each NPC on the client without consulting a nearby player's input. Verify live movement, first- and third-person morphs, two clients, late joining, dimension travel and reconnect in-game. Also check clip fallback, resource reload and repeated player/NPC/morph/arm pose isolation.
 

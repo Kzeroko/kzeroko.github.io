@@ -3,7 +3,7 @@ title: "Structure-space Data"
 description: "Create property regions with anchor NBT and define the furniture that scores their coziness."
 category: data
 order: 82
-updated: 2026-12-10
+updated: 2026-12-20
 ---
 
 Structure-space anchors define a property's regions, resident capacity and contract prices. Furniture JSON is a separate server data format: it decides which placed blocks count towards the permanent home's coziness.
@@ -13,6 +13,10 @@ Structure-space anchors define a property's regions, resident capacity and contr
 Furniture rules load from `data/<namespace>/home_furniture/*.json`, with the namespace and relative file path forming the rule ID. Override the same resource ID to replace a rule through data-pack resource selection; different IDs remain separate rules. The loader sorts selected IDs and considers only the first 256 resources, including invalid ones in that limit.
 
 Anchor data lives in the block entity of `isekaiexpansion:structure_space_block`, including when that block is saved inside a structure template. It is NBT, not another furniture JSON file. Generated templates use `isekaiexpansion:structure_space_processor` to turn anchors into runtime properties.
+
+For a whole house, use one marker and several inclusive boxes in `Regions`. Include the shell, floor, rooms and air for rebuilding. Keep public paths, adjoining buildings and the hidden marker outside the editable volume. Lucentrystel uses `GroupId` = `isekaiexpansion:lucentrystel_homes`, `Capacity` = `1`, `AllowBuy` = `true`, `AllowRent` = `false` and `RentPrice` = `0`. Only the 30 houses for sale use this group. Keep the 11 occupied houses out of the register. Give each sale a unique `RoomId` and a `BuyPrice` in copper. At the [staffed counter](/en/wiki/bounty-data/), enter the same ID in **Property group**.
+
+For a reserved Atelier landmark the server validates these boxes with the bundle and registers all of its homes when the first landmark chunk loads. A manual editor paste still needs explicit binding.
 
 ## Minimal example
 
@@ -77,6 +81,8 @@ The following is the custom anchor payload; the structure/block-entity container
 | `ShowBox` | `boolean byte` | `true` | Authoring preview only; ignored by generated registration and absent from runtime property state. |
 
 The default column describes loading into a new anchor. Missing room/group keys retain the anchor's existing field values when reading into an already-created object. The Regions payload remains required even though a newly placed anchor starts with a single block at relative origin.
+
+These limits apply to spaces you define with an anchor. Each [title deed](/en/wiki/my-home/) uses one box with its own side, area and height limits.
 
 | Geometry constraint | Limit |
 | --- | --- |

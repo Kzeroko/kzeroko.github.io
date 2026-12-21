@@ -3,7 +3,7 @@ title: "Balance profiles"
 description: "Shared weapon, potion, equipment and effect values."
 category: systems
 order: 65
-updated: 2026-12-09
+updated: 2026-12-17
 ---
 
 Internal balance profiles group related values in immutable records under `internal.balance`. Gameplay and tooltips read the same profile; durations carry their unit explicitly.
@@ -25,6 +25,8 @@ The Ossuary Regent uses its own ranged damage profile. Ordinary arrows and bolts
 
 Clocktower Staff uses `equipment/collections/arcana.json` and the common equipment flow. Its base weapon values remain 18 damage and −2.7 attack speed; bonuses and vessel limits follow [equipment balance data](/en/wiki/equipment-data/).
 
+Valiant Remnant melee weapons read their base damage, speed and bonuses from `equipment/collections/valiant_remnant.json`. The two Aegis swords use 27 damage and a −2.6 speed offset. Their [burst skills](/en/dev/equipment-skills/) apply elemental damage separately.
+
 ## Runtime model
 
 Profiles initialise once and are read without lookup maps or per-tick allocation. `TickDuration` stores ticks; `TickDuration.seconds(int)` converts whole seconds using 20 ticks per second. `ticks()` feeds runtime timers; `seconds()` is for consumers requiring whole seconds and throws if the duration has a fractional second.
@@ -37,16 +39,13 @@ Record constructors reject invalid fractions, negative durations and nonfinite m
 
 Raven's execution uses `nextInt(100) < chancePercent()`, so 12 means exactly 12%. Its remaining-health fraction is 0.50, stance duration is 600 ticks (30 seconds), cooldown is 1800 ticks (90 seconds), and Groove lasts 600 ticks (30 seconds) with at most 4 stacks.
 
-Spirit Mantle uses fixed magnitudes at every amplifier:
+Spirit Mantle adds one stack per ordinary application, up to 5. The table gives the bonus per stack.
 
 | Attribute | Amount |
 | --- | --- |
-| Aether Power | +20% total |
-| Attack damage | +15% total |
-| Attack speed | +10% total |
-| Movement speed | +10% total |
-| Tenacity | +20 |
-| Energy Regen Speed | −50% total |
+| All outgoing damage | +5% |
+| Damage reduction | +2% |
+| Movement speed | +3% |
 
 ## Extending it
 

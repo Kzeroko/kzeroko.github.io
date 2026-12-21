@@ -3,7 +3,7 @@ title: "Spell formulas"
 description: "Tune, chain and infuse spells on their manuscripts, within each formula's tier, stability and your school affinities."
 category: combat
 order: 26
-updated: 2026-12-08
+updated: 2026-12-17
 tags: ["Spells", "Formula Weaver", "Manuscripts"]
 ---
 
@@ -23,6 +23,8 @@ The manuscript's own spell always leads. You change everything around it, but th
 | Delay precision | 1 tick (0.05 seconds) | 0 casts together; any whole tick within the range is allowed. |
 | Spells fused into one | 2 | A spell holds itself and one infused spell of its own form. |
 | Direct shots | 1 | A second direct shot is refused, whether chained or infused. |
+| Projectile families | 3 | Count each family once across direct shots, summoned circles, prepared shots and infused partners, including delayed casts. Repeating a family is forbidden. |
+| Projectiles in the formula | 6 | Each circle counts every spell it releases. A fusion of 2 spells in 3 circles fills the limit. A prepared trinity counts as 3. |
 | Stability (strain) | 100, or 115 with Blue Shift | The world load of one cast. A heavier weave is refused. |
 | Tier | 1–13 | Past tier 13 the weave overloads and is refused. |
 | Name | 32 characters | Longer names are cut. |
@@ -194,11 +196,11 @@ Strain is the load one cast puts on the world: projectiles, circles, beams and a
 
 | Cost | How it is computed |
 | --- | --- |
-| Energy | Each tier your notches climb adds 22% to a Style’s energy. Easing a Style down refunds 6% per tier, to no less than 75%. Pay the most expensive component in full, 35% of the second most expensive and 15% of each remaining component. An infusion counts at its form’s share. Your caster modifiers apply last. |
+| Energy | Each body costs its full share. A five-shot Style costs five times the single shot at the same settings. Each extra tier of intensity multiplies cost by 1.21. Easing saves 6% per tier, down to 75% of authored energy. Add the tuned costs of all links, counting an infusion at its form’s share. Increase the total by 5% for each link after the first, counting the same fraction for infusions. Apply caster modifiers last. |
 | Incantation | The lead's cast time × its Style cast multiplier × its Incantation notch, plus each follower's cast time × its Style cast multiplier × its notch × 0.35 when cast together or × 0.25 when delayed. Capped at ×2.5 of the lead's tuned cast. Haste and school talent then apply. |
 | Cooldown | Each tier your notches climb adds 20% to a Style’s cooldown, and never less than 0.6 seconds per tier. Easing refunds 6% per tier, to no less than 70%. Use the longest cooldown plus 10% of the second longest, counting infused partners at their form’s share. Cooldown reductions and haste then apply. |
 
-For example, Gravity Well at ×2.5 potency, ×2 magnitude and ×2.4 persistence rates tier 12. Before caster modifiers it costs 74 energy and recovers in 34.93 seconds. Held channels pay per delivery.
+Five equal links cost 6 times one link. Gravity Well at ×2.5 potency, ×2 magnitude and ×2.4 persistence rates tier 12. Before caster modifiers it costs about 200 energy and recovers in 34.93 seconds. Held channels pay per delivery.
 
 ## Carrying a formula
 

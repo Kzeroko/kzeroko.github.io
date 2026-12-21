@@ -3,7 +3,7 @@ title: "Terrain generation"
 description: "Registry ownership, deterministic landforms, world-tree persistence, chunk-local decoration and shader overlays."
 category: systems
 order: 178
-updated: 2026-11-25
+updated: 2026-12-19
 ---
 
 The terrain subsystem augments FreeTerraForged with deterministic districts, prepared landmarks and volumetric geometry. It owns the default preset's registry bootstrap and a per-generator environment; these are internal implementation contracts. `TerrainAPI` is the one public surface: read-only queries about which landmark or district owns a position.
@@ -74,9 +74,25 @@ Cave descriptors combine overlapping rotated vaults, independent floor and ceili
 
 ### Native biome selection
 
-`TerrainBiomeProvider` declares the possible KTM2 biomes to FreeTerraForged’s world-generation plan. Its selection stage receives the biome already selected by the native pipeline. The prepared opening core owns the surface around the town and gate. Elsewhere, exotic selection checks the admitted volume, and ordinary terrain keeps vanilla cave biomes.
+`TerrainBiomeProvider` declares the possible KTM2 biomes to FreeTerraForged’s world-generation plan. `TerrainBiomeSelection` checks the prepared opening and exotic volumes before the galleries. At or below sea level a gallery can claim its own vertical band. It preserves Deep Dark. Lush Caves and Dripstone Caves keep their selection except inside a Goblin Warren.
 
-Cavern ownership extends 24 blocks above and below a complete chamber. Skyreach keeps its altitude band. The prepared World Tree woodland also owns its surface. Elsewhere, third-party biome selections pass through.
+Large exotic caverns own the biome band 24 blocks above and below a complete chamber. Skyreach keeps its altitude band. The prepared World Tree woodland also owns its surface. Elsewhere, third-party biome selections pass through.
+
+`TerrainEngine` resolves landmarks, district footprints and structure earthworks before asking `GalleryNetwork` for a column. `galleryAt` returns a borrowed worker-local result. Read it before another query reuses that slot. `GalleryDecoration.geology` runs before features. After the feature callbacks, `finishDecoration` furnishes camps, adds cave growth and places herb patches within the current chunk.
+
+#### Underground ruins
+
+`KarstField` shapes the spaces between planned galleries. It uses the three nearest warped cell sites to widen junctions and a separate noise field for ceiling ribs. Ordinary columns keep their native underground biomes. `BuriedCrossing` checks the route, supporting blocks and overhead clearance before placing masonry within one chunk.
+
+`WarrenViaduct` and `SpringCourt` assemble their `RuinPlan` variants once. Each worker rotates the plan and places only the columns inside its chunk. A quarter of Mistwell site seeds select the spring court. Passages straighten at the four causeways to keep the pools off the walking routes. In the Sunken Azure Grotto, `AzureArcade` reads the existing one-block border of terrain and water samples to shape the exposed sides of the aqueduct.
+
+Choose blocks in `RuinPalette` and bind profiles in `RuinShapes`. Keep the fallback paving outside `#minecraft:lush_ground_replaceable` so a pond in a neighbouring chunk cannot replace a landing. Run `tools/terrain/verify_ruin_materials.py` with the Conquest Studio checkout and the game profile to check the registry, drops, furniture and trade data.
+
+#### Cave entrances and protected ground
+
+Keep early admission separate from the final surface check. `CaveReservations` snapshots protected structure IDs and namespaces per world and checks placement candidates without generating starts. `CaveMouthSurvey` tests the shallow approach against the [entrance blacklist](/en/wiki/terrain-configuration/) on private FreeTerraForged grids before and after filtering. A failed route can try another hillside. When no route survives, the chamber stays underground.
+
+At the start of `buildSurface`, `StructureSurface.grade` records the columns it changed. `CaveSurfaceGuard` uses those heights, the actual start bounds with their margin, landmark reservations and biome tags. It fills only air and marks the top 12 protected blocks in the air carver mask. Atelier can then raise or lower the slope around a town. At the end of `buildSurface`, `finishLandmarkEdge` restores the full cover at the new height along that slope and skips the town interior. Late trail cleanup checks protection again. Keep this pass independent of gallery generation and avoid loading adjacent chunks from a terrain worker.
 
 ### Generator data
 

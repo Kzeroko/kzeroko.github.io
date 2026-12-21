@@ -3,7 +3,7 @@ title: "地形与地标"
 description: "KTM2 地形系列、唯一世界树、局部气氛与操作员定位命令。"
 category: world
 order: 176
-updated: 2026-12-03
+updated: 2026-12-19
 ---
 
 KTM2 在随包提供的 FreeTerraForged 地貌上加入 `20` 个自定义地形系列。群山、聚落平原、持久保存的世界树与奇境区域共同分布于主世界，选址受原始地理条件约束。
@@ -29,7 +29,7 @@ KTM2 在随包提供的 FreeTerraForged 地貌上加入 `20` 个自定义地形�
 | 巨石幽谷 — `isekaiexpansion:giant_stone_valley` | 蜿蜒干燥的谷地两侧分布宽阔斜板石拱、断裂岩体和阶梯状陡壁。 |
 | 裂隙巨岩 — `isekaiexpansion:riftborne_monolith` | 巨大的悬浮独石立于破碎基座之上，四周分布较小碎岩与围合山脊。 |
 | 炼狱深窟 — `isekaiexpansion:infernal_deep_cavern` | 玄武岩巨窟内悬垂钟乳石，熔岩水道与干燥阶地逐级下降。 |
-| 沉碧水窟 — `isekaiexpansion:sunken_azure_grotto` | 青碧水池、苔藓阶地与瀑布之间散落少量砌石遗迹。 |
+| 沉碧水窟 — `isekaiexpansion:sunken_azure_grotto` | 青碧的潭水与瀑布之间，旧渡槽的残拱横跨长满苔藓的阶地。 |
 | 翠毒深渊 — `isekaiexpansion:viridian_toxic_depths` | 不规则绿池之间保留干燥岩脊与石质通路。 |
 | 世界根之窟 — `isekaiexpansion:worldroot_hollow` | 交织巨根、高架根道与有机瘤结贯穿石质洞窟。 |
 
@@ -38,6 +38,19 @@ KTM2 在随包提供的 FreeTerraForged 地貌上加入 `20` 个自定义地形�
 新增系列的默认配色群系 ID 为 `isekaiexpansion:abyssal_volcano_basalt`, `isekaiexpansion:garden_of_the_firmament_verdant`, `isekaiexpansion:giant_stone_valley_weathered`, `isekaiexpansion:riftborne_monolith_riftstone`, `isekaiexpansion:infernal_deep_cavern_basalt`, `isekaiexpansion:sunken_azure_grotto_azure`, `isekaiexpansion:viridian_toxic_depths_viridian`, `isekaiexpansion:worldroot_hollow_ancient`。
 
 随包地貌更偏向平原与草原，降低山地高度倍率，并保留适合沙漠的温暖干燥气候区域。混合地形保留参与混合的各地貌高度倍率。这些生成改动作用于新地形；已经生成的区块保留保存的方块与群系。
+
+### 地下洞廊
+
+在普通洞穴里，倾斜的石肋下常有裂隙分岔。沿着低矮的岩台走，往往能到达开阔的交汇处。脚下若有磨损的石板，附近可能还留着残拱或桥墩。这些通道保留当地的地下群系。
+
+大型奇境之间还会出现较小的洞厅。下表等级取自随包的遭遇区域配置。
+
+| 群系 | 等级 | 地貌特征 |
+| --- | --- | --- |
+| 灯蕈洞庭 · `isekaiexpansion:lamplight_hollows` | 18 | 苔地上生着层叠的巨蕈，洞顶垂下藤蔓。 |
+| 雾泉潭 · `isekaiexpansion:mistwell` | 24 | 浅潭边散布着扇形的紫水晶簇。有些洞厅还留着四座水池，从两岸的石阶都能登上池边的拱廊。 |
+| 银脉断层 · `isekaiexpansion:silver_fault` | 27 | 倾斜的岩台间可以找到露出地面的银矿。 |
+| 哥布林巢穴 · `isekaiexpansion:goblin_warren` | 31 | 从山坡的窄口下行，可以找到断桥下的营地。爬梯通往第一层平台，沿两段石阶还能登上桥顶的旧水渠。[哥布林巡逻队](/zh-cn/wiki/natural-spawning/)要在昏暗且有足够空间的地方才会出现。 |
 
 ## 创建世界与选址
 
@@ -67,7 +80,7 @@ KTM2 在随包提供的 FreeTerraForged 地貌上加入 `20` 个自定义地形�
 | 洞窟气氛 | 炼狱暖光、青碧水光、低处绿雾与柔和根系辉光通过同一光影覆盖实现。 |
 | 毒池 | 默认设置下，生存或冒险模式玩家在翠毒深渊接触水时获得中毒效果。创造与旁观模式不受影响；`viridianToxicDepths.toxicWater` 可关闭此行为。 |
 | 光影偏好 | `autoPatchExoticShaders` 为本地设置；兼容覆盖在光影包加载时应用于内存，不重写光影包文件。 |
-| 配置 | 服务端拥有生成设置，并由 IsekaiCore `0.4.0-build82` 在登录时同步地形展示配置；编辑配置不会重建已生成区块。 |
+| 配置 | 服务端拥有生成设置，并由 IsekaiCore `0.4.0-build86` 在登录时同步地形展示配置；编辑配置不会重建已生成区块。 |
 
 ## 寻找地标
 

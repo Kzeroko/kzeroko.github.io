@@ -3,7 +3,7 @@ title: "Natural spawning"
 description: "Configure wildlife and hostile encounters while keeping vanilla population limits."
 category: world
 order: 100
-updated: 2026-11-25
+updated: 2026-12-20
 ---
 
 Natural spawning changes the creatures selected by the server during ordinary population attempts. The bundled rules replenish pasture animals and add goblin patrols and surface and cave [slimes](/en/wiki/slimes/), while Minecraft still controls whether an attempt is legal.
@@ -19,11 +19,13 @@ Natural spawning changes the creatures selected by the server during ordinary po
 | Sheep, pig, chicken and cow groups | 2–3 each |
 | Horse and donkey groups | 2–3 each |
 | Local animal limit | 8 pasture animals, horses and donkeys combined within 64 blocks horizontally and 20 vertically |
-| Goblin patrols | 3–5; 8 hostile goblins combined within 64 blocks horizontally and 16 vertically |
+| Goblin patrols | 3–5 per group. Up to 8 hostile goblins within 64 blocks horizontally and 16 vertically, or 40 vertically in a Goblin Warren. |
 | Monster cap reservation | 40% surface, 60% caves |
-| Encounter quiet periods | Surface goblins: 2400 ticks (120 seconds); cave goblins: 1200 ticks (60 seconds); pasture and horse rules: 24000 ticks (1200 seconds) |
+| Encounter quiet periods | Surface goblins wait 2400 ticks (120 seconds), ordinary cave goblins 1200 ticks (60 seconds), warren patrols 6000 ticks (300 seconds) and pasture animals and horses 24000 ticks (1200 seconds). |
 
-The surface sample uses the top non-leaf blocking height in the chosen column, including elevated terrain. Remaining attempts retain Minecraft's original height sample. There is no independent spawn scheduler or increase to the vanilla population caps. Grouped encounters search a bounded set of nearby positions during an existing attempt and appear only if the minimum group fits. Each successful encounter leaves a saved quiet area: 64 blocks for goblin patrols and 96 for animal rules.
+The surface sample uses the top non-leaf blocking height in the chosen column, including elevated terrain. Remaining attempts retain Minecraft's original height sample. There is no independent spawn scheduler or increase to the vanilla population caps. Grouped encounters search a bounded set of nearby positions during an existing attempt and appear only if the minimum group fits.
+
+Each successful encounter leaves a saved quiet area. Its radius is 64 blocks for ordinary goblin patrols, 96 for animal groups and 128 for warren patrols. Clearing a warren or crossing a chunk boundary inside that area leaves its timer running.
 
 ## Where animals appear
 
@@ -35,7 +37,7 @@ Existing untargeted biome creatures remain in the selection pool. A pack can nar
 
 Vanilla global and local player caps, spawn distances, collision checks, difficulty and the mob-spawning game rule remain active. Farms can fill the creature cap and stop further natural replenishment. Local density limits only reject additional attempts; they never remove existing animals.
 
-In ordinary Overworld terrain, each selected monster encounter has a 35% base chance and a cap of 8 living monsters within 48 blocks horizontally and 16 vertically. The listed hazardous biomes use 55% and 10. At the edge of a peaceful structure, landmark or the Remote Sky Garden, live spawn chances rise gradually over 32 blocks. Halfway out, the chance multiplier is 50% and the ordinary monster cap is 4.
+In ordinary Overworld terrain, each selected monster encounter has a 35% base chance and a cap of 8 living monsters within 48 blocks horizontally and 16 vertically. The listed hazardous biomes use 55% and 10. Spawn chances recover gradually over 32 blocks outside a peaceful structure, a deed’s peaceful area, an active Peace Altar’s ward, a landmark or the Remote Sky Garden. Halfway out, the chance multiplier is 50% and the ordinary monster cap is 4.
 
 Surface and cave monsters have separate local counts and kill-recovery cells. The existing global monster allowance is divided between them, so surface replenishment cannot consume the cave reservation. A position counts as surface when it receives raw sky light or lies within 4 blocks of the top non-leaf blocking height. The remaining covered positions count as caves. Ordinary areas reach full suppression after 12 credited natural-hostile kills; hazardous areas need 18. Existing mobs are not removed.
 

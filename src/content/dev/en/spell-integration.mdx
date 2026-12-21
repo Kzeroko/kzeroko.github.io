@@ -3,7 +3,7 @@ title: "Spell integration"
 description: "Registration, delivery contracts, energy payment, item data and dependency bridges."
 category: systems
 order: 30
-updated: 2026-12-12
+updated: 2026-12-15
 ---
 
 Spell integration uses Spell Engine's world registry and custom-delivery handlers. IsekaiExpansion's types under `spell` and `internal.spell` are internal integration points, not public API facades; [Spell data](/en/wiki/spell-data/) is the pack-author reference.
@@ -41,16 +41,18 @@ The pre-attempt gate checks broken equipment, action-disrupting effects and the 
 
 The cast gate and the binding desk resolve the same `SpellTradition` tags across the lead, followers and infusions. `isekaiclasses:divine_spellcasting` grants Divine access and `isekaiclasses:arcane_spellcasting` grants Arcane access. Common spells require no class power. Untagged magic from other packs uses the general magic discipline. Item tooltips and the binding dossier read the synchronised spell tags.
 
-Start with the energy-map value or the woven formula’s rated energy. Apply talent, race and constellation modifiers, with a floor of 65% of the rated cost, rounded up. Winged Spirit receives a 5% discount on Light, Healing, Wind and Astral spells at any altitude. Class-resource modifiers and the caster’s Energy Cost Reduction then determine the payable amount. A positive final cost rounds down to a minimum of 1. Missing entries use `SpellEnergyBudget`: tier 1–6 whole-cast budgets are 5, 10, 18, 28, 40 and 60. Channel budgets divide by total deliveries, round up and retain a minimum of 1 per delivery; tiers above 6 use the 60-energy fallback budget. This fallback does not limit the supported spell tier. Admission, consumption and tooltip code use the same cost function.
+`SpellCastingRules.quote` starts from the active formula or the authored delivery cost. `SpellEnergyBudget` supplies a [tier fallback](/en/wiki/spell-data/) for unmapped magic. The product of talent, origin, study and gear multipliers has a floor of 65%. After class discounts, the remaining price has a 32.5% floor before rounding. A prepared prayer credits one plain Divine lead or halves channel prices. `SpellPrice.Rates` keeps the quote pure. A paid delivery costs at least 1. `ASEnergyComponent` stores the rounding difference in `spellRemainder` between −0.5 and 0.5, so small discounts accumulate across pulses. Only a successful payment updates it.
+
+`SpellRefunds` tracks actual debits for 40 ticks. At the end of each server tick it pays pending self refunds from the oldest available debits, up to 1 point per 2 spent. Unused requests expire immediately. Spell leech, healing and school effects share this allowance across targets. Basic attacks, potions and allied transfers use `addEnergy` directly. Duplicate beam or breath callbacks in the same tick do not advance the payment remainder.
 
 | Event | Local cost behaviour |
 | --- | --- |
-| Successful channel delivery | Server delivery-return hook emits CHANNEL, which spends that delivery's energy. |
+| Successful channel delivery | `IsekaiSpellHandlerAdapter` settles each successful local pulse on the server. The CHANNEL callback settles external spells only. |
 | Channel cannot afford next delivery | The HEAD hook invokes normal RELEASE for the matching cast process and rejects delivery. |
 | Successful RELEASE | Each non-channel spell pays its rated cost at any accepted charge. School practice requires magic and progress above 0.30. Channels do not pay a release energy cost. |
 | Creative player | Admission and local consumption bypass costs. |
 
-An accepted release at 0.30 progress pays for the cast and trains the reserve through actual expenditure. Successful engine events are the inputs to this logic; do not manually emit a second local event after custom delivery.
+At progress 0.30 a valid non-channel release spends energy and trains the reserve. The adapter pays its pre-cast quote before `FormulaChain` runs followers. `OnPerformingSpell.settle` skips the second debit for registered local deliveries and handles school practice on RELEASE.
 
 `SpellParametersMixin` wraps `getCastTimeDetails`, which times the actual cast process, and `getCastDuration`, which tooltips and the HUD read. Both use `SpellCastTiming`. For positive non-channelled casts it combines talent, origin haste, formula, class and study modifiers. The process rounds the scaled length to at least 1 tick. Animation speed uses the original length divided by that tick count, so even a zero multiplier from Liturgical Echo produces a finite speed. `getCooldownDuration` uses the formula’s recovery time as its base, then applies the caster’s cooldown deductions and haste. Instant spells keep their upstream timing. High Cantor extends Divine channels by 35% and adds 4 blocks of range. Builder `channel(duration, deliveryCount)` takes seconds and total deliveries, clamping delivery count to at least 1.
 

@@ -3,7 +3,7 @@ title: "保护区域"
 description: "地标、受保护建筑及其中住所共用的保护层：玩家规则、破坏防护与客户端预测。"
 category: systems
 order: 96
-updated: 2026-12-10
+updated: 2026-12-21
 tags: []
 ---
 
@@ -36,12 +36,12 @@ tags: []
 
 | 选项 | 类型 | 默认值 | 作用 |
 | --- | --- | --- | --- |
-| `protectedStructures` | list of identifiers | `isekaiexpansion:respawn_temple`、`isekaiexpansion:adventurers_guild`、`isekaiexpansion:world_portal_ruins` | 这些建筑的每个起点都会成为区域。 |
+| `protectedStructures` | list of identifiers | `isekaiexpansion:respawn_temple`、`isekaiexpansion:adventurers_guild`、`isekaiexpansion:world_portal_ruins`、`isekaiexpansion:mourning_abbey` | 这些建筑的每个起点都会成为区域。 |
 | `protectedStructureMargin` | integer | `4` | 每个起点在水平四周和下方额外保护的格数，`0–16`，超出范围会被截断。 |
 
 ### 和平建筑生成判定
 
-仅服务端使用的`peacefulStructures`列表默认取上述三个ID，并分别追加`,16`。严格的`namespace:structure,range`格式、`0–128`范围与生成例外见[和平建筑](/zh-cn/wiki/peaceful-structures/)。它与`protectedStructureMargin`独立，和平范围水平扩展并覆盖所有高度。
+服务端的`peacefulStructures`默认给前三座建筑设置16格的生成限制范围。哀悼修道院保留自然生成。关于`namespace:structure,range`格式、`0–128`的范围与生成例外，见[和平建筑](/zh-cn/wiki/peaceful-structures/)。限制覆盖所有高度，独立于`protectedStructureMargin`。
 
 已加载的列表变化时，`PeacefulStructureRule`解析条目。`PeacefulStructures`在各世界解析ID，无效或未注册的条目记录警告后跳过，重复ID取有效条目中的最大范围。空列表或`null`只关闭这些可配置限制。
 

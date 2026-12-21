@@ -3,7 +3,7 @@ title: "Fate Balance API"
 description: "Register choices and effects, evaluate drafts, and commit authoritative Fate Balance profiles."
 category: api
 order: 145
-updated: 2026-11-25
+updated: 2026-12-21
 ---
 
 `FateBalanceAPI` is the public facade for Fate Balance registration, queries and validated server commits. Definitions are common-side content shared by preview and validation; effects are separately registered and reconciled through the runtime.
@@ -146,7 +146,7 @@ The commit packet sends identifier intent only. Negative or greater-than-`128` d
 
 Home-rest effects raise the daily combat allowance. Fate Balance can modify the loot allowance and rewards from the loot and quest grant routes. The current effects apply when the allowance is read, preserving XP already spent. [Level progression](/en/wiki/leveling/).
 
-Experience uses `ICPlayerExpEvents.MODIFY_GRANT`. Expansion’s scripted quest XP and level potions use `PlayerExperienceAPI.grantFixed`, which applies dungeon Sanity Fracture independently of Fate Balance. Effects run in registration order within a choice, with no per-effect exception isolation. Do not rely on cross-choice order.
+Loot and scripted quest XP pass through `ICPlayerExpEvents.MODIFY_GRANT`. Scripted awards through `PlayerExperienceAPI.grantFixed` apply the dungeon Sanity Fracture penalty independently of Fate Balance. Effects run in registration order within a choice, with no per-effect exception isolation. Cross-choice order is unspecified.
 
 ### Icon composition
 

@@ -3,10 +3,12 @@ title: "Talents"
 description: "Innate ranks, practice, combat bonuses, hidden aptitude and reading the talent screen."
 category: core
 order: 45
-updated: 2026-12-07
+updated: 2026-12-16
 ---
 
-Talents give each character an innate rank from E to S. Practice can add up to 2 ranks, subject to that talent's hidden potential and the S ceiling; the effective rank controls its current bonuses even before the talent is revealed on screen. Spell schools can go further: once a school stands at S, practice keeps adding levels of S+ without end. Astral Energy Capacity grows differently again, adding at least 2 energy with every level and earning higher ranks through training.
+After you finish your appearance, Selene offers up to 3 sets of 37 talents. Keep the first set you like or compare the earlier sets before confirming one. Your choice reveals all your ranks before you choose a race and class. Reconnecting keeps the same choices. Each talent starts at E through S. Your starting rank sets the bonuses you use straight away.
+
+Open Martial Arts for weapons and shields, Magic for Astral Energy capacity and schools, or All Talents for both. Vocations influence the initial roll. Rangers and Hunters favor ranged weapons and receive no extra weight for Wind or Lightning. Most characters start with one specialty or none. A specialty starts at B or higher. You can still roll any rank in the other talents, including Astral. An A or S in one weapon family raises its weakest members to D. The same minimum applies to paired schools and to your reserve when a school reaches A or S on the initial roll.
 
 ## What each rank changes
 
@@ -17,13 +19,15 @@ Talents give each character an innate rank from E to S. Practice can add up to 2
 | E | ×0.80 | ×0.86 | −0.15 | ×0.84 | −0.20 |
 | D | ×0.90 | ×0.93 | −0.08 | ×0.92 | −0.10 |
 | C | ×1.00 | ×1.00 | 0 | ×1.00 | 0 |
-| B | ×1.06 | ×1.05 | 0 | ×1.07 | +0.07 |
-| A | ×1.12 | ×1.10 | +0.05 | ×1.14 | +0.14 |
-| S | ×1.20 | ×1.16 | +0.10 | ×1.22 | +0.22 |
+| B | ×1.07 | ×1.05 | 0 | ×1.07 | +0.07 |
+| A | ×1.14 | ×1.10 | +0.05 | ×1.14 | +0.14 |
+| S | ×1.23 | ×1.16 | +0.10 | ×1.22 | +0.22 |
 
-Damage entries are multipliers. Speed entries add directly to the attack-speed attribute; they are not percentage multipliers, even though the current talent screen formats them as percentages. Each hand's recognised melee weapon contributes its own speed entry. While both hands hold recognised, non-two-handed Better Combat weapons, dual-wield damage multiplies the weapon's melee bonus and dual-wield speed adds once.
+Damage entries multiply. Speed entries add directly to attack speed for each recognised weapon. With a qualifying one-handed Better Combat weapon in each hand, dual-wield damage multiplies melee damage and the dual-wield speed bonus applies once.
 
-For example, S weapon talent with S dual-wield talent gives ×1.20 ×1.22 = ×1.464 talent damage before other combat modifiers. Two S melee weapon talents plus S dual wield add +0.10 +0.10 +0.22 = +0.42 attack speed.
+For example, S weapon talent with S dual-wield talent gives ×1.23 ×1.22 = ×1.5006 talent damage before other combat modifiers. Two S melee weapon talents plus S dual wield add +0.10 +0.10 +0.22 = +0.42 attack speed.
+
+Shield Mastery multiplies combined guard capacity and recovery by ×0.45, ×0.55, ×0.67, ×0.80, ×0.93 or ×1.07 from E to S. At S+, multiply melee damage by 1.23 + 0.006 × power, ranged damage by 1.16 + 0.007 × power, dual-wield damage by 1.22 + 0.003 × power and both guard bonuses by 1.07 + 0.006 × power. Attack speed stays at the S value.
 
 ### Spell schools
 
@@ -31,17 +35,17 @@ Equipment can raise your casting rank for a school up to S+. The bonus applies w
 
 | Rank | Spell damage | Cast time | Energy cost |
 | --- | --- | --- | --- |
-| E | ×0.80 | ×1.50 | ×1.40 |
-| D | ×0.90 | ×1.25 | ×1.10 |
+| E | ×0.80 | ×1.50 | ×1.00 |
+| D | ×0.90 | ×1.25 | ×1.00 |
 | C | ×1.00 | ×1.00 | ×1.00 |
-| B | ×1.06 | ×1.00 | ×0.94 |
-| A | ×1.12 | ×1.00 | ×0.88 |
-| S | ×1.20 | ×0.75 | ×0.80 |
-| S+ | ×1.25, rising | ×0.70, falling | ×0.78, falling |
+| B | ×1.06 | ×1.00 | ×1.00 |
+| A | ×1.12 | ×1.00 | ×0.95 |
+| S | ×1.20 | ×0.75 | ×0.85 |
+| S+ | ×1.25, rising | ×0.70, falling | ×0.85 |
 
 Spell-school rank affects supported spell damage, positive cast duration for non-channelled spells, and energy cost. Healing is not multiplied merely because the spell-damage column exists.
 
-S+ improves with its level. Each level of S+ adds power: 1 point per level for the first 10 levels, then 10 × ln(1 + (level − 10) ÷ 10) more, so the gains never stop but grow smaller. Spell damage is ×(1.25 + 0.006 × power), cast time ×0.70 ÷ (1 + 0.015 × power) and energy cost ×(0.72 + 0.06 ÷ (1 + 0.05 × power)). At S+ 10 that is ×1.31 damage, ×0.61 cast time and ×0.76 energy. Combining talents and other caster discounts can save up to 35% of the rated cost. A paid delivery always costs at least 1 energy.
+Weapons, shields, dual wielding and schools all gain 1 power per S+ level through level 4. After that, power equals 4 + 4 × ln(1 + (level − 4) ÷ 4). Spell damage scales by 1.25 + 0.006 × power and cast time by 0.70 ÷ (1 + 0.015 × power). Energy cost falls by 5% at A and 15% at S and S+. Fractions carry forward across paid casts.
 
 ### Astral Energy Capacity
 
@@ -54,7 +58,7 @@ S+ improves with its level. Each level of S+ adds power: 1 point per level for t
 | A | ×1.60 | +3.5 | +20% | +16% |
 | S | ×2.00 | +4 | +25% | +20% |
 
-Maximum Astral Energy is the attribute's base value × the rolled rank's base reserve, plus the reserve per level × the capacity level. The base value is 30, so a C channel at level 40 holds 30 + 100 = 130. Capacity levels run from 0 to 9,999. Training raises the displayed rank through S to a red S+; all four entries above remain tied to the initial roll. Other capacity modifiers remain separate.
+Maximum Astral Energy is the attribute's base value × the rolled rank's base reserve, plus the reserve per level × the capacity level. The base value is 30, so a C channel at level 40 holds 30 + 100 = 130. Capacity levels run from 0 to 180. Training raises the displayed rank through S to a red S+; all four entries above remain tied to the initial roll. Other capacity modifiers remain separate.
 
 The training bonus multiplies practice earned at equal exertion; it does not reduce the next level's cost. A larger reserve still needs a larger payment to expend the same share. The recovery bonus multiplies energy recovery speed, including equipment bonuses. Capacity levels do not increase this multiplier. Recovery still waits for the existing post-spend lock, then accrues every tick, so the bonus applies in full.
 
@@ -69,16 +73,16 @@ Spell tiers run from 1 to 13 and ask for one rank per pair: E for tiers 1–2, D
 | Proficiency 0–3 | No earned rank yet. |
 | Proficiency 4 | First earned rank, if potential permits. |
 | Proficiency 9 | Second earned rank, if potential permits. |
-| Innate S, or no growth potential | No trainable ladder for a weapon talent. |
+| Innate S | Practice goes straight toward S+. |
 | Room for only 1 rank | The ladder stops at proficiency 4. |
 | Room for 2 ranks | The ladder stops at proficiency 9. |
-| A spell school standing at S | Every further level is a level of S+, without end. |
+| A weapon, shield, dual-wield talent or school at S | Up to 12 levels of S+. |
 
 A talent can have room for 0, 1 or 2 earned ranks. S is the upper limit of that ladder: an innate A talent can gain only 1 rank even with deep potential. Practice already earned changes the effective rank; it does not replace the innate rank.
 
-A spell school whose ladder reaches S keeps training. Its next level reads S+, and the levels after it count on as S+ 2, S+ 3 and so on: the first level of S+ costs 6,000 practice and each later one 1,500 more than the one before. An innate S school has no ladder below S, so its practice goes straight toward S+; a school whose potential stops short of S never reaches it.
+An innate B needs both earned ranks to reach S. An innate A needs one. A talent that stops short of S cannot ascend. The first S+ level costs 12,000 practice. Each successive level costs 2,000 more, for 276,000 practice from S through S+ 12.
 
-Astral Energy Capacity ignores the hidden potential ceiling. Its first level costs 60 practice and each later one 15 more. Add the capacity level to the innate rank’s standing below; the highest reached threshold is the displayed rank. An innate E reaches S+ at level 150; an innate S reaches it at level 50. Capacity keeps growing after S+.
+Astral Energy Capacity grows independently of potential. Its first level costs 85 practice and each further step costs 20 more. Add the capacity level to the starting rank's standing in the table below. The highest threshold reached gives your rank. Innate E reaches S+ at level 150 and innate S at level 50. Capacity continues to grow until level 180.
 
 | Rank | Standing threshold |
 | --- | --- |
@@ -90,33 +94,34 @@ Astral Energy Capacity ignores the hidden potential ceiling. Its first level cos
 | S | 100 |
 | S+ | 150 |
 
-The cost of a proficiency step increases with proficiency and effective rank. Potential changes the extra cost above E; it does not reduce incoming practice awards. The first step at effective E costs 90 practice. The displayed next-step cost is the cost for that character, not a universal cost for everyone using the same weapon. At the talent's ceiling, further awards stop and leftover practice is cleared by normal levelling.
+The cost of a proficiency step increases with proficiency and effective rank. Potential changes the extra cost above E; it does not reduce incoming practice awards. The first step at effective E costs 130 practice. The displayed next-step cost is the cost for that character, not a universal cost for everyone using the same weapon. At the talent's ceiling, further awards stop and leftover practice is cleared by normal levelling.
 
 | Practice source | Award | Condition |
 | --- | --- | --- |
 | Recognised melee damage processing | 8 | Trains the associated melee weapon talent. |
 | The same melee processing while dual wielding | 8 | Also trains Twin-Blade Coordination; it does not require a hit from each hand first. |
 | Recognised ranged damage processing | 11 | Trains the associated ranged weapon talent. |
+| Block that spends guard | 4 + min(10, floor(spent)) | Trains Shield Mastery. |
 | Magic spell release with progress greater than 0.30 | 10 | Trains the mapped spell school. Weapon arts do not award. |
-| Actual Astral Energy spent on an action, including spells, archery arts and triggerable skills | round((4 + 90 × L × (1 + 2L) × (1 + 3D³)) × T) | Trains Astral Energy Capacity. L is the cost as a share of the reserve, at most 1; D is how empty the reserve is left, from 0 when full to 1 when dry; T is 1 plus the innate training bonus above. |
+| Actual Astral Energy spent on an action, including spells, archery arts and triggerable skills | round((0.75 + 48 × L × (1 + L) × (1 + D³)) × T) | Trains Astral Energy Capacity. L is the cost as a share of the reserve, at most 1; D is how empty the reserve is left, from 0 when full to 1 when dry; T is 1 plus the innate training bonus above. |
 
 Awards require a server-side player outside creative/spectator mode, an existing talent entry and remaining room to grow. Visibility is not a requirement: unrevealed talents can still receive practice. Weapon awards happen during qualifying damage processing, not once per swing or only after a final positive health loss; they have no separate per-target cooldown here. Channel pulses alone do not give the school award, but every pulse that pays energy trains the reserve. Actual spending also reveals Astral Energy Capacity, even through a nonmagical skill. Free or rejected actions, an empty reserve and energy restoration give no reserve practice.
 
-The reserve rewards spending it hard. At innate E, an action that costs 5 of a full 100 earns 9 practice; one that costs 40 earns 81; the same 40 paid from 45 earns 235. At innate S, that last payment earns 294. The innate multiplier applies before the final rounding.
+With innate E and a full reserve of 100, spending 5 earns 3 practice and spending 40 earns 29. Spend 40 with only 45 left and you earn 51. Innate S earns 63 for that last payment. The bonus applies before rounding.
 
 ## Discovering and reading talents
 
 Open the talent tab from the inventory's extended tabs. Left-click a card to select its details; right-click to open its dossier. Escape closes the dossier first. The screen does not pause the game and captures its values when opened, so reopen it to inspect newly synchronised progress.
 
-Melee talents reveal after a qualifying attack action has at least one target. The dual-wield talent reveals through that same action when both weapons qualify. Ranged talents reveal on a qualifying shot at full draw progress of at least 1. Revealing a talent changes its visibility, not its rank.
+Selene reveals your ranks and their bonuses. The talent screen keeps growth, training progress and personal limits hidden until appraisal. Qualifying practice still counts. The globe applies it on first contact, so a rank may rise during appraisal.
 
-The Astral Energy and spell-school entries belong to the crystal-hidden group. The first qualifying release of a school's spell, or the first paid pulse of its channel, reveals that school's talent and Astral Energy Capacity before the energy is paid, with the same notice a weapon talent shows. The operator command `/ise talent reveal crystal <target>` reveals the whole group at once. The Appraisal Status Globe reveals every hidden talent, including weapon talents.
+A Goddess's Tear replaces the whole set. New ranks are visible immediately. Your old practice is lost and you need to appraise the new potential.
 
-The card's practice band measures progress toward that talent's own reachable ceiling. The dossier separates proficiency level from practice toward the next step and describes whether potential is fixed, shallow, deep or spent. Raw potential is not displayed. An innate S weapon talent has no ladder; a talent that reached its growth ceiling shows completion rather than promising more trainable levels. A school on S+ shows its S+ level and the practice toward the next one, and Astral Energy Capacity shows its level and the reserve its levels have added. Hidden cards conceal their bonuses and mastery details.
+After appraisal, the dossier shows your personal ceiling and practice toward the next step. The bar switches to the S+ scale at S for talents that can ascend. Astral Energy Capacity shows the reserve added by training. The raw potential number stays hidden.
 
 ## Appraisal Status Globe
 
-Place the reusable `isekaiexpansion:appraisal_status_globe` and interact with it to reveal all your talents. Appraisal changes visibility only: it does not reroll innate ranks, raise potential or award practice. First use gathers cyan light into a bright crystal bloom, followed by violet wisps and gold glints. The identification sound combines the familiar origin-change cue with amethyst and chain accents. Later uses report completion without replaying the effect.
+Place `isekaiexpansion:appraisal_status_globe` and interact with it to assess your potential. Your innate ranks stay the same. Cyan light gathers in the crystal, followed by violet wisps and gold glints. The chime combines the origin-change cue with amethyst and chain accents. Later uses report completion without replaying the effect.
 
 Each globe has a shared cooldown of 48 ticks (2.4 seconds at normal tick rate), covering the full effect. Another player can begin as soon as it ends. Using a busy globe only shows a message: it does not appraise you or prolong the wait. Other globes remain usable.
 
@@ -160,6 +165,7 @@ All IDs below belong to `isekaiexpansion`. Weapon mastery follows the recognised
 | `isekaiexpansion:melee_chakram` | Chakram Mastery |
 | `isekaiexpansion:melee_gauntlet` | Gauntlet Mastery |
 | `isekaiexpansion:melee_boomerang` | Boomerang Mastery |
+| `isekaiexpansion:melee_shield` | Shield Mastery |
 | `isekaiexpansion:range_bow` | Bow Mastery |
 | `isekaiexpansion:range_crossbow` | Crossbow Mastery |
 | `isekaiexpansion:range_gun` | Firearm Proficiency |

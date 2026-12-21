@@ -3,7 +3,7 @@ title: "共享魔杖与法杖模型"
 description: "资源配置、可选动画和安全回退。"
 category: assets
 order: 105
-updated: 2026-10-25
+updated: 2026-12-21
 tags: []
 ---
 
@@ -25,7 +25,7 @@ tags: []
 
 模型ID引用已烘焙的GeckoLib几何，纹理ID引用存在的PNG资源。动画可选。配置无效或几何与纹理不齐全时记录警告，并尝试下一步加载来源；若仍无有效外观，所有视角使用低分辨率图标，图标模型也缺失时使用普通缺失模型占位。
 
-缺失配置的替换在 `ItemRenderer.getModel` 中完成，外部预览也会取得同一可见回退模型。有效配置在此保留主模型，低分辨率图标设置随后按渲染视角应用。Iceberg 详情渲染还要求 IsekaiTweaks 注册 `client.geckolib.IcebergCustomItemRendererMixin`，才能将有效主模型交给 GeckoLib 渲染。
+缺失配置的替换在 `ItemRenderer.getModel` 中完成，外部预览也会取得同一可见回退模型。有效配置在此保留主模型，低分辨率图标设置随后按渲染视角应用。
 
 ## 步骤
 
@@ -60,11 +60,11 @@ tags: []
 
 配置成功和失败结果都会缓存到客户端资源重载。每个物品最多保留 `128` 个动画管理器，以持有者和渲染视角为键，淘汰最久未使用的条目。世界变化或动画缓存替换会清空保留状态。渲染不分配持久化物品动画 ID。
 
-## Iceberg详情渲染
+## 提示框中的模型预览
 
-Iceberg／GeckoLib桥接由IsekaiTweaks负责。`IcebergCustomItemRendererMixin`在Gecko物品渲染期间保存调用方的顶点提供器，`GeoItemRendererMixin`让GUI几何、附魔闪光和自发光层继续使用该提供器。光照和缓冲提交由Iceberg控制，自动回退的法杖、魔杖也走这条路径。详情预览全黑的问题不应通过更换回退纹理处理。
+开启模型预览后，`TooltipPreview`会用`ItemPortraitFrame`测量武器和配有低分辨率图标的物品，再调用`ItemPortrait.drawGui`绘制。其余物品沿用`DrawContext.drawItem`。
 
-桥接已对照GeckoLib`4.8.3`及IsekaiTweaks`1.20.1-0.4.0`编译。应在目标渲染组合的Iceberg详情界面中检查普通物品、回退施法物品和自发光施法物品；编译不代表视觉验收。
+预览使用界面的顶点缓冲，以`ModelTransformationMode.FIXED`姿态渲染物品。绘制期间，`IsekaiIconModel`会跳过小图标替换。顶点提交后，预览恢复界面深度光照。检查法杖时，先对照物品栏图标与预览中的模型，再移到另一件物品上查看光照是否正常。
 
 ## 检查清单
 

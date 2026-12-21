@@ -3,10 +3,12 @@ title: "Quest Data"
 description: "Define quest identity, prerequisites, selection conditions and resolution cooldowns."
 category: data
 order: 90
-updated: 2026-12-09
+updated: 2026-12-17
 ---
 
 A quest definition combines objectives, rewards and rules for when a player or team may accept it. Definitions reload as one validated catalogue: a broken prerequisite graph or invalid definition keeps the previous catalogue intact.
+
+On the first load, if only definitions marked `bounty` fail to parse and a main story is available, the server omits all bounties and checks the remaining prerequisites. A duplicate ID or a broken dependency still prevents the catalogue from loading. Fix the rejected files and reload to restore bounties.
 
 ## Where the files live
 
@@ -127,7 +129,7 @@ Online-member checks use the quest’s ownership ledger without counting offline
 
 For `objective_progress`, boolean false/true becomes 0/1. Numeric `crossed_only` requires previous progress below min and new progress within the inclusive range; jumping beyond max fails. Boolean crossing requires false → true, as well as the range check. Ordinary pick conditions should use player/team leaves, not objective progress.
 
-Isekai Core owns adventurer ranks. Checked against its local source checkout for the consumed `0.4.0-build60`: accepted promotion targets are `copper`, `silver`, `gold`, `diamond`, `mythril`, `adamantite`, `stormyx` and `celestium`, case-insensitive and trimmed. `none` is rejected here. Readiness requires the next rank and, beyond the initial rank, the dependency's reputation requirement; already holding the target does not pass readiness. This is a source-checkout verification, not a claim of binary equivalence.
+Isekai Core owns adventurer ranks. Checked against its local source checkout for the consumed `0.4.0-build86`: accepted promotion targets are `copper`, `silver`, `gold`, `platinum`, `mythril`, `adamantite`, `orichalcum` and `astral`, case-insensitive and trimmed. `none` is rejected here. Readiness requires the next rank and, beyond the initial rank, the dependency's reputation requirement; already holding the target does not pass readiness. This is a source-checkout verification, not a claim of binary equivalence.
 
 ### Resolution cooldowns
 

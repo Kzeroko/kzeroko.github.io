@@ -1,18 +1,18 @@
 ---
 title: "Equipment skill runtime"
-description: "Item templates, upgrade flags, awakening, tooltip selection and manual skill-gem dispatch."
+description: "Workshop validation, per-stack skill data, martial art dispatch and manual skill gems."
 category: systems
 order: 184
-updated: 2026-11-06
+updated: 2026-12-21
 ---
 
-Equipment skill templates are item-defined behaviour backed by per-stack unlock state. This page documents internal helpers in `item.IUpgradable` and `util.item`; manual skill gems remain a separate path in `internal.gem.proc.EquipmentSkillGemResolver`.
+`UpgradeAPI` reads progress on an item stack and opens the Workshop for a server player. A weapon with an innate art exposes it through `WeaponSkillProxy`. Manual gems use `EquipmentSkillGemResolver`.
 
 ## What it does
 
-`IsekaiSkillTemplate` defines `APPP`, `APPL`, `APLL`, `ALLL`, `PPPP`, `AP`, `AL`, `PP` and `LL`. Its name length determines 2 or 4 slots. It does not register executable skills: each item checks its own unlock flags in use/hit hooks.
+`IsekaiSkillTemplate` holds ordered active, passive and linked slots. The 10 layouts are `A`, `AP`, `AL`, `PP`, `LL`, `APPP`, `APPL`, `APLL`, `ALLL` and `PPPP`. Slot indices start at 1. `W`, `A`, `S` and `D` display the corresponding skill text.
 
-`Raven` supplies `APPP`, an upgrade material array and its own active/passive implementation. `ItemTooltipUtil` maps template letters to active/passive/linked labels and maps W/A/S/D to slots 1/2/3/4. [Equipment skills](/en/wiki/equipment-skills/) is the player-facing guide.
+`Raven` supplies an `APPP` blueprint with 4 costs and a uniform awakening track. `FlamescionItem` and `TidalSwordItem` supply `A` and `AP` skill descriptions without a Workshop blueprint. See [equipment skills](/en/wiki/equipment-skills/) for controls and materials.
 
 ## Runtime model
 
@@ -20,27 +20,19 @@ Equipment skill templates are item-defined behaviour backed by per-stack unlock 
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
-| `ise_upgradable` | `list<compound>` | Absent: all locked | Only upgradeable items get a list view; template name length determines the slot count. |
-| `ise_upgradable[].skill_<n>` | `boolean` | false | Slot flag indexed from 1, `skill_1` through the template length. The reader scans the whole list; later duplicate flags overwrite earlier values. |
-| `ise_quality` | `list<compound>` | Absent: 0 counts | Per-upgrade quality counts; independent of unlocking state. |
-| `ise_quality[].raw` | `int` | 0 | Cursor upgrades increment raw quality. Reader returns the first correctly typed matching entry; no range clamp. |
-| `ise_quality[].refined` | `int` | 0 | Smithing-result injection increments refined quality; same first-entry read rule. |
-| `ise_awaken` | `int` | 0 | Separate awakening level. Setter requires a registered modifier item and current level 0, caps above at 5 but does not clamp negative input. |
+| `ise_upgrade` | `compound` | absent | Reads leave untouched stacks unchanged. A purchase creates the compound. |
+| `ise_upgrade.skills` | `byte` | `0` | Unsigned bit mask. Slot `n` uses bit `n − 1`. |
+| `ise_upgrade.awakening` | `byte` | `0` | Current awakening level, independent of the mask. |
 
+`UpgradeAPI.isUnlocked` accepts skill numbers 1–8. Validate the slot against the blueprint first. `UpgradeRules` uses the number of open skills for tempering. Maximum durability rounds to the nearest integer after adding 7% per skill. Each skill adds 10 percentage points to the chance of skipping a wear event.
 
-`ItemUpgradeUtil.upgrade(stack, skill, quality)` ignores non-upgradeable items. A valid skill index starting at 1 changes the first matching flag or inserts a compound in lexical key order. Quality handling then runs separately: it ensures both quality entries exist and increments every matching entry for the selected quality. Supplying an invalid skill can therefore still increase quality. Repeated direct calls also increase quality for already unlocked skills; callers must guard their own idempotence.
+### Workshop session
 
-`isUnlocked(stack, skill)` contains an upper-bound gap: it rejects `index > size`, not `index >= size`. Asking for template length + 1 on a nonempty view can throw. Validate the range starting at 1 before calling.
+`WorkshopOpener` accepts a left click with a matching material or an override item. It reserves the cursor stack for that session. `UpgradeAPI.openWorkshop` instead selects the current main-hand slot with no other menu open.
 
-### Inventory and smithing paths
+`WorkshopSession.perform` checks that the same stack is still accessible and that the request names the current revision. A replaced target yields `NO_TARGET`. A duplicate request yields `STALE`. The session syncs inventory contents before sending the new revision.
 
-`IsekaiEvents` registers `CommonEventFactory.OnItemClicked.upgradableClicked` before `testAwakened`. The upgrade click consumes a matching cursor material and unlocks the first locked matching slot as `RAW`. An `UpgradeOverrideItem` unlocks all remaining slots and consumes 1 even when there were none; there is no creative exemption in this callback.
-
-`SmithingScreenHandlerMixin` separately reads input indices 0 and 1, builds an output copy and applies `REFINED` upgrades. Its take predicate allows either a matching ordinary smithing recipe or equality between input 0 and output item types. This is an injection into vanilla's handler, not a custom ingredient layout or a documented guarantee that arbitrary items can enter those slots. Preserve this distinction when changing Minecraft smithing integration.
-
-The awakening click decrements a diamond block **before** checking the current level or registry eligibility. A capped or ineligible target can therefore consume a block without advancing. The setter admits only items in `WeaponModifiers.MODIFIERS`; levels above 0 and below 5 increment by 1. These are current behaviours to account for, not transactional rollback guarantees.
-
-Refined quality also has durability consumers in the common `ItemStackMixin`: maximum durability is multiplied by `1 + 0.07 * refined` and truncated to an integer. For a damageable item used by a server player, a random value below `0.10 * refined` cancels the entire durability-damage call. The chance has no explicit upper clamp. Raw quality does not enter these two checks.
+`UNLOCK` checks the selected slot and pays its cost. `UNLOCK_ALL` spends 1 seal if a slot remains closed. `AWAKEN` checks the track, level cap and next catalyst before spending. Creative mode waives materials. Closing the session returns any remaining cursor stack once, dropping it if necessary.
 
 ### Awakening modifiers
 
@@ -55,9 +47,25 @@ Refined quality also has durability consumers in the common `ItemStackMixin`: ma
 
 The bundled registry contains Raven's +2 attack damage and +0.1 melee critical-chance additions per stack, both with offhand disabled. Modifier UUIDs are fixed by registration. The no-eligible-item branch removes every registered modifier; switching directly between eligible items does not first remove all previous registrations. New entries must account for that lifecycle.
 
+### Weapon arts
+
+`MartialModule` resolves the usable main-hand stack and checks `WeaponSkillProxy.unlocked`. `proxyReady` matches the art ID, the item's own readiness test and the player's cooldown. `activateProxy` checks `mayStartProxy` again on the server before calling `trigger`.
+
+Raven gates its art on skill 1, full health and Into the Groove. It returns `false` from `acceptsUseShortcut`. The martial binding and first spell hotbar shortcut still work. Slots 2, 3 and 4 remain in `postHit`.
+
+`BladeArts` tracks the original main-hand stack for Flamescion and for a charging Tidal Wave. Early release is bounded by elapsed server ticks. An interrupted charge starts the cooldown. The full 2-second hold produces a 4-second waterspout.
+
+### Aegis burst
+
+The sword toggles through `EquipmentAPI.toggleBurst`. The HUD reads the first eligible gem through `EquipmentAPI.skillSlot` independently of burst.
+
+Pyra supplies fire and Mythra supplies light. `ElementalRemnantItem.bonusHit` uses 30% of the original melee amount before mitigation. It requires the striking stack to remain in the main hand and the target to survive. A training dummy can accept a hit while keeping its health fixed. A rejected hit grants no bonus. With Spirit Mantle, `AegisSwordItem.convertHit` converts the original hit to magic before defenses and the target takes a single hit.
+
+`WeaponBurst` tracks the exact main-hand stack on the server. The first 40 ticks lock voluntary toggles. It spends 2 Astral Energy every 20 ticks with no fixed duration. Switching off, changing stacks, breaking the weapon or running out of energy starts a 160-tick cooldown for that player's skill ID. Clients receive the active ID on entry and a clear signal on exit.
+
 ### Manual gem dispatch
 
-`TriggerEquipmentSkillPacket` has no payload and calls `tryTriggerFirst` on the server. Selection scans `MAINHAND → OFFHAND → HEAD → CHEST → LEGS → FEET`, then ascending socket index within the active profile count. It requires a `SKILL` socket, no lock or crack, a stored compatible gem and a `TRIGGERABLE` definition.
+The empty `TriggerEquipmentSkillPacket` calls `EquipmentAPI.triggerSkill` on the server. `EquipmentSkillGemResolver.tryTriggerFirst` scans `MAINHAND → OFFHAND → HEAD → CHEST → LEGS → FEET`, then ascending socket index within the active profile count. It requires a `SKILL` socket, no lock or crack, a stored compatible gem and a `TRIGGERABLE` definition.
 
 Selection happens before readiness checks. The first eligible gem blocks later ones when its absolute socket cooldown is in the future or astral energy is insufficient. Creative mode bypasses energy only. Successful readiness pays energy, calls `SkillPowerUtil.triggerSkill` without awaiting an execution result and writes a positive cooldown.
 
@@ -67,40 +75,40 @@ The cooldown is `max(0, round(baseTicks * max(0, 1 - cooldownMult * skillLevel))
 
 Pass the cooldown in the first argument slot and the description values after it. `SkillText.translated` marks each supplied value in aqua and preserves an explicitly styled argument. `SkillText.appendWrapped` measures the styled sentence with Minecraft’s text renderer and copies its style runs onto each tooltip line. Lore and ordinary item hints continue through their own tooltip helpers.
 
-- **Item arrays must match templates**: callers index the material array for displayed slots. Keep its length aligned with the template and validate skill indices.
-- **State is mutable ItemStack NBT**: perform gameplay writes on the owning inventory/server path. Helpers offer neither locking nor a transaction. Do not call them from rendering code.
-- **Quality is accounting, not a generic damage multiplier**: storing `raw` or `refined` does not itself apply a stat modifier.
-- **Awakening is independent**: `ise_awaken` neither sets `ise_upgradable` nor changes socket or experience state.
+- `UpgradeBlueprint` requires one cost per slot and a non-negative hidden rarity.
+- Read progression through `UpgradeAPI`. Only the server should spend materials and change the stack.
+- Awakening uses a separate track of 1–5 levels.
 - **Gem activation owns costs, not success acknowledgement**: failure inside the selected skill does not refund the already paid energy or suppress the resolver's cooldown.
-- **Client key guards are not server validation**: normal input is blocked by a screen, NPC command widget or disabled actions; the packet handler itself only delegates to the gem resolver.
+- **Server validation** rejects dead players, spectators and players with disabled actions. The client also blocks the key when a screen or NPC command widget is open.
 
-The equipment-skill key defaults to unbound. The separate `OpenUpgradableScreenPacket` checks for an upgradeable main-hand item and opens an extended handler carrying an ItemStack. Its customisation screen's confirmation callback only closes and logs; the handler's action methods are empty. The old development-key opener is commented out. Do not present this screen as a working purchase or upgrade transaction.
+The Workshop and the manual gem binding both start unbound.
 
 ## Extending it
 
-For a new item, implement `IUpgradable`, choose a template and return an equally sized material array. Gate each actual ability using a valid index starting at 1; the template alone does not execute it.
+For a weapon with purchasable skills, implement `IUpgradable`. Supply a shared blueprint and a matching `skillSpec()`. A read-only check for an authored slot can use the facade.
 
 ```java
-if (stack.getItem() instanceof IUpgradable item
-        && skill >= 1 && skill <= item.getTemplate().name().length()
-        && !ItemUpgradeUtil.isUnlocked(stack, skill)) {
-    ItemUpgradeUtil.upgrade(stack, skill, ItemUpgradeUtil.Quality.RAW);
+boolean hasSkill(ItemStack stack, int skill) {
+    var blueprint = UpgradeAPI.blueprint(stack);
+    return blueprint != null && blueprint.template().contains(skill)
+            && UpgradeAPI.isUnlocked(stack, skill);
 }
 ```
 
-This internal example only mutates unlock state; its caller must validate ownership, pay material costs and synchronise the changed inventory. For a gem ability, extend the triggerable skill registry and gem definition instead of adding a template letter.
+For an innate active skill, implement `WeaponSkillProxy` and register the matching martial art. Match `skillId()` to that art and gate it on the current stack.
 
 Shared weapon values live in [balance profiles](/en/dev/balance-profiles/). Raven uses the same profile for its ability checks, timers and tooltip values.
 
 ## Verifying
 
-- Inspect all 9 templates and their slot counts; compare tooltip selectors with the item's actual use/hit hooks.
-- Unlock each Raven slot with its matching material; verify the crystal path at partial and full unlock, and creative consumption.
-- Exercise missing, duplicated and malformed upgrade/quality NBT. Test the index boundary and invalid-index quality mutation explicitly.
-- Awaken through levels 1–5, then test the capped click's material consumption. Equip/unequip and check modifier removal; include direct swaps if adding another registered weapon.
+- Inspect all 10 layouts and compare the tooltip selectors with the actual skill slots.
+- Open Raven's first skill with a diamond and the remaining skills with a Lord Crystal. Repeat on a complete stack, at awakening level 5 and in creative. Check that each refusal preserves the materials.
+- Replay an old revision and replace the target stack before confirming. Check that the cursor stack returns once.
+- Try Raven at full health with and without Into the Groove. Check the martial key, right-click and a second Raven during cooldown.
+- Keep each sword active with energy gains, exhaust the reserve and try another copy during cooldown. Check that only the matching element hits and that switching the burst off stops payments.
 - Put triggerable gems in both hands and armour; verify slot order, locked/cracked skips and no fallback when the first selected gem is unavailable.
 - Check energy shortage, creative mode, skill rejection and cooldown scaling to 0. Save/reload and extract/reinsert to confirm socket cooldown persists.
-- Treat smithing-slot acceptance and the customisation screen as separate integration checks; a generated output or visible button is not proof of a completed transaction.
+- Swap out the greatsword during Triumph and interrupt a charging Tidal Wave. Confirm the effect ends and the cooldown remains.
 
 ## Related
 

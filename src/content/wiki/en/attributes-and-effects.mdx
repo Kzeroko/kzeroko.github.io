@@ -3,7 +3,7 @@ title: "Attributes and effects"
 description: "What each attribute changes, how energy and shields recover, and where combat percentages apply."
 category: combat
 order: 10
-updated: 2026-12-12
+updated: 2026-12-17
 ---
 
 Attributes describe your current capabilities; status effects temporarily change them or enable special behaviour. This guide separates damage, recovery, control and social stats, with the complete [status-effect catalogue](/en/wiki/status-effects/) on its own page.
@@ -14,7 +14,7 @@ Attributes describe your current capabilities; status effects temporarily change
 | --- | --- |
 | Healing Done | Scales outgoing healing from the healer. The recipient’s Healing Amplification multiplies the result separately. |
 | Damage Reduction | Applies after armor and spell resistance. The maximum reduction is 75%. Damage that bypasses invulnerability retains its normal behavior. |
-| Energy Cost Reduction | Reduces spell, active-skill and archery energy costs by up to 60%. Paid actions cost at least 1 energy after rounding down. |
+| Energy Cost Reduction | Reduces energy costs by up to 60%. For spells, personal discounts leave at least 65% of the chargeable cost. With class discounts the minimum is 32.5% before rounding. |
 | Shield Absorption Bonus | Increases the capacity of personal and deployed magical barriers. |
 | Skill Damage | Multiplies damage from class actives, martial arts and archery techniques. |
 | Damage over Time | Increases periodic damage according to the attribute of the character who applied it. |
@@ -53,7 +53,7 @@ These IDs identify the Expansion attributes. PlayerEx and Spell Power own the do
 | Dys-Aether · `isekaiexpansion:dys_aether` | Feeds Elemental Power, Arcane, Soul and Dark equally. |
 | Aether Power · `isekaiexpansion:aether_power` | Feeds Dys Aether, Healing, Light and Astral equally. |
 | Ability Haste · `isekaiexpansion:ability_haste` | Shortens supported ability cooldowns using 100 ÷ (100 + haste). |
-| Armor Penetration · `isekaiexpansion:armor_penetration` | Reduces the armour input for physical melee/ranged damage; does not reduce toughness. |
+| Armor Penetration · `isekaiexpansion:armor_penetration` | Physical attacks ignore part of the target’s armour. Horizon Seam adds 15 percentage points, up to 100%. Toughness stays unchanged. |
 | Magic Penetration · `isekaiexpansion:magic_penetration` | Reduces generic spell-resistance input; does not scale every school-specific resistance. |
 | Tenacity · `isekaiexpansion:tenacity` | Shortens supported crowd control and opposes harmful-effect accuracy, capped at 95%. |
 | Mental Resistance · `isekaiexpansion:mental_resistance` | Lowers mental disruption landing chance by 1 percentage point per point. |
@@ -64,7 +64,7 @@ These IDs identify the Expansion attributes. PlayerEx and Spell Power own the do
 | Shield Power · `isekaiexpansion:shield_power` | Makes each point of shield gauge absorb more damage. |
 | Aggro Generation · `isekaiexpansion:aggro_generation` | Scales threat from damage and shield blocks. A bonus of 15 points earns 15% more threat at the base rate. Provoke gives you a lead. Keep attacking and blocking to hold it. |
 | Burst Damage · `isekaiexpansion:burst_damage` | Bonus for Ultimate Burst damage specifically. |
-| Energy Leech · `isekaiexpansion:energy_leech` | Restores a share of maximum energy on eligible player spell or basic hits. |
+| Energy Leech · `isekaiexpansion:energy_leech` | Basic attacks and physical techniques restore a share of maximum energy on eligible hits. Spell hits use the same share. Together, spell leech and other spell refunds return up to 50% of what you paid for spells in the last 2 seconds. |
 | Shield Break · `isekaiexpansion:shield_break` | Extra damage against a player or summoned clone actively using a shield that can still guard. |
 | Evasion Counter · `isekaiexpansion:evasion_counter` | Counter damage on the supported dodge-effect path, within 8 blocks of the attacker. A player attacker cannot use items, attack, move or jump for 12 ticks (0.6 seconds). |
 | Debuff Accuracy · `isekaiexpansion:debuff_accuracy` | Offsets tenacity's effect resistance; 100% forces the accuracy check to pass. |
@@ -99,11 +99,13 @@ Death frees the slot and sends you the companion's name. If you are offline, the
 
 ## Energy and shield recovery
 
-Astral Energy recovers `energy_regen_speed` points per second, accrued every tick so fractions carry over; energy removal pauses recovery for 20 ticks (1 second). Maximum energy is read as an integer. Energy Inefficiency makes the normal energy check fail even if the reserve is full.
+Astral Energy recovers `energy_regen_speed` points per second, accrued every tick. Fractions below 1 point carry over. Spending energy pauses recovery for 20 ticks (1 second). Maximum energy is read as an integer. Energy Inefficiency makes the normal energy check fail even if the reserve is full.
 
-A successful block spends gauge to absorb the entire hit. The base damage each point absorbs equals the applicable shield resistance multiplied by Shield Power. Warriors, Heavy Warriors and Clerics pay the normal gauge cost. Other classes spend 15% more gauge on the same block. If a hit empties the gauge, only the excess reaches health, reduced by half the shield’s resistance. The raised shield retains this partial deflection throughout recovery. Regeneration pauses for 40 ticks (2 seconds) after a paid block. During recovery the gauge refills at `shield_gauge_regen_speed` points per second and returns with at least a quarter of capacity.
+A successful block spends gauge to absorb the entire hit. The base damage each point absorbs equals the applicable shield resistance multiplied by Shield Power. Warriors, Heavy Warriors and Clerics pay the normal gauge cost. Other classes spend 15% more gauge on the same block. If a hit empties the gauge, only the excess reaches health, reduced by half the shield’s resistance. The raised shield retains this partial deflection throughout recovery. Regeneration pauses for 40 ticks (2 seconds) after a paid block. During recovery the gauge refills at `shield_gauge_regen_speed` times your mastery multiplier per second and returns with at least a quarter of capacity.
 
-Capacity is Max Shield Gauge plus the guard capacity of the shield in use, or else of the shield in your off hand or main hand. Shields differ in physical and magic resistance, guard capacity and recovery time, so the gauge attribute alone does not describe a shield's complete protection. Blows from behind, piercing arrows and unblockable damage are never blocked.
+Heavy Warriors pay half the guard cost on a perfect block within 7 ticks of raising the shield. This benefit has a 40-tick cooldown. Once per Aegis Domain cast, the caster keeps 1 guard point on depletion.
+
+Add Max Shield Gauge to the capacity of the shield in use, or the one in your off hand or main hand. Multiply this sum and your recovery speed by the [Shield Mastery](/en/wiki/talents/) multiplier. Each shield has its own physical and magic resistance, capacity and recovery time. Blows from behind, piercing arrows and unblockable damage bypass the guard.
 
 ## Percentages and damage
 

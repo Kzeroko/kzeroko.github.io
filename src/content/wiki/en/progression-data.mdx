@@ -3,7 +3,7 @@ title: "Progression graph data"
 description: "Identity graph fields, prerequisites, costs, validation and reload behaviour."
 category: data
 order: 135
-updated: 2026-10-22
+updated: 2026-12-14
 ---
 
 A progression graph maps identities in one Origins layer to stable nodes and directed prerequisites. It controls which changes a player can unlock and return to; node position and rank are presentation fields.
@@ -18,17 +18,17 @@ The bundled files are `isekaiexpansion:origin`, `isekaiexpansion:class` and `ise
 
 ### Bundled dragon evolutions
 
-All seven evolved dragon nodes in `isekaiexpansion:origin` require player level 100 and consume the following materials on first acquisition. Returning to an already acquired node does not repeat these costs. The mod defines no acquisition source for these materials.
+Each first unlock in `isekaiexpansion:origin` consumes the listed materials. The first kill of the matching dragon from Saint’s Dragons awards that quantity through a hunt advancement. Returning to a recorded form costs nothing.
 
-| Target | Material | Count |
-| --- | --- | --- |
-| `isekaiorigins:stegonaut` | Worldspine Scute · `isekaiexpansion:worldspine_scute` | 1 |
-| `isekaiorigins:cindervane` | Caldera Wingheart · `isekaiexpansion:caldera_wingheart` | 1 |
-| `isekaiorigins:varasuchus` | Riftfold Marrow · `isekaiexpansion:riftfold_marrow` | 1 |
-| `isekaiorigins:volitans` | Venomcrown Gland · `isekaiexpansion:venomcrown_gland` | 1 |
-| `isekaiorigins:atroxiia` | Abyssal Lance Fang · `isekaiexpansion:abyssal_lance_fang` | 2 |
-| `isekaiorigins:ignivorus` | Inferno Sovereign Heart · `isekaiexpansion:inferno_sovereign_heart` | 3 |
-| `isekaiorigins:raevyx` | Tempest Sovereign Crown · `isekaiexpansion:tempest_sovereign_crown` | 3 |
+| Target | Material | Count | Player level |
+| --- | --- | --- | --- |
+| `isekaiorigins:stegonaut` | Worldspine Scute · `isekaiexpansion:worldspine_scute` | 1 | 20 |
+| `isekaiorigins:cindervane` | Caldera Wingheart · `isekaiexpansion:caldera_wingheart` | 1 | 30 |
+| `isekaiorigins:varasuchus` | Riftfold Marrow · `isekaiexpansion:riftfold_marrow` | 1 | 30 |
+| `isekaiorigins:volitans` | Venomcrown Gland · `isekaiexpansion:venomcrown_gland` | 1 | 20 |
+| `isekaiorigins:atroxiia` | Abyssal Lance Fang · `isekaiexpansion:abyssal_lance_fang` | 2 | 40 |
+| `isekaiorigins:ignivorus` | Inferno Sovereign Heart · `isekaiexpansion:inferno_sovereign_heart` | 3 | 75 |
+| `isekaiorigins:raevyx` | Tempest Sovereign Crown · `isekaiexpansion:tempest_sovereign_crown` | 3 | 50 |
 
 ## Minimal example
 

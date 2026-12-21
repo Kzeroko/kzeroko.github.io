@@ -3,7 +3,7 @@ title: "Terrain configuration"
 description: "Every KTM2 terrain setting, palette field, default, valid range and reload boundary."
 category: data
 order: 178
-updated: 2026-12-03
+updated: 2026-12-19
 ---
 
 Terrain configuration controls placement, geometry, materials and local atmosphere for the KTM2 world generator. Generation takes a server-local snapshot, so editing a live object does not rebuild an existing world or move its saved World Tree.
@@ -41,6 +41,7 @@ The following object fields use the nested tables. Explicit null values can fail
 
 | Field | Type | Default | What it does |
 | --- | --- | --- | --- |
+| `galleries` | `object` | Defaults below | Underground chambers, connecting passages and warren approaches. |
 | `placement` | `object` | Defaults below | Settings group; preserve the object structure and do not use null. |
 | `landforms` | `object` | Defaults below | Settings group; preserve the object structure and do not use null. |
 | `haloCrown` | `object` | Defaults below | Settings group; preserve the object structure and do not use null. |
@@ -67,6 +68,36 @@ The following object fields use the nested tables. Explicit null values can fail
 | `worldTree.geometry` | `object` | Defaults below | Settings group; preserve the object structure and do not use null. |
 | `worldTree.woodland` | `object` | Defaults below | Settings group; preserve the object structure and do not use null. |
 | `worldTree.materials` | `object` | Defaults below | Settings group; preserve the object structure and do not use null. |
+
+### Underground galleries
+
+| Field | Type | Default | What it does |
+| --- | --- | --- | --- |
+| `galleries.enabled` | `boolean` | `true` | Enables the gallery network when `terrain.enabled` is on. The large underground families have separate settings. |
+| `galleries.spacing` | `integer` | `320` | Distance between grid cells, 288–1024 blocks. Each cell can host one chamber. |
+| `galleries.chamberChance` | `number` | `0.86` | Chamber probability per cell, 0–1. Set 0 to disable the network. |
+| `galleries.passageChance` | `number` | `0.82` | Connection probability between two adjacent chambers, 0–1. |
+| `galleries.warrenChance` | `number` | `0.16` | Probability of testing an admitted chamber for a warren, 0–1. If the approach fails the hillside survey, an ordinary chamber takes its place. |
+
+The gallery switch also controls the branching passages in ordinary caves. Surface protection stays active while `terrain.enabled` is on. In the main mod config, `protectedStructures` supplies individual structure IDs. With `structureSeparation.enabled`, `structureSeparation.protectedNamespaces` also protects every structure in those namespaces. Cave protection uses `protectedStructureMargin` clamped to 0–16 blocks. Reserved landmarks and prepared building sites have their own bounds.
+
+#### Keep entrances out of a biome
+
+The `isekaiexpansion:prevents_cave_entrances` biome tag includes rivers, beaches, oceans, swamps, mangrove swamps and mushroom fields by default. The generator checks the hillside approach before admitting a warren. It also closes air gaps in the top 12 blocks of protected ground. Deeper caves can still cross underneath.
+
+| Field | Type | Example | What it does |
+| --- | --- | --- | --- |
+| `replace` | `boolean` | `false` | Set to false to keep entries from lower-priority packs. |
+| `values` | `array` | `["minecraft:stony_shore"]` | Exclude biome IDs or biome tags prefixed with `#`. |
+
+To add stony shores, put this file in your data pack at `data/isekaiexpansion/tags/worldgen/biome/prevents_cave_entrances.json`. Keep `replace` false to retain the bundled exclusions. Restart the server and test in new chunks.
+
+```json
+{
+  "replace": false,
+  "values": ["minecraft:stony_shore"]
+}
+```
 
 ### Placement and shared geometry
 
@@ -362,7 +393,7 @@ The mod's validators do not report arbitrary unknown JSON keys. A misspelt setti
 
 Set generation options before creating/loading the world, then restart to obtain a fresh registry/generator snapshot. `/reload` is not a terrain regeneration command. Already generated chunks are not rewritten by these paths, and the saved World Tree reservation keeps its coordinates and geometry.
 
-IsekaiCore `0.4.0-build82` supplies login-time synchronisation of the `terrain` object. Generation deliberately reads server-local values; atmosphere reads the active server-synchronised view. This bridge does not live-push edits to connected clients. The separate shader toggle remains local, and shader overlays are prepared when Iris loads a pack; disabling it takes effect on a subsequent pack load.
+IsekaiCore `0.4.0-build86` supplies login-time synchronisation of the `terrain` object. Generation deliberately reads server-local values; atmosphere reads the active server-synchronised view. This bridge does not live-push edits to connected clients. The separate shader toggle remains local, and shader overlays are prepared when Iris loads a pack; disabling it takes effect on a subsequent pack load.
 
 ## Related
 
